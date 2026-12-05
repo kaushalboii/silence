@@ -1,7 +1,7 @@
 {
-  "name": "silent-witness",
+  "name": "ashore-pirates",
   "private": true,
-  "description": "SILENT WITNESS — 3D WebGPU forensic echo mystery bundled into one HTML file",
+  "description": "ASHORE // THE SILENT ISLES — 24h real-time 3D pixel-art surfel survival & pirate saga in one HTML file",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

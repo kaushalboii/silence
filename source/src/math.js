@@ -1,11 +1,61 @@
 // ============================================================================
-// Math, reversed-Z perspective, camera basis, AABB collision & MeshBuilder
+// Seeded PRNG, 2D Noise, Island Heightfield, and WebGL2 Matrix Math
 // ============================================================================
-const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan } = Math;
+const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan, round, pow } = Math;
 const TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+let _seed = 20261205;
+const rseed = (s) => { _seed = (20261205 + Math.imul(s | 0, 7919)) | 0; };
+const rnd = () => {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const rr = (a, b) => a + (b - a) * rnd();
+
+const ihash = (x, z, s) => {
+  let h = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(s, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const vnoise = (x, z, s = 1) => {
+  const ix = floor(x), iz = floor(z);
+  let fx = x - ix, fz = z - iz;
+  fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+  return mix(
+    mix(ihash(ix, iz, s), ihash(ix + 1, iz, s), fx),
+    mix(ihash(ix, iz + 1, s), ihash(ix + 1, iz + 1, s), fx),
+    fz
+  );
+};
+const fbm = (x, z, s = 1, oct = 4) => {
+  let a = 0.5, sum = 0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    sum += a * vnoise(x, z, s + i * 17);
+    norm += a;
+    const nx = x * 1.64 + z * 1.12 + 7.3;
+    const nz = -x * 1.12 + z * 1.64 + 13.1;
+    x = nx; z = nz; a *= 0.5;
+  }
+  return sum / norm;
+};
+
+// Procedural island elevation for any infinite island index (seed >= 1)
+function islandY(x, z, seed, biome = 0) {
+  const r = hypot(x, z);
+  const ang = atan2(z, x);
+  const coastWarp = (fbm(cos(ang) * 1.4 + seed, sin(ang) * 1.4, seed, 3) - 0.5) * 7.0;
+  const maxR = 19.0 + coastWarp;
+  const mask = 1.0 - sstep(maxR - 5.5, maxR + 1.5, r);
+  const n = fbm(x * 0.08 + seed * 3.1, z * 0.08 - seed * 2.3, seed, 4);
+  const peakScale = biome === 2 ? 7.2 : biome === 1 ? 5.6 : 4.2;
+  const h = -0.85 + mask * (1.25 + n * peakScale * (1.0 - sstep(4, maxR - 2, r) * 0.65));
+  return h;
+}
 
 function mat4Mul(a, b) {
   const o = new Float32Array(16);
@@ -19,158 +69,28 @@ function mat4Mul(a, b) {
   return o;
 }
 
-function makeCamMatrices(eye, yaw, pitch, fovDeg, aspect, near = 0.08) {
-  const cp = cos(pitch), sp = sin(pitch), sy = sin(yaw), cy = cos(yaw);
-  const fwd = [sy * cp, sp, -cy * cp];
-  const right = [cy, 0, sy];
-  const up = [
-    right[1] * fwd[2] - right[2] * fwd[1],
-    right[2] * fwd[0] - right[0] * fwd[2],
-    right[0] * fwd[1] - right[1] * fwd[0],
-  ];
+function makeLookPersp(eye, target, fovDeg, aspect, near = 2.0, far = 95) {
+  let fx = target[0] - eye[0], fy = target[1] - eye[1], fz = target[2] - eye[2];
+  const fl = hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  let rx = -fz, rz = fx;
+  const rl = hypot(rx, rz) || 1;
+  rx /= rl; rz /= rl;
+  const ux = -fy * rz, uy = rz * fx - rx * fz, uz = fy * rx;
   const ex = eye[0], ey = eye[1], ez = eye[2];
   const V = new Float32Array([
-    right[0], up[0], -fwd[0], 0,
-    right[1], up[1], -fwd[1], 0,
-    right[2], up[2], -fwd[2], 0,
-    -(right[0] * ex + right[1] * ey + right[2] * ez),
-    -(up[0] * ex + up[1] * ey + up[2] * ez),
-    fwd[0] * ex + fwd[1] * ey + fwd[2] * ez,
-    1,
+    rx, ux, -fx, 0,
+    0,  uy, -fy, 0,
+    rz, uz, -fz, 0,
+    -(rx * ex + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1,
   ]);
-  const thf = tan((fovDeg * PI) / 360);
-  const f = 1 / thf;
+  const f = 1 / tan((fovDeg * PI) / 360);
+  const nf = 1 / (near - far);
   const P = new Float32Array([
     f / aspect, 0, 0, 0,
     0, f, 0, 0,
-    0, 0, 0, -1,
-    0, 0, near, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0,
   ]);
-  return { vp: mat4Mul(P, V), fwd, right, up, thf };
-}
-
-// Resolve circle-vs-AABB collision in XZ plane so player cannot walk through solid furniture
-function resolveXZ(x, z, r, boxes) {
-  for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i];
-    const cx = clamp(x, b[0], b[1]);
-    const cz = clamp(z, b[2], b[3]);
-    const dx = x - cx, dz = z - cz;
-    const d2 = dx * dx + dz * dz;
-    if (d2 < r * r) {
-      if (d2 > 1e-6) {
-        const d = sqrt(d2);
-        x = cx + (dx / d) * r;
-        z = cz + (dz / d) * r;
-      } else {
-        const dl = abs(x - b[0]), dr = abs(b[1] - x), dt = abs(z - b[2]), db = abs(b[3] - z);
-        const m = min(dl, dr, dt, db);
-        if (m === dl) x = b[0] - r;
-        else if (m === dr) x = b[1] + r;
-        else if (m === dt) z = b[2] - r;
-        else z = b[3] + r;
-      }
-    }
-  }
-  return [x, z];
-}
-
-// Vertex layout (32 bytes / 8 floats): px, py, pz, nx, ny, nz, matId, meta
-class MeshBuilder {
-  constructor() { this.v = []; this.i = []; }
-  get nv() { return this.v.length / 8; }
-  add(x, y, z, nx, ny, nz, mat = 0, meta = 0) {
-    const idx = this.nv;
-    this.v.push(x, y, z, nx, ny, nz, mat, meta);
-    return idx;
-  }
-  tri(a, b, c) { this.i.push(a, b, c); }
-  quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
-
-  box(cx, cy, cz, sx, sy, sz, mat = 0, meta = 0, yaw = 0) {
-    const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
-    const c = cos(yaw), s = sin(yaw);
-    const xf = (x, y, z, dir) => {
-      const rx = x * c + z * s, rz = -x * s + z * c;
-      return dir ? [rx, y, rz] : [cx + rx, cy + y, cz + rz];
-    };
-    const faces = [
-      [[0, 0, 1], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]],
-      [[0, 0, -1], [hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]],
-      [[1, 0, 0], [hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]],
-      [[-1, 0, 0], [-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]],
-      [[0, 1, 0], [-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]],
-      [[0, -1, 0], [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]],
-    ];
-    for (const [n, a, b, c2, d] of faces) {
-      const wn = xf(n[0], n[1], n[2], true);
-      const base = this.nv;
-      for (const p of [a, b, c2, d]) {
-        const wp = xf(p[0], p[1], p[2], false);
-        this.add(wp[0], wp[1], wp[2], wn[0], wn[1], wn[2], mat, meta);
-      }
-      this.quad(base, base + 1, base + 2, base + 3);
-    }
-  }
-
-  cyl(cx, cy, cz, r0, r1, h, seg = 16, mat = 0, meta = 0, cap = true) {
-    const base = this.nv, dr = r0 - r1, nl = hypot(h, dr) || 1;
-    const nr = h / nl, ny = dr / nl;
-    for (let yk = 0; yk <= 1; yk++) {
-      const y = cy + (yk - 0.5) * h, r = yk ? r1 : r0;
-      for (let s = 0; s <= seg; s++) {
-        const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
-        this.add(cx + r * ca, y, cz + r * sa, nr * ca, ny, nr * sa, mat, meta);
-      }
-    }
-    const row = seg + 1;
-    for (let s = 0; s < seg; s++) {
-      const a = base + s;
-      this.quad(a, a + row, a + row + 1, a + 1);
-    }
-    if (cap) {
-      if (r1 > 1e-4) {
-        const tc = this.add(cx, cy + h * 0.5, cz, 0, 1, 0, mat, meta);
-        for (let s = 0; s < seg; s++) {
-          const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
-          const v0 = this.add(cx + r1 * cos(a0), cy + h * 0.5, cz + r1 * sin(a0), 0, 1, 0, mat, meta);
-          const v1 = this.add(cx + r1 * cos(a1), cy + h * 0.5, cz + r1 * sin(a1), 0, 1, 0, mat, meta);
-          this.tri(tc, v1, v0);
-        }
-      }
-      if (r0 > 1e-4) {
-        const bc = this.add(cx, cy - h * 0.5, cz, 0, -1, 0, mat, meta);
-        for (let s = 0; s < seg; s++) {
-          const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
-          const v0 = this.add(cx + r0 * cos(a0), cy - h * 0.5, cz + r0 * sin(a0), 0, -1, 0, mat, meta);
-          const v1 = this.add(cx + r0 * cos(a1), cy - h * 0.5, cz + r0 * sin(a1), 0, -1, 0, mat, meta);
-          this.tri(bc, v0, v1);
-        }
-      }
-    }
-  }
-
-  cone(cx, cy, cz, dirYaw, len, halfAng, mat = 0, meta = 0) {
-    const tip = this.add(cx, cy, cz, 0, 1, 0, mat, meta);
-    const seg = 22, r = len * tan(halfAng);
-    const fx = sin(dirYaw), fz = -cos(dirYaw), rx = cos(dirYaw), rz = sin(dirYaw);
-    const ringBase = this.nv;
-    for (let s = 0; s <= seg; s++) {
-      const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
-      const px = cx + fx * len + rx * r * ca;
-      const py = cy + r * sa * 0.55;
-      const pz = cz + fz * len + rz * r * ca;
-      this.add(px, py, pz, rx * ca, sa * 0.6, rz * ca, mat, meta);
-    }
-    for (let s = 0; s < seg; s++) this.tri(tip, ringBase + s, ringBase + s + 1);
-  }
-
-  ghost(mat = 8, meta = 0) {
-    this.cyl(0, 0.55, 0, 0.28, 0.19, 1.08, 14, mat, meta, true);
-    this.cyl(0, 1.24, 0, 0.22, 0.14, 0.30, 14, mat, meta, true);
-    this.cyl(0, 1.56, 0, 0.12, 0.11, 0.24, 14, mat, meta, true);
-    this.box(0, 1.18, -0.04, 0.50, 0.16, 0.20, mat, meta, 0);
-  }
-
-  pack() { return { vb: new Float32Array(this.v), ib: new Uint32Array(this.i) }; }
+  return { vp: mat4Mul(P, V), fwd: [fx, fy, fz], right: [rx, 0, rz], up: [ux, uy, uz] };
 }

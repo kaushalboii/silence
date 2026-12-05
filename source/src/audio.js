@@ -1,98 +1,60 @@
 // ============================================================================
-// Procedural Web Audio: midnight rain, clock tick, timeline scrub & witness SFX
+// Sample-free Web Audio: Ocean waves, campfire, chops, blades, cannons & story
 // ============================================================================
-let AC, OUT, muted = false;
-let sfxNode = null;
-const VOL = 0.7;
+let AC, OUT, muted = false, sfx = null;
+const VOL = 0.65;
 
-function mkSound(ac) {
+function mkAudio(ac) {
   const sr = ac.sampleRate;
-  const N = (C, o, ...to) => {
-    const n = new C(ac, o);
-    for (const d of to) n.connect(d);
-    if (n.start) n.start();
-    return n;
-  };
+  const N = (C, o, ...to) => { const n = new C(ac, o); for (const d of to) n.connect(d); if (n.start) n.start(); return n; };
   const G = (gain, ...to) => N(GainNode, { gain }, ...to);
   const BQ = (type, frequency, Q, ...to) => N(BiquadFilterNode, { type, frequency, Q }, ...to);
 
-  const mkNoise = (secs, f) => {
-    const n = (sr * secs) | 0;
-    const b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: sr });
-    f(b.getChannelData(0), n); f(b.getChannelData(1), n);
-    return b;
-  };
+  const nb = new AudioBuffer({ length: sr * 4, numberOfChannels: 1, sampleRate: sr });
+  const d = nb.getChannelData(0);
+  for (let i = 0, b = 0; i < d.length; i++) { b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03; d[i] = b * 2.8; }
 
-  const rainBuf = mkNoise(8, (d, n) => {
-    for (let i = 0, b = 0; i < n; i++) {
-      b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03;
-      d[i] = b * 2.8;
-    }
-  });
-  const ir = mkNoise(3.2, (d, n) => {
-    for (let i = 0, b = 0; i < n; i++) {
-      const t = i / sr;
-      b += (Math.random() * 2 - 1 - b) * 0.08;
-      d[i] = b * exp(-t * 1.9) * (1 - i / n);
-    }
-  });
-
-  const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.004, release: 0.3 }, ac.destination);
+  const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.005, release: 0.25 }, ac.destination);
   const out = OUT = G(0, lim);
-  const wet = N(ConvolverNode, { buffer: ir }, out);
 
-  // Rain outside + moody room drone
-  N(AudioBufferSourceNode, { buffer: rainBuf, loop: true }, BQ('bandpass', 720, 0.5, G(0.14, out, G(0.35, wet))));
-  [55, 82.41, 110].forEach((f, i) => N(OscillatorNode, { type: i ? 'sine' : 'triangle', frequency: f }, G(0.018 - i * 0.003, out)));
+  // Rolling ocean surf
+  const surfG = G(0.11, out);
+  const surfF = BQ('lowpass', 360, 0.7, surfG);
+  N(AudioBufferSourceNode, { buffer: nb, loop: true }, surfF);
+  N(OscillatorNode, { frequency: 0.14 }, G(180, surfF.frequency));
+  N(OscillatorNode, { frequency: 0.14 }, G(0.05, surfG.gain));
 
-  out.gain.setTargetAtTime(VOL, ac.currentTime, 0.8);
+  out.gain.setTargetAtTime(VOL, ac.currentTime, 0.6);
 
-  const tone = (freq, dur, gain = 0.08, type = 'sine', pan = 0) => {
+  const tone = (f, dur, g = 0.08, type = 'triangle', f2 = 0) => {
     const t = ac.currentTime;
-    const p = N(StereoPannerNode, { pan: clamp(pan, -0.9, 0.9) }, out, G(0.8, wet));
-    const g = G(0, p);
-    const o = N(OscillatorNode, { type, frequency: freq }, g);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.stop(t + dur + 0.04);
+    const gn = G(0, out);
+    const o = N(OscillatorNode, { type, frequency: f }, gn);
+    if (f2) o.frequency.exponentialRampToValueAtTime(max(30, f2), t + dur);
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(g, t + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.stop(t + dur + 0.03);
   };
 
   return {
-    tick(scrub = false) {
-      tone(scrub ? 1280 : 880, 0.045, scrub ? 0.035 : 0.025, 'triangle');
-    },
-    scan(sense) {
-      const base = { VISUAL: 523.25, STEP: 146.83, THERMAL: 392, SOUND: 659.25, SHADOW: 220, LOCK: 784 }[sense] || 440;
-      tone(base, 0.55, 0.075, 'sine');
-      tone(base * 1.5, 0.75, 0.04, 'triangle');
-    },
-    pulse(sense) {
-      const f = { SOUND: 587.33, LOCK: 987.77, STEP: 110, THERMAL: 329.63 }[sense] || 440;
-      tone(f, 0.24, 0.045, 'sine');
-    },
-    footstep() {
-      tone(78 + Math.random() * 16, 0.055, 0.022, 'triangle');
-    },
-    torch() {
-      tone(1040, 0.035, 0.03, 'sine');
-    },
-    solved() {
-      [293.66, 369.99, 440, 587.33].forEach((f, i) => setTimeout(() => tone(f, 1.3, 0.07, 'sine'), i * 90));
-    },
-    wrong() {
-      tone(138, 0.35, 0.09, 'sawtooth');
-      tone(110, 0.45, 0.08, 'triangle');
-    },
+    chop() { tone(190, 0.09, 0.09, 'square', 85); },
+    hit() { tone(260, 0.11, 0.10, 'sawtooth', 90); },
+    cannon() { tone(130, 0.45, 0.18, 'sawtooth', 36); tone(75, 0.55, 0.14, 'triangle', 30); },
+    step() { tone(95 + Math.random() * 20, 0.04, 0.025, 'triangle', 60); },
+    chime() { [440, 554.37, 659.25, 880].forEach((f, i) => setTimeout(() => tone(f, 0.35, 0.055, 'sine'), i * 65)); },
+    warn() { tone(220, 0.25, 0.09, 'sawtooth', 160); },
   };
 }
 
 function initAudio() {
-  if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfxNode = mkSound(AC); }
+  if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfx = mkAudio(AC); }
   if (AC.state === 'suspended' && !document.hidden) AC.resume();
 }
-const muteAudio = () => {
+function toggleMute() {
+  initAudio();
   muted = !muted;
   if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
-};
+  return muted;
+}
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });

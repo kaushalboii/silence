@@ -3,246 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SILENT WITNESS</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b12'/%3E%3Cpath d='M8 32 Q32 10 56 32 Q32 54 8 32 Z' fill='none' stroke='%234de2e8' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%23070b12'/%3E%3C/svg%3E">
+<title>ASHORE // 24H Pixel Splat Survival &amp; Pirate Saga</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230d1b2a'/%3E%3Crect x='2' y='10' width='12' height='4' fill='%231b6ca8'/%3E%3Crect x='4' y='7' width='8' height='3' fill='%23e0a96d'/%3E%3Crect x='7' y='2' width='2' height='5' fill='%237a4b2a'/%3E%3Crect x='8' y='2' width='4' height='3' fill='%23f4f1de'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#05080f;--ink:#e7eff8;--mut:#7c93ac;--cy:#38bdf8;--am:#f59e0b;--ok:#34d399;--err:#f87171;--line:rgba(148,184,218,.16)}
+:root{--bg:#09111a;--panel:rgba(9,16,26,.82);--ink:#f5efe0;--mut:#9cb2c9;--gold:#f6be4f;--red:#ec6452;--ok:#4fd190;--cy:#56b4e9;--bd:rgba(246,190,79,.28)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .5s ease}
-body.boot #c{filter:blur(14px) brightness(.4)}
-body.lock #c{cursor:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;flex-direction:column;justify-content:space-between;padding:16px}
+body.playing .hud{display:flex}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.box{pointer-events:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.top-stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+.clk{color:var(--gold);font-weight:700;font-size:14px}
+.phase{color:#cbe4f8;font-size:11px;letter-spacing:.08em}
+.bars{display:flex;gap:10px;flex-wrap:wrap;font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut)}
+.barwrap{display:flex;align-items:center;gap:5px}
+.bar{width:62px;height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .18s}
+.res{display:flex;gap:10px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#d6e2ec;flex-wrap:wrap}
+.res b{color:var(--gold)}
 
-/* Boot & Title Overlay (lives over live 3D scene!) */
-#title{position:fixed;inset:0;z-index:35;display:flex;align-items:center;padding:clamp(24px,6vw,72px);background:linear-gradient(95deg,rgba(4,7,14,.92) 0%,rgba(4,7,14,.74) 48%,rgba(4,7,14,.2) 100%);transition:opacity .45s,visibility .45s}
-body.play #title{opacity:0;visibility:hidden;pointer-events:none}
-.t-col{width:min(460px,100%);display:flex;flex-direction:column;gap:20px}
-.t-eyebrow{font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.26em;color:var(--am);text-transform:uppercase}
-.t-title{font-size:clamp(32px,5vw,52px);font-weight:700;letter-spacing:.12em;line-height:1.02;color:#f4f9ff;text-transform:uppercase}
-.t-title span{display:block;height:2px;width:72px;margin-top:12px;background:linear-gradient(90deg,var(--cy),var(--am))}
-.t-desc{font-size:13.5px;line-height:1.6;color:#9bb2c9}
-.t-cases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.t-case{padding:10px;border:1px solid var(--line);background:rgba(10,16,28,.7);text-align:left;cursor:pointer;transition:border-color .16s,background .16s;color:var(--mut);font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
-.t-case strong{display:block;color:var(--ink);font-size:11.5px;margin-bottom:2px}
-.t-case:hover,.t-case.on{border-color:var(--cy);background:rgba(56,189,248,.12);color:#d7efff}
-.t-cta{display:flex;align-items:center;gap:14px}
-.go{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border:none;padding:13px 26px;font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 28px rgba(14,165,233,.35);transition:transform .14s,box-shadow .14s}
-.go:hover{transform:translateY(-1px);box-shadow:0 0 36px rgba(56,189,248,.55)}
-.go:disabled{opacity:.4;cursor:not-allowed;transform:none}
-#bootMsg{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut)}
-body.err #bootMsg{color:var(--err)}
+/* Bespoke Tactile Maritime & Keycap Buttons */
+button{font:inherit;color:var(--ink);border:none;cursor:pointer;transition:transform .12s,box-shadow .15s,background .15s,border-color .15s}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(15,27,42,.85);border:1px solid rgba(148,184,218,.26);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(8px)}
+.chip:hover{background:rgba(28,49,74,.95);border-color:var(--cy);transform:translateY(-1px)}
+.chip:active{transform:translateY(1px)}
+.chip.on{background:linear-gradient(135deg,rgba(246,190,79,.28),rgba(236,100,82,.18));border-color:var(--gold);color:#ffe49e}
+.chip.mini{padding:4px 9px;font-size:10px}
+.btns{pointer-events:auto;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.icoBtn{width:40px;height:40px;border-radius:12px;background:rgba(12,22,35,.82);border:1px solid rgba(148,184,218,.24);box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);display:grid;place-items:center;position:relative;backdrop-filter:blur(8px)}
+.icoBtn svg{width:17px;height:17px;stroke:#d2e4f4;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icoBtn:hover{border-color:var(--gold);transform:translateY(-1px);background:rgba(24,42,64,.92)}
+.icoBtn:hover svg{stroke:var(--gold)}
+.icoBtn em{position:absolute;bottom:-15px;font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;color:#bfd3e6;letter-spacing:.04em;text-shadow:0 1px 3px #000}
 
-/* Minimalist Diegetic HUD */
-.hud-tl,.hud-tr{position:fixed;top:18px;z-index:15;opacity:0;pointer-events:none;transition:opacity .3s}
-body.play .hud-tl,body.play .hud-tr{opacity:1;pointer-events:auto}
-.hud-tl{left:22px;display:flex;flex-direction:column;gap:7px}
-.case-kicker{font:10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;color:var(--am);text-transform:uppercase}
-.case-name{font-size:15px;font-weight:600;letter-spacing:.08em;color:#f1f7fd}
-.led-row{display:flex;align-items:center;gap:7px;cursor:pointer;padding:4px 0}
-.led{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);transition:transform .2s,box-shadow .2s}
-.led.on{border-color:transparent;box-shadow:0 0 8px currentColor;transform:scale(1.12)}
-.led-txt{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);margin-left:4px;letter-spacing:.08em}
-.led-row:hover .led-txt{color:var(--ink)}
+.bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.storybox{pointer-events:auto;max-width:500px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--bd);border-left:3px solid var(--gold);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);padding:12px 15px;display:flex;flex-direction:column;gap:8px}
+.ch{font:700 10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold);letter-spacing:.14em;text-transform:uppercase}
+.stxt{font-size:12.5px;line-height:1.5;color:#eef3f7}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.actions{pointer-events:auto;display:flex;gap:8px;flex-wrap:wrap}
+.actBtn{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;background:rgba(12,22,35,.86);border:1px solid rgba(148,184,218,.28);box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(8px);font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.actBtn kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:2px 6px;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold)}
+.actBtn:hover{border-color:var(--cy);transform:translateY(-2px);background:rgba(22,39,60,.95)}
+.actBtn.prim{background:linear-gradient(135deg,#d97706,#b45309);border-color:#fbbf24;color:#fff}
+.actBtn.prim kbd{background:rgba(0,0,0,.28);color:#fff;border-color:rgba(255,255,255,.35)}
+.actBtn.sail{background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;color:#fff}
 
-.hud-tr{right:22px;display:flex;gap:8px;align-items:center}
-.ico{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(6,10,18,.68);color:var(--mut);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);transition:all .15s;position:relative}
-.ico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ico:hover{border-color:var(--cy);color:#fff}
-.ico.warm{border-color:var(--am);color:var(--am);box-shadow:0 0 14px rgba(245,158,11,.22)}
-.ico.uv{border-color:#c084fc;color:#d8b4fe;box-shadow:0 0 14px rgba(192,132,252,.28)}
-.ico.on{border-color:var(--cy);color:var(--cy)}
-.ico span{position:absolute;bottom:-15px;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);letter-spacing:.05em}
+#modal{position:fixed;inset:0;z-index:25;background:rgba(5,9,15,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}
+.mpanel{width:min(600px,100%);max-height:86vh;overflow-y:auto;background:rgba(11,20,32,.96);border:1px solid var(--bd);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.75);padding:18px;display:flex;flex-direction:column;gap:14px}
+.mhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:10px}
+.mhead h2{font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold);letter-spacing:.12em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.card strong{color:#fff}
+.card small{color:var(--mut);line-height:1.4}
+.card button{padding:7px 10px;border-radius:8px;background:linear-gradient(135deg,#0284c7,#0369a1);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.card button:disabled{background:rgba(255,255,255,.06);color:#657b91;cursor:not-allowed}
 
-/* Center Tactical Scanner Reticle + Floating Tag */
-#ret{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;pointer-events:none;opacity:0;transition:opacity .25s}
-body.play #ret{opacity:1}
-#ret svg{width:34px;height:34px;display:block;transition:transform .16s}
-#ret.hot svg{transform:scale(1.32) rotate(45deg)}
-#ret .ring{stroke:rgba(139,233,245,.55);fill:none;stroke-width:1.4;stroke-dasharray:6 5}
-#ret.hot .ring{stroke:var(--am);stroke-dasharray:none}
-#ret .dot{fill:var(--cy)}
-#ret.hot .dot{fill:var(--am)}
-#tag{position:fixed;left:calc(50% + 26px);top:calc(50% - 18px);z-index:13;max-width:290px;padding:8px 12px;border-left:2px solid var(--am);background:rgba(6,10,18,.84);backdrop-filter:blur(8px);pointer-events:none;opacity:0;transform:translateX(-6px);transition:opacity .16s,transform .16s}
-#tag.on{opacity:1;transform:translateX(0)}
-.tag-s{font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;color:var(--am);text-transform:uppercase}
-.tag-n{font-size:13px;font-weight:600;color:#f3f8ff;margin:2px 0}
-.tag-d{font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#aac0d6}
-
-/* Toast Notification */
-#toast{position:fixed;top:76px;left:22px;z-index:16;max-width:360px;padding:10px 14px;border-left:2px solid var(--cy);background:rgba(6,10,18,.88);backdrop-filter:blur(10px);font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dcecf8;white-space:pre-line;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
-#toast.on{opacity:1;transform:translateY(0)}
-
-/* Custom Chrono-Tape Scrubber Dock (Zero native range sliders!) */
-#chrono{position:fixed;left:22px;right:22px;bottom:16px;z-index:15;display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(6,10,18,.78);border:1px solid var(--line);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .3s}
-body.play #chrono{opacity:1;pointer-events:auto}
-.c-ctrl{display:flex;align-items:center;gap:8px}
-#clk{font:700 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--am);min-width:96px;letter-spacing:.04em}
-.cbtn{background:none;border:1px solid var(--line);color:#b7cde0;height:28px;padding:0 9px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:all .14s}
-.cbtn:hover{border-color:var(--cy);color:#fff}
-.cbtn.on{border-color:var(--cy);color:var(--cy);background:rgba(56,189,248,.12)}
-.ruler{position:relative;flex:1;height:30px;cursor:ew-resize;display:flex;align-items:center}
-.ruler-bg{position:absolute;left:0;right:0;height:2px;background:rgba(148,184,218,.22)}
-.ruler-fill{position:absolute;left:0;height:2px;background:linear-gradient(90deg,var(--cy),var(--am));width:0}
-.ticks{position:absolute;left:0;right:0;top:15px;height:8px;background:repeating-linear-gradient(90deg,rgba(148,184,218,.32) 0 1px,transparent 1px calc(100%/30));pointer-events:none}
-#needle{position:absolute;top:4px;width:2px;height:22px;background:#fff;box-shadow:0 0 10px var(--cy);transform:translateX(-1px);pointer-events:none}
-#needle::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;background:var(--am);transform:rotate(45deg)}
-#pips{position:absolute;inset:0;pointer-events:none}
-.pip{position:absolute;top:2px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);pointer-events:auto;cursor:pointer;box-shadow:0 0 8px currentColor;border:1px solid #05080f}
-.ded-go{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.55);color:#fde68a;height:30px;padding:0 14px;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;cursor:pointer;transition:all .14s}
-.ded-go:hover{background:rgba(245,158,11,.3);color:#fff}
-
-/* Slide-Over Case Dossier & Help */
-#dossier{position:fixed;top:68px;left:22px;bottom:76px;z-index:20;width:min(360px,calc(100vw - 44px));background:rgba(7,11,20,.94);border:1px solid var(--line);padding:16px;overflow-y:auto;display:none;flex-direction:column;gap:10px;backdrop-filter:blur(14px)}
-#dossier.on{display:flex}
-.dos-h{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line);font:11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;color:var(--cy)}
-.wcard{padding:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:6px}
-.wcard.got{border-left:2px solid var(--cy)}
-.whead{display:flex;justify-content:space-between;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
-.wnote{font-size:12px;color:#9eb5cc;line-height:1.45}
-.wacts{display:flex;flex-wrap:wrap;gap:6px}
-#help{position:fixed;top:66px;right:22px;z-index:20;width:295px;background:rgba(7,11,20,.94);border:1px solid var(--line);padding:14px;font:11.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#bfd2e6;display:none;backdrop-filter:blur(14px)}
-#help.on{display:block}
-
-/* Deduction Board Overlay */
-#deduce{position:fixed;inset:0;z-index:30;background:rgba(4,7,14,.84);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:18px}
-#deduce.on{display:flex}
-.board{width:min(640px,100%);max-height:92vh;overflow-y:auto;background:#080e1a;border:1px solid rgba(56,189,248,.28);padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 28px 80px rgba(0,0,0,.8)}
-.board-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}
-.board-top h2{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--cy)}
-.slbl{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin-bottom:7px;display:block}
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.wopt{padding:9px 11px;border:1px solid var(--line);background:rgba(255,255,255,.02);text-align:left;cursor:pointer;color:#b8cce0;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;transition:all .14s}
-.wopt small{display:block;font-size:9.5px;color:var(--mut);margin-top:2px}
-.wopt.on{border-color:var(--am);background:rgba(245,158,11,.14);color:#fff}
-.hlist{display:flex;flex-direction:column;gap:8px}
-.hopt{padding:11px 13px;border:1px solid var(--line);background:rgba(255,255,255,.02);cursor:pointer;font-size:12.5px;line-height:1.45;color:#bfd3e6;text-align:left;transition:all .14s}
-.hopt:hover{border-color:rgba(56,189,248,.45)}
-.hopt.on{border-color:var(--cy);border-left:3px solid var(--cy);background:rgba(56,189,248,.11);color:#fff}
-#dmsg{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;min-height:18px;color:var(--err)}
-#dmsg.ok{color:var(--ok)}
+#title{position:fixed;inset:0;z-index:30;background:linear-gradient(105deg,rgba(6,12,20,.92) 0%,rgba(6,12,20,.70) 50%,rgba(6,12,20,.22) 100%);display:flex;align-items:center;padding:clamp(22px,6vw,68px)}
+#title.off{display:none}
+.tcol{max-width:460px;display:flex;flex-direction:column;gap:16px}
+.tcol h1{font-size:clamp(30px,5vw,48px);letter-spacing:.10em;line-height:1.05;color:var(--gold);text-shadow:0 6px 24px rgba(0,0,0,.7)}
+.tcol p{font-size:13.5px;line-height:1.6;color:#d0dde9}
+.tmeta{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cy);border-left:3px solid var(--gold);padding-left:12px}
+.cta{padding:12px 22px;border-radius:99px;font:700 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 8px 26px rgba(245,158,11,.38)}
+.cta:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(245,158,11,.52)}
 </style>
 </head>
-<body class="boot">
+<body>
 <canvas id="c"></canvas>
 
 <div id="title">
-  <div class="t-col">
-    <div class="t-eyebrow">FORENSIC ECHO RECONSTRUCTION // 03:13:30–03:14:00</div>
-    <h1 class="t-title">Silent<br>Witness<span></span></h1>
-    <p class="t-desc">No witnesses survived the room. Only physical objects remain—each holding 30 seconds of sensory memory. Sweep your UV torch, scrub the chrono-tape, and expose the single tampered lie.</p>
-    <div class="t-cases" id="tcases">
-      <button class="t-case on" data-case="0"><strong>01 // STUDY</strong>The Vanished Curator</button>
-      <button class="t-case" data-case="1"><strong>02 // CONSERVATORY</strong>The Floating Theft</button>
-      <button class="t-case" data-case="2"><strong>03 // VAULT</strong>Four Missing Seconds</button>
+  <div class="tcol">
+    <div style="font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#56b4e9;letter-spacing:.2em">PIXEL-ART GAUSSIAN SPLAT // 24H LIVE WORLD</div>
+    <h1>ASHORE:<br>BLACK TIDE</h1>
+    <p>Synced to your real 24-hour clock. Wake alone on a silent island—build a fire, rescue a companion, gather castaways to call for help, fight off raiding pirates, seize their ship, and sail an infinite ocean of rival fleets and stories.</p>
+    <div class="tmeta" id="tClockInfo">Checking local clock…</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="cta" id="startBtn">PLAY LIVE 24H</button>
+      <button class="chip" id="contBtn" style="display:none;padding:11px 16px">CONTINUE VOYAGE</button>
+      <button class="chip" id="resetBtn" style="padding:11px 14px">NEW VOYAGE</button>
     </div>
-    <div class="t-cta">
-      <button class="go" id="startBtn" disabled>Waking WebGPU…</button>
-    </div>
-    <div id="bootMsg">Preparing 3D WebGPU shaders & acoustic engine…</div>
   </div>
 </div>
 
-<div class="hud-tl">
-  <div class="case-kicker" id="hudCase">CASE 01 // 03:14</div>
-  <div class="case-name" id="hudTitle">The Study at 03:14</div>
-  <div class="led-row" id="evbtn" title="Open Case Dossier [I]">
-    <div id="leds" style="display:flex;gap:6px"></div>
-    <span class="led-txt" id="evtxt">0/6 ECHOES [I]</span>
-  </div>
-</div>
-
-<div class="hud-tr">
-  <button class="ico warm" id="torchBtn" title="Cycle Torch Mode [V]">
-    <svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
-    <span id="torchLbl">WARM</span>
-  </button>
-  <button class="ico" id="crouchBtn" title="Crouch / Stand [C]">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M9 10h6l-1 6 3 5M10 16l-3 5"/></svg>
-    <span>STANCE</span>
-  </button>
-  <button class="ico on" id="muteBtn" title="Audio On/Mute [M]">
-    <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-    <span>AUDIO</span>
-  </button>
-  <button class="ico" id="helpBtn" title="Controls [H]">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
-    <span>KEYS</span>
-  </button>
-  <button class="ico" id="menuBtn" title="Case Select [Esc]">
-    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    <span>CASES</span>
-  </button>
-</div>
-
-<div id="ret"><svg viewBox="0 0 36 36"><circle class="ring" cx="18" cy="18" r="13"/><circle class="dot" cx="18" cy="18" r="2"/></svg></div>
-<div id="tag"><div class="tag-s" id="tagS"></div><div class="tag-n" id="tagN"></div><div class="tag-d" id="tagD"></div></div>
-<div id="toast"></div>
-
-<div id="dossier"></div>
-<div id="help">
-  <strong style="color:var(--cy)">INVESTIGATION CONTROLS</strong><br><br>
-  <b>WASD / Arrows</b> — Walk room (solid props)<br>
-  <b>Space</b> — Jump &nbsp;|&nbsp; <b>C</b> — Crouch low<br>
-  <b>Click / Drag</b> — Look around<br>
-  <b>E / F / Click</b> — Extract Witness Echo<br>
-  <b>V</b> — Torch (Warm / UV Latent / Off)<br>
-  <b>P</b> — Play/Pause &nbsp;|&nbsp; <b>[ / ]</b> — Scrub Time<br>
-  <b>I</b> — Case Dossier &nbsp;|&nbsp; <b>Tab</b> — Deduce
-</div>
-
-<div id="chrono">
-  <div class="c-ctrl">
-    <span id="clk">03:13:30.0</span>
-    <button class="cbtn" id="back1">-1s</button>
-    <button class="cbtn on" id="play">PAUSE</button>
-    <button class="cbtn" id="fwd1">+1s</button>
-    <button class="cbtn" id="spdBtn">1.0x</button>
-  </div>
-  <div class="ruler" id="ruler">
-    <div class="ruler-bg"></div>
-    <div class="ruler-fill" id="rfill"></div>
-    <div class="ticks"></div>
-    <div id="pips"></div>
-    <div id="needle"></div>
-  </div>
-  <button class="ded-go" id="accuse">DEDUCE [Tab]</button>
-</div>
-
-<div id="deduce">
-  <div class="board">
-    <div class="board-top">
-      <h2 id="dtitle">Forensic Deduction</h2>
-      <button class="cbtn" id="dclose">CLOSE [Esc]</button>
-    </div>
-    <div>
-      <span class="slbl">1. Which Witness Object Was Tampered With or Lied?</span>
-      <div class="wgrid" id="dchips"></div>
-    </div>
-    <div>
-      <span class="slbl">2. Exact Contradiction Timestamp: <strong id="dtlbl" style="color:var(--am)">03:13:45</strong> <button class="cbtn" id="dsnap" style="margin-left:8px;height:22px">Sync To Chrono-Tape</button></span>
-      <div class="ruler" id="druler" style="margin-top:6px">
-        <div class="ruler-bg"></div>
-        <div class="ruler-fill" id="drfill"></div>
-        <div class="ticks"></div>
-        <div id="dneedle" style="position:absolute;top:4px;width:2px;height:22px;background:var(--am);transform:translateX(-1px);pointer-events:none"></div>
+<div class="hud">
+  <div class="row">
+    <div class="box">
+      <div class="top-stats">
+        <span class="clk" id="clk">12:00</span>
+        <span class="phase" id="phase">DAY 1 · MIDDAY</span>
+        <button class="chip mini" id="timeBtn" title="Toggle Live 24h Clock vs Fast Time [T]">● LIVE [T]</button>
+        <button class="chip mini" id="skipBtn" title="Advance +4 Hours [N]">+4H [N]</button>
       </div>
+      <div class="bars">
+        <div class="barwrap">HP <span class="bar"><i id="bHp" style="background:#ec6452;width:100%"></i></span></div>
+        <div class="barwrap">FOOD <span class="bar"><i id="bFood" style="background:#f6be4f;width:100%"></i></span></div>
+        <div class="barwrap">WARM <span class="bar"><i id="bWarm" style="background:#56b4e9;width:100%"></i></span></div>
+        <div class="barwrap">SHIP <span class="bar"><i id="bShip" style="background:#4fd190;width:0%"></i></span></div>
+      </div>
+      <div class="res" id="resBar"></div>
     </div>
-    <div>
-      <span class="slbl">3. Lock True Reconstruction</span>
-      <div class="hlist" id="dhyp"></div>
+
+    <div class="btns">
+      <button class="icoBtn" id="camBtn" title="Cycle Camera [C]">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <em id="camLbl">CAM</em>
+      </button>
+      <button class="icoBtn" id="pxBtn" title="Toggle Splat Pixel Size [P]">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <em id="pxLbl">3PX</em>
+      </button>
+      <button class="icoBtn" id="craftBtn" title="Build & Ship Upgrades [B]">
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <em>BUILD</em>
+      </button>
+      <button class="icoBtn" id="logBtn" title="Voyage Story Log [J]">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <em>LOG</em>
+      </button>
+      <button class="icoBtn" id="muteBtn" title="Audio On/Mute [M]">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <em id="sfxLbl">SFX</em>
+      </button>
     </div>
-    <div id="dmsg"></div>
-    <div style="display:flex;justify-content:flex-end">
-      <button class="go" id="dsubmit">Lock Forensic Verdict</button>
+  </div>
+
+  <div class="bot">
+    <div class="storybox" id="storyBox">
+      <div class="ch" id="chTitle">CHAPTER I // THE LONE SHORE</div>
+      <div class="stxt" id="storyTxt">You wake on wet sand. Chop driftwood and gather berries before dusk.</div>
+      <div class="choices" id="storyChoices"></div>
+    </div>
+
+    <div class="actions">
+      <button class="actBtn" id="actGather"><kbd>E</kbd> GATHER</button>
+      <button class="actBtn prim" id="actFight"><kbd>SPC</kbd> STRIKE</button>
+      <button class="actBtn" id="actEat"><kbd>F</kbd> EAT</button>
+      <button class="actBtn sail" id="actSail" style="display:none"><kbd>R</kbd> SAIL</button>
     </div>
   </div>
 </div>
 
-<script>(async()=>{const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan } = Math;
+<div id="modal">
+  <div class="mpanel">
+    <div class="mhead">
+      <h2 id="mTitle">CRAFT &amp; CREW</h2>
+      <button class="chip mini" id="mClose">CLOSE [Esc]</button>
+    </div>
+    <div id="mBody" class="grid"></div>
+  </div>
+</div>
+
+<script>(()=>{
+const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan, round, pow } = Math;
 const TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+let _seed = 20261205;
+const rseed = (s) => { _seed = (20261205 + Math.imul(s | 0, 7919)) | 0; };
+const rnd = () => {
+_seed = (_seed + 0x6D2B79F5) | 0;
+let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const rr = (a, b) => a + (b - a) * rnd();
+const ihash = (x, z, s) => {
+let h = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(s, 1442695041)) | 0;
+h = Math.imul(h ^ (h >>> 13), 1274126177);
+return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const vnoise = (x, z, s = 1) => {
+const ix = floor(x), iz = floor(z);
+let fx = x - ix, fz = z - iz;
+fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+return mix(
+mix(ihash(ix, iz, s), ihash(ix + 1, iz, s), fx),
+mix(ihash(ix, iz + 1, s), ihash(ix + 1, iz + 1, s), fx),
+fz
+);
+};
+const fbm = (x, z, s = 1, oct = 4) => {
+let a = 0.5, sum = 0, norm = 0;
+for (let i = 0; i < oct; i++) {
+sum += a * vnoise(x, z, s + i * 17);
+norm += a;
+const nx = x * 1.64 + z * 1.12 + 7.3;
+const nz = -x * 1.12 + z * 1.64 + 13.1;
+x = nx; z = nz; a *= 0.5;
+}
+return sum / norm;
+};
+function islandY(x, z, seed, biome = 0) {
+const r = hypot(x, z);
+const ang = atan2(z, x);
+const coastWarp = (fbm(cos(ang) * 1.4 + seed, sin(ang) * 1.4, seed, 3) - 0.5) * 7.0;
+const maxR = 19.0 + coastWarp;
+const mask = 1.0 - sstep(maxR - 5.5, maxR + 1.5, r);
+const n = fbm(x * 0.08 + seed * 3.1, z * 0.08 - seed * 2.3, seed, 4);
+const peakScale = biome === 2 ? 7.2 : biome === 1 ? 5.6 : 4.2;
+const h = -0.85 + mask * (1.25 + n * peakScale * (1.0 - sstep(4, maxR - 2, r) * 0.65));
+return h;
+}
 function mat4Mul(a, b) {
 const o = new Float32Array(16);
 for (let c = 0; c < 4; c++) {
@@ -254,1256 +221,1191 @@ o[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
 }
 return o;
 }
-function makeCamMatrices(eye, yaw, pitch, fovDeg, aspect, near = 0.08) {
-const cp = cos(pitch), sp = sin(pitch), sy = sin(yaw), cy = cos(yaw);
-const fwd = [sy * cp, sp, -cy * cp];
-const right = [cy, 0, sy];
-const up = [
-right[1] * fwd[2] - right[2] * fwd[1],
-right[2] * fwd[0] - right[0] * fwd[2],
-right[0] * fwd[1] - right[1] * fwd[0],
-];
+function makeLookPersp(eye, target, fovDeg, aspect, near = 2.0, far = 95) {
+let fx = target[0] - eye[0], fy = target[1] - eye[1], fz = target[2] - eye[2];
+const fl = hypot(fx, fy, fz) || 1;
+fx /= fl; fy /= fl; fz /= fl;
+let rx = -fz, rz = fx;
+const rl = hypot(rx, rz) || 1;
+rx /= rl; rz /= rl;
+const ux = -fy * rz, uy = rz * fx - rx * fz, uz = fy * rx;
 const ex = eye[0], ey = eye[1], ez = eye[2];
 const V = new Float32Array([
-right[0], up[0], -fwd[0], 0,
-right[1], up[1], -fwd[1], 0,
-right[2], up[2], -fwd[2], 0,
--(right[0] * ex + right[1] * ey + right[2] * ez),
--(up[0] * ex + up[1] * ey + up[2] * ez),
-fwd[0] * ex + fwd[1] * ey + fwd[2] * ez,
-1,
+rx, ux, -fx, 0,
+0,  uy, -fy, 0,
+rz, uz, -fz, 0,
+-(rx * ex + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1,
 ]);
-const thf = tan((fovDeg * PI) / 360);
-const f = 1 / thf;
+const f = 1 / tan((fovDeg * PI) / 360);
+const nf = 1 / (near - far);
 const P = new Float32Array([
 f / aspect, 0, 0, 0,
 0, f, 0, 0,
-0, 0, 0, -1,
-0, 0, near, 0,
+0, 0, (far + near) * nf, -1,
+0, 0, 2 * far * near * nf, 0,
 ]);
-return { vp: mat4Mul(P, V), fwd, right, up, thf };
+return { vp: mat4Mul(P, V), fwd: [fx, fy, fz], right: [rx, 0, rz], up: [ux, uy, uz] };
 }
-function resolveXZ(x, z, r, boxes) {
-for (let i = 0; i < boxes.length; i++) {
-const b = boxes[i];
-const cx = clamp(x, b[0], b[1]);
-const cz = clamp(z, b[2], b[3]);
-const dx = x - cx, dz = z - cz;
-const d2 = dx * dx + dz * dz;
-if (d2 < r * r) {
-if (d2 > 1e-6) {
-const d = sqrt(d2);
-x = cx + (dx / d) * r;
-z = cz + (dz / d) * r;
-} else {
-const dl = abs(x - b[0]), dr = abs(b[1] - x), dt = abs(z - b[2]), db = abs(b[3] - z);
-const m = min(dl, dr, dt, db);
-if (m === dl) x = b[0] - r;
-else if (m === dr) x = b[1] + r;
-else if (m === dt) z = b[2] - r;
-else z = b[3] + r;
-}
-}
-}
-return [x, z];
-}
-class MeshBuilder {
-constructor() { this.v = []; this.i = []; }
-get nv() { return this.v.length / 8; }
-add(x, y, z, nx, ny, nz, mat = 0, meta = 0) {
-const idx = this.nv;
-this.v.push(x, y, z, nx, ny, nz, mat, meta);
-return idx;
-}
-tri(a, b, c) { this.i.push(a, b, c); }
-quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
-box(cx, cy, cz, sx, sy, sz, mat = 0, meta = 0, yaw = 0) {
-const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
-const c = cos(yaw), s = sin(yaw);
-const xf = (x, y, z, dir) => {
-const rx = x * c + z * s, rz = -x * s + z * c;
-return dir ? [rx, y, rz] : [cx + rx, cy + y, cz + rz];
-};
-const faces = [
-[[0, 0, 1], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]],
-[[0, 0, -1], [hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]],
-[[1, 0, 0], [hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]],
-[[-1, 0, 0], [-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]],
-[[0, 1, 0], [-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]],
-[[0, -1, 0], [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]],
+const KEYS_24H = [
+{ h: 0.0,  name: 'MIDNIGHT', skyT: [.02,.04,.09], skyH: [.05,.10,.18], sun: [.32,.46,.72], amb: [.14,.20,.34], water: [.04,.10,.20] },
+{ h: 5.5,  name: 'DAWN',     skyT: [.12,.16,.34], skyH: [.88,.48,.34], sun: [1.0,.62,.38], amb: [.32,.26,.34], water: [.12,.22,.36] },
+{ h: 8.5,  name: 'MORNING',  skyT: [.18,.48,.86], skyH: [.66,.84,.96], sun: [1.0,.92,.78], amb: [.45,.52,.60], water: [.12,.42,.66] },
+{ h: 13.0, name: 'MIDDAY',   skyT: [.14,.46,.90], skyH: [.56,.82,.96], sun: [1.0,.97,.90], amb: [.50,.56,.62], water: [.10,.46,.74] },
+{ h: 17.8, name: 'SUNSET',   skyT: [.16,.18,.42], skyH: [.94,.42,.22], sun: [1.0,.48,.22], amb: [.38,.24,.28], water: [.18,.22,.36] },
+{ h: 20.5, name: 'NIGHT',    skyT: [.02,.05,.11], skyH: [.06,.12,.22], sun: [.36,.52,.80], amb: [.15,.22,.36], water: [.05,.11,.22] },
+{ h: 24.0, name: 'MIDNIGHT', skyT: [.02,.04,.09], skyH: [.05,.10,.18], sun: [.32,.46,.72], amb: [.14,.20,.34], water: [.04,.10,.20] },
 ];
-for (const [n, a, b, c2, d] of faces) {
-const wn = xf(n[0], n[1], n[2], true);
-const base = this.nv;
-for (const p of [a, b, c2, d]) {
-const wp = xf(p[0], p[1], p[2], false);
-this.add(wp[0], wp[1], wp[2], wn[0], wn[1], wn[2], mat, meta);
+const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+function get24hEnv(hours) {
+const h = ((hours % 24) + 24) % 24;
+let k0 = KEYS_24H[0], k1 = KEYS_24H[1];
+for (let i = 0; i < KEYS_24H.length - 1; i++) {
+if (h >= KEYS_24H[i].h && h <= KEYS_24H[i + 1].h) { k0 = KEYS_24H[i]; k1 = KEYS_24H[i + 1]; break; }
 }
-this.quad(base, base + 1, base + 2, base + 3);
+const t = sstep(k0.h, k1.h, h);
+const sunAng = ((h - 6) / 12) * PI; // 06:00 sunrise -> 12:00 zenith -> 18:00 sunset
+const isDay = h >= 5.5 && h <= 18.5;
+let sx, sy, sz;
+if (isDay) {
+sx = cos(sunAng) * -0.82; sy = max(0.14, sin(sunAng) * 0.92); sz = -0.36;
+} else {
+const mAng = ((h >= 18.5 ? h - 18.5 : h + 5.5) / 11.0) * PI;
+sx = cos(mAng) * 0.72; sy = max(0.18, sin(mAng) * 0.85); sz = -0.45;
 }
-}
-cyl(cx, cy, cz, r0, r1, h, seg = 16, mat = 0, meta = 0, cap = true) {
-const base = this.nv, dr = r0 - r1, nl = hypot(h, dr) || 1;
-const nr = h / nl, ny = dr / nl;
-for (let yk = 0; yk <= 1; yk++) {
-const y = cy + (yk - 0.5) * h, r = yk ? r1 : r0;
-for (let s = 0; s <= seg; s++) {
-const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
-this.add(cx + r * ca, y, cz + r * sa, nr * ca, ny, nr * sa, mat, meta);
-}
-}
-const row = seg + 1;
-for (let s = 0; s < seg; s++) {
-const a = base + s;
-this.quad(a, a + row, a + row + 1, a + 1);
-}
-if (cap) {
-if (r1 > 1e-4) {
-const tc = this.add(cx, cy + h * 0.5, cz, 0, 1, 0, mat, meta);
-for (let s = 0; s < seg; s++) {
-const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
-const v0 = this.add(cx + r1 * cos(a0), cy + h * 0.5, cz + r1 * sin(a0), 0, 1, 0, mat, meta);
-const v1 = this.add(cx + r1 * cos(a1), cy + h * 0.5, cz + r1 * sin(a1), 0, 1, 0, mat, meta);
-this.tri(tc, v1, v0);
-}
-}
-if (r0 > 1e-4) {
-const bc = this.add(cx, cy - h * 0.5, cz, 0, -1, 0, mat, meta);
-for (let s = 0; s < seg; s++) {
-const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
-const v0 = this.add(cx + r0 * cos(a0), cy - h * 0.5, cz + r0 * sin(a0), 0, -1, 0, mat, meta);
-const v1 = this.add(cx + r0 * cos(a1), cy - h * 0.5, cz + r0 * sin(a1), 0, -1, 0, mat, meta);
-this.tri(bc, v0, v1);
-}
-}
-}
-}
-cone(cx, cy, cz, dirYaw, len, halfAng, mat = 0, meta = 0) {
-const tip = this.add(cx, cy, cz, 0, 1, 0, mat, meta);
-const seg = 22, r = len * tan(halfAng);
-const fx = sin(dirYaw), fz = -cos(dirYaw), rx = cos(dirYaw), rz = sin(dirYaw);
-const ringBase = this.nv;
-for (let s = 0; s <= seg; s++) {
-const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
-const px = cx + fx * len + rx * r * ca;
-const py = cy + r * sa * 0.55;
-const pz = cz + fz * len + rz * r * ca;
-this.add(px, py, pz, rx * ca, sa * 0.6, rz * ca, mat, meta);
-}
-for (let s = 0; s < seg; s++) this.tri(tip, ringBase + s, ringBase + s + 1);
-}
-ghost(mat = 8, meta = 0) {
-this.cyl(0, 0.55, 0, 0.28, 0.19, 1.08, 14, mat, meta, true);
-this.cyl(0, 1.24, 0, 0.22, 0.14, 0.30, 14, mat, meta, true);
-this.cyl(0, 1.56, 0, 0.12, 0.11, 0.24, 14, mat, meta, true);
-this.box(0, 1.18, -0.04, 0.50, 0.16, 0.20, mat, meta, 0);
-}
-pack() { return { vb: new Float32Array(this.v), ib: new Uint32Array(this.i) }; }
-}
-let AC, OUT, muted = false;
-let sfxNode = null;
-const VOL = 0.7;
-function mkSound(ac) {
-const sr = ac.sampleRate;
-const N = (C, o, ...to) => {
-const n = new C(ac, o);
-for (const d of to) n.connect(d);
-if (n.start) n.start();
-return n;
+const sl = hypot(sx, sy, sz) || 1;
+return {
+phase: isDay ? (h < 7.5 ? 'DAWN' : h < 11.5 ? 'MORNING' : h < 16 ? 'MIDDAY' : 'SUNSET') : 'NIGHT',
+isNight: !isDay,
+skyT: mix3(k0.skyT, k1.skyT, t),
+skyH: mix3(k0.skyH, k1.skyH, t),
+sunCol: mix3(k0.sun, k1.sun, t),
+ambCol: mix3(k0.amb, k1.amb, t),
+waterCol: mix3(k0.water, k1.water, t),
+sunDir: [sx / sl, sy / sl, sz / sl],
 };
+}
+const BIOMES = [
+{ name: 'Coral Shoals',    sand: [.88,.76,.52], grass: [.34,.66,.32], rock: [.42,.46,.52], leaf: [.22,.56,.26] },
+{ name: 'Emerald Pines',   sand: [.78,.68,.48], grass: [.22,.52,.28], rock: [.36,.40,.46], leaf: [.14,.38,.22] },
+{ name: 'Basalt Reef',     sand: [.48,.44,.42], grass: [.38,.48,.26], rock: [.24,.24,.28], leaf: [.44,.52,.24] },
+{ name: 'Golden Atoll',    sand: [.94,.82,.54], grass: [.48,.68,.28], rock: [.52,.44,.38], leaf: [.26,.58,.24] },
+];
+let AC, OUT, muted = false, sfx = null;
+const VOL = 0.65;
+function mkAudio(ac) {
+const sr = ac.sampleRate;
+const N = (C, o, ...to) => { const n = new C(ac, o); for (const d of to) n.connect(d); if (n.start) n.start(); return n; };
 const G = (gain, ...to) => N(GainNode, { gain }, ...to);
 const BQ = (type, frequency, Q, ...to) => N(BiquadFilterNode, { type, frequency, Q }, ...to);
-const mkNoise = (secs, f) => {
-const n = (sr * secs) | 0;
-const b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: sr });
-f(b.getChannelData(0), n); f(b.getChannelData(1), n);
-return b;
-};
-const rainBuf = mkNoise(8, (d, n) => {
-for (let i = 0, b = 0; i < n; i++) {
-b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03;
-d[i] = b * 2.8;
-}
-});
-const ir = mkNoise(3.2, (d, n) => {
-for (let i = 0, b = 0; i < n; i++) {
-const t = i / sr;
-b += (Math.random() * 2 - 1 - b) * 0.08;
-d[i] = b * exp(-t * 1.9) * (1 - i / n);
-}
-});
-const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.004, release: 0.3 }, ac.destination);
+const nb = new AudioBuffer({ length: sr * 4, numberOfChannels: 1, sampleRate: sr });
+const d = nb.getChannelData(0);
+for (let i = 0, b = 0; i < d.length; i++) { b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03; d[i] = b * 2.8; }
+const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.005, release: 0.25 }, ac.destination);
 const out = OUT = G(0, lim);
-const wet = N(ConvolverNode, { buffer: ir }, out);
-N(AudioBufferSourceNode, { buffer: rainBuf, loop: true }, BQ('bandpass', 720, 0.5, G(0.14, out, G(0.35, wet))));
-[55, 82.41, 110].forEach((f, i) => N(OscillatorNode, { type: i ? 'sine' : 'triangle', frequency: f }, G(0.018 - i * 0.003, out)));
-out.gain.setTargetAtTime(VOL, ac.currentTime, 0.8);
-const tone = (freq, dur, gain = 0.08, type = 'sine', pan = 0) => {
+const surfG = G(0.11, out);
+const surfF = BQ('lowpass', 360, 0.7, surfG);
+N(AudioBufferSourceNode, { buffer: nb, loop: true }, surfF);
+N(OscillatorNode, { frequency: 0.14 }, G(180, surfF.frequency));
+N(OscillatorNode, { frequency: 0.14 }, G(0.05, surfG.gain));
+out.gain.setTargetAtTime(VOL, ac.currentTime, 0.6);
+const tone = (f, dur, g = 0.08, type = 'triangle', f2 = 0) => {
 const t = ac.currentTime;
-const p = N(StereoPannerNode, { pan: clamp(pan, -0.9, 0.9) }, out, G(0.8, wet));
-const g = G(0, p);
-const o = N(OscillatorNode, { type, frequency: freq }, g);
-g.gain.setValueAtTime(0, t);
-g.gain.linearRampToValueAtTime(gain, t + 0.012);
-g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-o.stop(t + dur + 0.04);
+const gn = G(0, out);
+const o = N(OscillatorNode, { type, frequency: f }, gn);
+if (f2) o.frequency.exponentialRampToValueAtTime(max(30, f2), t + dur);
+gn.gain.setValueAtTime(0, t);
+gn.gain.linearRampToValueAtTime(g, t + 0.01);
+gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.stop(t + dur + 0.03);
 };
 return {
-tick(scrub = false) {
-tone(scrub ? 1280 : 880, 0.045, scrub ? 0.035 : 0.025, 'triangle');
-},
-scan(sense) {
-const base = { VISUAL: 523.25, STEP: 146.83, THERMAL: 392, SOUND: 659.25, SHADOW: 220, LOCK: 784 }[sense] || 440;
-tone(base, 0.55, 0.075, 'sine');
-tone(base * 1.5, 0.75, 0.04, 'triangle');
-},
-pulse(sense) {
-const f = { SOUND: 587.33, LOCK: 987.77, STEP: 110, THERMAL: 329.63 }[sense] || 440;
-tone(f, 0.24, 0.045, 'sine');
-},
-footstep() {
-tone(78 + Math.random() * 16, 0.055, 0.022, 'triangle');
-},
-torch() {
-tone(1040, 0.035, 0.03, 'sine');
-},
-solved() {
-[293.66, 369.99, 440, 587.33].forEach((f, i) => setTimeout(() => tone(f, 1.3, 0.07, 'sine'), i * 90));
-},
-wrong() {
-tone(138, 0.35, 0.09, 'sawtooth');
-tone(110, 0.45, 0.08, 'triangle');
-},
+chop() { tone(190, 0.09, 0.09, 'square', 85); },
+hit() { tone(260, 0.11, 0.10, 'sawtooth', 90); },
+cannon() { tone(130, 0.45, 0.18, 'sawtooth', 36); tone(75, 0.55, 0.14, 'triangle', 30); },
+step() { tone(95 + Math.random() * 20, 0.04, 0.025, 'triangle', 60); },
+chime() { [440, 554.37, 659.25, 880].forEach((f, i) => setTimeout(() => tone(f, 0.35, 0.055, 'sine'), i * 65)); },
+warn() { tone(220, 0.25, 0.09, 'sawtooth', 160); },
 };
 }
 function initAudio() {
-if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfxNode = mkSound(AC); }
+if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfx = mkAudio(AC); }
 if (AC.state === 'suspended' && !document.hidden) AC.resume();
 }
-const muteAudio = () => {
+function toggleMute() {
+initAudio();
 muted = !muted;
 if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
-};
+return muted;
+}
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
-const SENSE_COL = {
-VISUAL:  [0.32, 0.92, 1.00],
-STEP:    [1.00, 0.78, 0.25],
-THERMAL: [1.00, 0.42, 0.16],
-SOUND:   [0.45, 0.85, 1.00],
-SHADOW:  [0.72, 0.48, 1.00],
-LOCK:    [1.00, 0.28, 0.42],
+function createSplatRenderer(canvas) {
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+if (!gl) throw new Error('WebGL2 is required.');
+const compile = (type, src) => {
+const sh = gl.createShader(type);
+gl.shaderSource(sh, src);
+gl.compileShader(sh);
+if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+return sh;
 };
-function lerpPath(pts, t) {
-if (t <= pts[0][0]) return [pts[0][1], pts[0][2], false];
-const last = pts[pts.length - 1];
-if (t >= last[0]) return [last[1], last[2], false];
-for (let i = 0; i < pts.length - 1; i++) {
-const a = pts[i], b = pts[i + 1];
-if (t >= a[0] && t <= b[0]) {
-const k = (t - a[0]) / max(0.001, b[0] - a[0]);
-return [mix(a[1], b[1], k), mix(a[2], b[2], k), true];
+const link = (vs, fs) => {
+const p = gl.createProgram();
+gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(p);
+if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+return p;
+};
+const pSplat = link(`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aQuad;
+layout(location=1) in vec4 aPosRad;
+layout(location=2) in vec4 aNrmLit;
+layout(location=3) in vec3 aCol;
+uniform mat4 uVP;
+uniform vec3 uCamRight, uCamUp, uCamPos;
+uniform vec3 uSunDir, uSunCol, uAmbCol;
+uniform vec4 uFire;
+out vec2 vUv;
+out vec3 vCol;
+void main() {
+vec3 pos = aPosRad.xyz;
+float r = aPosRad.w;
+vec3 n = aNrmLit.xyz;
+float nl = length(n);
+vec3 T, B, N;
+if (nl < 0.1) {
+T = uCamRight;
+B = uCamUp;
+N = normalize(uCamPos - pos);
+} else {
+N = n / nl;
+vec3 upRef = abs(N.y) < 0.92 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+T = normalize(cross(upRef, N));
+B = cross(N, T);
+}
+vec3 wp = pos + (T * aQuad.x + B * aQuad.y) * r;
+gl_Position = uVP * vec4(wp, 1.0);
+vUv = aQuad;
+float ndl = max(dot(N, uSunDir), 0.0);
+vec3 lit = aCol * (uAmbCol + uSunCol * (0.25 + 0.85 * ndl));
+if (uFire.w > 0.01) {
+vec3 fv = uFire.xyz - pos;
+float fd2 = dot(fv, fv);
+float att = uFire.w / (1.0 + 0.14 * fd2);
+float fdiff = nl < 0.1 ? 0.8 : max(dot(N, normalize(fv)), 0.15);
+lit += aCol * vec3(1.15, 0.56, 0.20) * att * fdiff;
+}
+vCol = mix(lit, aCol * 1.45, clamp(aNrmLit.w, 0.0, 1.0));
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec3 vCol;
+out vec4 oCol;
+void main() {
+if (dot(vUv, vUv) > 1.0) discard;
+oCol = vec4(vCol, 1.0);
+}`);
+const pPost = link(`#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+vec2 p = vec2(float((gl_VertexID & 1) * 4 - 1), float((gl_VertexID >> 1) * 4 - 1));
+gl_Position = vec4(p, 0.0, 1.0);
+vUv = p * 0.5 + 0.5;
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uColor, uDepth;
+uniform vec2 uTexSize;
+uniform vec3 uSkyTop, uSkyHor, uSunDir, uSunCol;
+uniform float uTime, uIsNight;
+out vec4 oCol;
+float bayer4(vec2 p) {
+int x = int(mod(p.x, 4.0));
+int y = int(mod(p.y, 4.0));
+int idx = y * 4 + x;
+float m[16] = float[16](
+0.0, 8.0, 2.0,10.0,
+12.0, 4.0,14.0, 6.0,
+3.0,11.0, 1.0, 9.0,
+15.0, 7.0,13.0, 5.0
+);
+return (m[idx] + 0.5) / 16.0 - 0.5;
+}
+float hash21(vec2 p) {
+p = fract(p * vec2(123.34, 456.21));
+p += dot(p, p + 45.32);
+return fract(p.x * p.y);
+}
+void main() {
+vec2 px = floor(vUv * uTexSize);
+vec2 uv = (px + 0.5) / uTexSize;
+float d = texture(uDepth, uv).r;
+float b = bayer4(px);
+vec3 col;
+if (d > 0.9999) {
+float hy = clamp(uv.y * 1.15 - 0.1, 0.0, 1.0);
+col = mix(uSkyHor, uSkyTop, clamp(hy + b * 0.10, 0.0, 1.0));
+vec2 sunScreen = vec2(0.5 + uSunDir.x * 0.36, 0.25 + uSunDir.y * 0.58);
+float sd = length((uv - sunScreen) * vec2(uTexSize.x / uTexSize.y, 1.0));
+if (sd < 0.065) col = mix(uSunCol * 1.2, vec3(1.0, 0.98, 0.88), step(sd, 0.042));
+if (uIsNight > 0.5 && hy > 0.22) {
+float st = hash21(floor(px * 0.5));
+if (st > 0.992) col += vec3(0.75, 0.85, 1.0) * (0.6 + 0.4 * sin(uTime * 3.0 + st * 40.0));
+}
+} else {
+col = texture(uColor, uv).rgb;
+vec2 t = 1.0 / uTexSize;
+float dL = texture(uDepth, uv - vec2(t.x, 0.0)).r;
+float dR = texture(uDepth, uv + vec2(t.x, 0.0)).r;
+float dU = texture(uDepth, uv + vec2(0.0, t.y)).r;
+float dD = texture(uDepth, uv - vec2(0.0, t.y)).r;
+float edge = max(max(dL - d, dR - d), max(dU - d, dD - d));
+if (edge > 0.0055) col *= 0.28;
+float fog = smoothstep(0.978, 0.9985, d);
+col = mix(col, uSkyHor * 0.9, fog);
+}
+float levels = 11.0;
+col = floor(clamp(col, 0.0, 1.0) * levels + b * 0.85 + 0.5) / levels;
+oCol = vec4(col, 1.0);
+}`);
+const MAX_SPLATS = 18000;
+const vaoSplat = gl.createVertexArray();
+gl.bindVertexArray(vaoSplat);
+const qb = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const ib = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+gl.bufferData(gl.ARRAY_BUFFER, MAX_SPLATS * 44, gl.DYNAMIC_DRAW);
+const setupInst = (loc, sz, off) => {
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 44, off);
+gl.vertexAttribDivisor(loc, 1);
+};
+setupInst(1, 4, 0);  // aPosRad
+setupInst(2, 4, 16); // aNrmLit
+setupInst(3, 3, 32); // aCol
+const vaoPost = gl.createVertexArray();
+let rw = 320, rh = 180, pxScale = 3;
+let fbo, cTex, dTex;
+const mkTex = (intFmt, fmt, type) => {
+const t = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, t);
+gl.texImage2D(gl.TEXTURE_2D, 0, intFmt, rw, rh, 0, fmt, type, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+return t;
+};
+const resize = () => {
+const w = max(320, innerWidth), h = max(180, innerHeight);
+canvas.width = w; canvas.height = h;
+rw = max(180, floor(w / pxScale));
+rh = max(100, floor(h / pxScale));
+if (fbo) { gl.deleteFramebuffer(fbo); gl.deleteTexture(cTex); gl.deleteTexture(dTex); }
+fbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+cTex = mkTex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+dTex = mkTex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cTex, 0);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, dTex, 0);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+};
+resize();
+const uS = (n) => gl.getUniformLocation(pSplat, n);
+const uP = (n) => gl.getUniformLocation(pPost, n);
+const locS = { vp: uS('uVP'), cr: uS('uCamRight'), cu: uS('uCamUp'), cp: uS('uCamPos'), sd: uS('uSunDir'), sc: uS('uSunCol'), ac: uS('uAmbCol'), fi: uS('uFire') };
+const locP = { col: uP('uColor'), dep: uP('uDepth'), ts: uP('uTexSize'), st: uP('uSkyTop'), sh: uP('uSkyHor'), sd: uP('uSunDir'), sc: uP('uSunCol'), tm: uP('uTime'), ni: uP('uIsNight') };
+return {
+get pxScale() { return pxScale; },
+setPxScale(s) { pxScale = s; resize(); },
+resize,
+render(splatData, nSplats, cam, eye, env, fire, time) {
+const count = min(nSplats, MAX_SPLATS);
+gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+gl.viewport(0, 0, rw, rh);
+gl.enable(gl.DEPTH_TEST);
+gl.depthFunc(gl.LESS);
+gl.clearColor(0, 0, 0, 1);
+gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+gl.useProgram(pSplat);
+gl.bindVertexArray(vaoSplat);
+gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+gl.bufferSubData(gl.ARRAY_BUFFER, 0, splatData.subarray(0, count * 11));
+gl.uniformMatrix4fv(locS.vp, false, cam.vp);
+gl.uniform3fv(locS.cr, cam.right);
+gl.uniform3fv(locS.cu, cam.up);
+gl.uniform3fv(locS.cp, eye);
+gl.uniform3fv(locS.sd, env.sunDir);
+gl.uniform3fv(locS.sc, env.sunCol);
+gl.uniform3fv(locS.ac, env.ambCol);
+gl.uniform4fv(locS.fi, fire);
+gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+gl.viewport(0, 0, canvas.width, canvas.height);
+gl.disable(gl.DEPTH_TEST);
+gl.useProgram(pPost);
+gl.bindVertexArray(vaoPost);
+gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cTex); gl.uniform1i(locP.col, 0);
+gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dTex); gl.uniform1i(locP.dep, 1);
+gl.uniform2f(locP.ts, rw, rh);
+gl.uniform3fv(locP.st, env.skyT);
+gl.uniform3fv(locP.sh, env.skyH);
+gl.uniform3fv(locP.sd, env.sunDir);
+gl.uniform3fv(locP.sc, env.sunCol);
+gl.uniform1f(locP.tm, time);
+gl.uniform1f(locP.ni, env.isNight ? 1.0 : 0.0);
+gl.drawArrays(gl.TRIANGLES, 0, 3);
+},
+};
+}
+function pushSplat(arr, idx, x, y, z, r, nx, ny, nz, em, cr, cg, cb) {
+const o = idx * 11;
+arr[o] = x; arr[o + 1] = y; arr[o + 2] = z; arr[o + 3] = r;
+arr[o + 4] = nx; arr[o + 5] = ny; arr[o + 6] = nz; arr[o + 7] = em;
+arr[o + 8] = cr; arr[o + 9] = cg; arr[o + 10] = cb;
+return idx + 1;
+}
+function buildIslandTerrain(seed, biomeIdx) {
+const b = BIOMES[biomeIdx % BIOMES.length];
+const staticBuf = new Float32Array(7000 * 11);
+let n = 0;
+const step = 0.64;
+for (let x = -22; x <= 22; x += step) {
+for (let z = -22; z <= 22; z += step) {
+if (hypot(x, z) > 22.8) continue;
+const y = islandY(x, z, seed, biomeIdx);
+if (y < -0.78) continue;
+const e = 0.45;
+const hx = islandY(x - e, z, seed, biomeIdx) - islandY(x + e, z, seed, biomeIdx);
+const hz = islandY(x, z - e, seed, biomeIdx) - islandY(x, z + e, seed, biomeIdx);
+const nl = hypot(hx, 2 * e, hz) || 1;
+const nx = hx / nl, ny = (2 * e) / nl, nz = hz / nl;
+let col = b.sand;
+if (y > 2.8 || ny < 0.76) col = b.rock;
+else if (y > 0.55) col = b.grass;
+const jit = (vnoise(x * 1.3, z * 1.3, seed) - 0.5) * 0.08;
+n = pushSplat(staticBuf, n, x, y, z, 0.64, nx, ny, nz, 0, clamp(col[0] + jit, 0, 1), clamp(col[1] + jit, 0, 1), clamp(col[2] + jit, 0, 1));
 }
 }
-return [last[1], last[2], false];
+rseed(seed * 97 + 13);
+const nodes = [];
+for (let i = 0; i < 42; i++) {
+const ang = rnd() * TAU, dist = rr(2.5, 17.5);
+const x = cos(ang) * dist, z = sin(ang) * dist;
+const y = islandY(x, z, seed, biomeIdx);
+if (y < 0.35) continue;
+if (nodes.some((o) => hypot(o.x - x, o.z - z) < 2.1)) continue;
+const roll = rnd();
+const kind = roll < 0.48 ? 'tree' : roll < 0.72 ? 'rock' : roll < 0.90 ? 'bush' : 'crate';
+nodes.push({ id: i, kind, x, y, z, hp: kind === 'rock' ? 3 : 2, alive: true, seed: floor(rnd() * 999) });
 }
-const CASES = [
+return { staticBuf, nStatic: n, nodes, biome: b };
+}
+function emitNodeSplats(buf, idx, node, biome, time) {
+if (!node.alive) return idx;
+const { x, y, z, kind } = node;
+if (kind === 'tree') {
+const h = 2.9 + (node.seed % 3) * 0.45;
+const lean = sin(time * 1.4 + x) * 0.08;
+for (let k = 0; k < 8; k++) {
+const f = k / 7;
+idx = pushSplat(buf, idx, x + f * lean, y + f * h, z, 0.30 - f * 0.05, 0, 0, 0, 0, 0.44, 0.27, 0.14);
+}
+const tx = x + lean, ty = y + h;
+for (let k = 0; k < 14; k++) {
+const a = (k / 14) * TAU + node.seed;
+const r = 0.75 + (k % 2) * 0.48;
+idx = pushSplat(buf, idx, tx + cos(a) * r, ty + (k % 3) * 0.24 - 0.1, z + sin(a) * r, 0.56, 0, 0, 0, 0, biome.leaf[0], biome.leaf[1], biome.leaf[2]);
+}
+idx = pushSplat(buf, idx, tx, ty + 0.48, z, 0.62, 0, 0, 0, 0, biome.leaf[0] * 1.1, biome.leaf[1] * 1.1, biome.leaf[2]);
+} else if (kind === 'rock') {
+for (let k = 0; k < 6; k++) {
+const ox = ((k % 3) - 1) * 0.26, oz = ((k >> 1) - 0.5) * 0.26;
+idx = pushSplat(buf, idx, x + ox, y + 0.22 + (k % 2) * 0.18, z + oz, 0.36, 0, 1, 0, 0, biome.rock[0], biome.rock[1], biome.rock[2]);
+}
+} else if (kind === 'bush') {
+for (let k = 0; k < 5; k++) {
+const a = (k / 5) * TAU;
+idx = pushSplat(buf, idx, x + cos(a) * 0.28, y + 0.28, z + sin(a) * 0.28, 0.30, 0, 0, 0, 0, 0.18, 0.48, 0.22);
+}
+idx = pushSplat(buf, idx, x, y + 0.42, z, 0.16, 0, 0, 0, 0.2, 0.92, 0.22, 0.28);
+} else if (kind === 'crate') {
+for (let dx = -1; dx <= 1; dx += 2) {
+for (let dz = -1; dz <= 1; dz += 2) {
+idx = pushSplat(buf, idx, x + dx * 0.22, y + 0.28, z + dz * 0.22, 0.28, 0, 1, 0, 0, 0.58, 0.38, 0.18);
+}
+}
+idx = pushSplat(buf, idx, x, y + 0.48, z, 0.22, 0, 1, 0, 0.3, 0.95, 0.76, 0.24);
+}
+return idx;
+}
+function emitHumanSplats(buf, idx, p, time) {
+const { x, y, z, yaw, walk, role, swing } = p;
+const fx = sin(yaw), fz = -cos(yaw), rx = cos(yaw), rz = sin(yaw);
+const leg = sin(walk) * 0.22;
+const col = role === 'girl' ? [0.88, 0.36, 0.46]
+: role === 'crew' ? [0.28, 0.64, 0.78]
+: role === 'pirate' ? [0.76, 0.16, 0.18]
+: role === 'captain' ? [0.58, 0.14, 0.62]
+: [0.88, 0.72, 0.48]; // Rowan (the Man)
+const skin = [0.92, 0.74, 0.60];
+const hair = role === 'girl' ? [0.42, 0.20, 0.12] : role === 'pirate' || role === 'captain' ? [0.12, 0.10, 0.12] : [0.24, 0.16, 0.10];
+idx = pushSplat(buf, idx, x - rx * 0.14 + fx * leg, y + 0.30, z - rz * 0.14 + fz * leg, 0.17, 0, 0, 0, 0, 0.18, 0.22, 0.30);
+idx = pushSplat(buf, idx, x + rx * 0.14 - fx * leg, y + 0.30, z + rz * 0.14 - fz * leg, 0.17, 0, 0, 0, 0, 0.18, 0.22, 0.30);
+idx = pushSplat(buf, idx, x, y + 0.70, z, 0.28, 0, 0, 0, 0, col[0], col[1], col[2]);
+idx = pushSplat(buf, idx, x, y + 0.96, z, 0.25, 0, 0, 0, 0, col[0] * 0.9, col[1] * 0.9, col[2] * 0.9);
+idx = pushSplat(buf, idx, x, y + 1.32, z, 0.23, 0, 0, 0, 0, skin[0], skin[1], skin[2]);
+idx = pushSplat(buf, idx, x, y + 1.50, z, 0.24, 0, 0, 0, 0, hair[0], hair[1], hair[2]);
+if (role === 'captain' || (role === 'man' && p.isPirateCaptain)) {
+idx = pushSplat(buf, idx, x, y + 1.66, z, 0.38, 0, 1, 0, 0, 0.14, 0.12, 0.16);
+idx = pushSplat(buf, idx, x + fx * 0.18, y + 1.72, z + fz * 0.18, 0.14, 0, 0, 0, 0.2, 0.94, 0.74, 0.22);
+}
+if (swing > 0 || role === 'pirate' || role === 'captain') {
+const sw = swing > 0 ? sin(swing * PI) * 0.8 : 0.2;
+const wx = x + rx * 0.34 + fx * (0.35 + sw * 0.3), wz = z + rz * 0.34 + fz * (0.35 + sw * 0.3);
+idx = pushSplat(buf, idx, wx, y + 0.95 + sw * 0.2, wz, 0.14, 0, 0, 0, 0.2, 0.85, 0.88, 0.94);
+idx = pushSplat(buf, idx, wx + fx * 0.25, y + 1.02 + sw * 0.2, wz + fz * 0.25, 0.12, 0, 0, 0, 0.2, 0.88, 0.92, 0.98);
+}
+return idx;
+}
+function emitShipSplats(buf, idx, s, time) {
+const { x, z, yaw, isEnemy, hp, maxHp } = s;
+const bob = sin(time * 2.1 + x * 0.2) * 0.14;
+const fx = sin(yaw), fz = -cos(yaw), rx = cos(yaw), rz = sin(yaw);
+const hullCol = isEnemy ? [0.24, 0.14, 0.14] : [0.46, 0.28, 0.16];
+const sailCol = isEnemy ? [0.18, 0.16, 0.20] : [0.94, 0.90, 0.80];
+const flagCol = isEnemy ? [0.90, 0.18, 0.20] : [0.96, 0.75, 0.22];
+for (let l = -3.0; l <= 3.2; l += 0.65) {
+const w = (1.0 - pow(abs(l) / 3.8, 1.8)) * 1.55;
+for (let side = -1; side <= 1; side += 0.5) {
+const px = x + fx * l + rx * side * w;
+const pz = z + fz * l + rz * side * w;
+const py = bob + 0.35 + abs(side) * 0.38;
+idx = pushSplat(buf, idx, px, py, pz, 0.45, 0, 1, 0, 0, hullCol[0], hullCol[1], hullCol[2]);
+}
+}
+for (const mOff of [-0.9, 1.4]) {
+const mx = x + fx * mOff, mz = z + fz * mOff;
+for (let my = 0.8; my <= 4.4; my += 0.6) {
+idx = pushSplat(buf, idx, mx, bob + my, mz, 0.20, 0, 0, 0, 0, 0.36, 0.22, 0.12);
+}
+for (let sy = 1.8; sy <= 3.8; sy += 0.55) {
+for (let sw = -1.2; sw <= 1.2; sw += 0.55) {
+const billow = 0.35 * cos((sw / 1.4) * 1.2);
+idx = pushSplat(buf, idx, mx + rx * sw + fx * billow, bob + sy, mz + rz * sw + fz * billow, 0.42, fx, 0, fz, 0, sailCol[0], sailCol[1], sailCol[2]);
+}
+}
+}
+idx = pushSplat(buf, idx, x + fx * 1.4, bob + 4.8, z + fz * 1.4, 0.34, 0, 0, 0, 0.5, flagCol[0], flagCol[1], flagCol[2]);
+if (hp < maxHp) {
+idx = pushSplat(buf, idx, x, bob + 1.8, z, 0.55, 0, 0, 0, 0.9, 0.95, 0.42, 0.12);
+}
+return idx;
+}
+function emitStructSplats(buf, idx, st, time) {
+const { kind, x, y, z } = st;
+if (kind === 'fire' || kind === 'pyre') {
+const scale = kind === 'pyre' ? 1.5 : 1.0;
+for (let k = 0; k < 4; k++) {
+const a = (k / 4) * TAU;
+idx = pushSplat(buf, idx, x + cos(a) * 0.32 * scale, y + 0.14, z + sin(a) * 0.32 * scale, 0.24 * scale, 0, 1, 0, 0, 0.36, 0.24, 0.16);
+}
+for (let k = 0; k < 5; k++) {
+const lift = ((time * 2.2 + k * 0.22) % 1.0) * 1.1 * scale;
+idx = pushSplat(buf, idx, x + sin(time * 5 + k) * 0.12, y + 0.24 + lift, z + cos(time * 4 + k) * 0.12, (0.34 - lift * 0.2) * scale, 0, 0, 0, 1.0, 1.0, 0.55 - lift * 0.25, 0.12);
+}
+} else if (kind === 'hut') {
+for (let dx = -1; dx <= 1; dx += 0.65) {
+for (let dz = -1; dz <= 1; dz += 0.65) {
+if (abs(dx) < 0.5 && abs(dz) < 0.5) continue;
+idx = pushSplat(buf, idx, x + dx, y + 0.6, z + dz, 0.45, 0, 0, 0, 0, 0.52, 0.34, 0.20);
+idx = pushSplat(buf, idx, x + dx * 0.85, y + 1.35, z + dz * 0.85, 0.50, 0, 1, 0, 0, 0.78, 0.62, 0.32);
+}
+}
+idx = pushSplat(buf, idx, x, y + 1.85, z, 0.65, 0, 1, 0, 0, 0.82, 0.68, 0.36);
+} else if (kind === 'tower') {
+for (let ty = 0.4; ty <= 3.6; ty += 0.65) {
+idx = pushSplat(buf, idx, x - 0.35, y + ty, z - 0.35, 0.34, 0, 0, 0, 0, 0.48, 0.30, 0.18);
+idx = pushSplat(buf, idx, x + 0.35, y + ty, z + 0.35, 0.34, 0, 0, 0, 0, 0.48, 0.30, 0.18);
+}
+idx = pushSplat(buf, idx, x, y + 4.0, z, 0.55, 0, 0, 0, 1.0, 1.0, 0.72, 0.22);
+}
+return idx;
+}
+const CHAPTERS = [
+{
+id: 0,
+title: 'CHAPTER I // THE LONE SHORE',
+text: 'Rowan washes ashore alone. Gather driftwood [E] and build a Campfire [B] before night falls.',
+goal: (g) => g.hasStruct('fire'),
+onComplete: (g) => {
+g.log('Day ' + g.day + ': Lit the first campfire against the dark tide.');
+g.spawnCastaway('girl', 'Lyra', 13, 10);
+if (sfx) sfx.chime();
+},
+},
 {
 id: 1,
-title: 'CASE 01 // THE STUDY AT 03:14',
-brief: 'The Curator vanished from his locked study. Inspect every witness object and scrub 03:13:30–03:14:00 to catch the impossible alibi.',
-room: { w: 12, d: 10, h: 4.2, spawn: [0, 1.65, 3.6], yaw: 0 },
-props: [
-{ kind: 'desk', pos: [0, 0, -0.4], size: [2.4, 0.78, 1.1], mat: 2 },
-{ kind: 'rug', pos: [0, 0.015, -0.2], size: [5.4, 0.03, 4.2], mat: 3 },
-{ kind: 'pillar', pos: [-5.6, 0, -4.6], size: [0.6, 4.2, 0.6], mat: 1 },
-{ kind: 'pillar', pos: [5.6, 0, -4.6], size: [0.6, 4.2, 0.6], mat: 1 },
-{ kind: 'shelf', pos: [4.9, 0, -1.2], size: [0.8, 2.7, 3.6], mat: 2 },
-{ kind: 'cabinet', pos: [-5.1, 0, -1.6], size: [0.7, 2.3, 2.2], mat: 2 },
+title: 'CHAPTER II // A SECOND VOICE',
+text: 'Through the surf drifts Lyra—another survivor! Walk near her or build a Signal Pyre [B] to seek help.',
+choices: [
+{ label: 'Share rations & welcome Lyra (+Crew)', fn: (g) => { g.food = min(100, g.food + 15); g.girlJoined = true; g.log('Lyra joined camp: "We build a signal pyre, then find a way off this rock."'); } },
 ],
-witnesses: [
-{
-id: 'teacup', name: 'Porcelain Teacup', sense: 'THERMAL',
-pos: [0.45, 0.86, -0.35], radius: 0.65, pips: [4, 18],
-summary: 'Warm hands gripped the cup 03:13:33–36, then violent spill at 03:13:48.',
-events: (t) => ({
-heat: (t >= 3 && t <= 19) ? exp(-max(0, t - 18) * 0.4) : 0,
-pulse: abs(t - 18) < 0.7 ? 1 : 0,
-ring: t >= 18 && t < 21 ? (t - 18) * 0.8 : 0,
-}),
-},
-{
-id: 'clock', name: 'Grandfather Clock', sense: 'SOUND',
-pos: [2.6, 1.35, -4.45], radius: 1.0, pips: [14, 18],
-summary: 'Heard latch click at 03:13:44 and heavy struggle thud at 03:13:48.',
-events: (t) => ({
-ring: t >= 14 && t < 17 ? (t - 14) * 2.2 : (t >= 18 && t < 22 ? (t - 18) * 2.6 : 0),
-}),
-},
-{
-id: 'safe', name: 'Wall Safe', sense: 'LOCK',
-pos: [-1.8, 1.45, -4.75], radius: 0.9, pips: [11, 16],
-summary: 'Dial unlocked cleanly at 03:13:41; forced slammed shut at 03:13:46.',
-events: (t) => ({
-pulse: (abs(t - 11) < 0.8 || abs(t - 16) < 0.8) ? 1 : 0,
-ring: t >= 11 && t < 13 ? (t - 11) * 1.4 : (t >= 16 && t < 18 ? (t - 16) * 1.6 : 0),
-}),
-},
-{
-id: 'lamp', name: 'Brass Desk Lamp', sense: 'SHADOW',
-pos: [-0.65, 0.92, -0.55], radius: 0.75, pips: [13, 20],
-summary: 'Beam eclipsed on West side at 03:13:43 and again heavily at 03:13:50.',
-events: (t) => ({
-eclipse: (abs(t - 13) < 1.1 || abs(t - 20) < 1.5) ? 1 : 0,
-beamDir: -1.3,
-}),
-},
-{
-id: 'floor', name: 'West Oak Floorboards', sense: 'STEP',
-pos: [-2.8, 0.08, 0.4], radius: 1.15, pips: [8, 19, 21, 25],
-summary: 'Single walk to Safe (36–42s), then HEAVY DRAG straight past Mirror (49–55s).',
-steps: [
-[6, 0.0, 0.7], [8, -1.1, -1.6], [10, -1.8, -3.5], [13, -1.8, -3.5], [16, -0.4, -0.8],
-[19, -0.4, -0.4], [21, -2.5, -0.1], [23, -3.6, 0.2], [25, -4.4, -1.2],
-],
-events: (t) => {
-const [x, z, moving] = lerpPath([[6,0,.7],[10,-1.8,-3.5],[16,-.4,-.8],[19,-.4,-.4],[21,-2.5,-.1],[25,-4.4,-1.2]], t);
-return { ghostPos: (t >= 6 && t <= 26) ? [x, 0, z] : null, drag: t >= 19 && t <= 25, moving };
-},
-},
-{
-id: 'mirror', name: 'Tall Silver Mirror', sense: 'VISUAL',
-pos: [-4.55, 1.35, 0.2], yaw: 1.57, radius: 1.05, pips: [18, 21],
-summary: 'Shows Curator at Desk (32–47s), shock at 48s — then BLANK EMPTY ROOM 49–60s!',
-events: (t) => ({
-cone: true,
-ghostPos: t <= 18.2 ? [-0.3, 0, -0.2] : null,
-blankAnomaly: t > 18.5 && t <= 25,
-}),
-},
-],
-solution: {
-witnessId: 'mirror',
-time: 21,
-timeTol: 3,
-hypIdx: 1,
-hypotheses: [
-'The Curator unlocked the Wall Safe at 03:13:41 and climbed out the North chimney.',
-'At 03:13:50–51, a painted false screen covered the Silver Mirror while the intruder dragged the Curator past it into the West cabinet.',
-'The Porcelain Teacup never cooled down, proving the entire study memory is from yesterday.',
-],
+goal: (g) => g.girlJoined && g.hasStruct('pyre'),
+onComplete: (g) => {
+g.log('The Signal Pyre blazes across the waves. More castaways spot your smoke!');
+g.spawnCastaway('crew', 'Kael', -12, 9);
+g.spawnCastaway('crew', 'Maren', 10, -12);
+if (sfx) sfx.chime();
 },
 },
 {
 id: 2,
-title: 'CASE 02 // THE GLASS CONSERVATORY',
-brief: 'The Cipher Key vanished off the central marble plinth—yet zero footprints crossed the marble tile floor. Find how the thief lied.',
-room: { w: 13, d: 11, h: 5.0, spawn: [0, 1.65, 4.2], yaw: 0 },
-props: [
-{ kind: 'plinth', pos: [0, 0, 0], size: [1.0, 1.15, 1.0], mat: 1 },
-{ kind: 'rug', pos: [2.8, 0.015, 0], size: [4.2, 0.03, 6.2], mat: 4 },
-{ kind: 'ladder', pos: [-4.9, 0, -0.2], size: [0.55, 4.6, 0.45], mat: 2 },
-{ kind: 'rafter', pos: [0, 4.35, -0.1], size: [10.4, 0.25, 0.35], mat: 2 },
-{ kind: 'basin', pos: [-1.4, 0, 2.3], size: [1.9, 0.42, 1.9], mat: 4 },
-{ kind: 'pillar', pos: [5.9, 0, 0], size: [0.7, 5.0, 2.0], mat: 1 },
-],
-witnesses: [
-{
-id: 'plinth', name: 'Cipher Plinth', sense: 'THERMAL',
-pos: [0, 1.25, 0], radius: 0.9, pips: [16],
-summary: 'Warm gloved contact lifted the Cipher Key at 03:13:46.',
-events: (t) => ({ heat: abs(t - 16) < 2.2 ? 1 : 0, ring: t >= 16 && t < 18.5 ? (t - 16) * 1.4 : 0 }),
-},
-{
-id: 'easttile', name: 'East Marble Tiles', sense: 'STEP',
-pos: [3.2, 0.08, 0.2], radius: 1.1, pips: [],
-summary: 'ZERO pressure detected across the entire 30-second window.',
-events: () => ({ ghostPos: null }),
-},
-{
-id: 'westpath', name: 'West Gravel & Ladder', sense: 'STEP',
-pos: [-4.2, 0.08, 0.4], radius: 1.1, pips: [5, 9, 22, 26],
-summary: 'Light boots approach West Ladder (34–39s), climb UP, and descend at 52–57s.',
-events: (t) => {
-let gp = null;
-if (t >= 4 && t <= 9) gp = lerpPath([[4, -5.0, 2.5], [9, -4.9, -0.2]], t);
-if (t >= 22 && t <= 27) gp = lerpPath([[22, -4.9, -0.2], [27, -5.0, 2.5]], t);
-return { ghostPos: gp ? [gp[0], 0, gp[1]] : null };
-},
-},
-{
-id: 'skylight', name: 'Skylight Prism', sense: 'SHADOW',
-pos: [0, 2.6, -0.1], radius: 1.25, pips: [11, 15, 19],
-summary: 'Overhead silhouette swung along ceiling rafters West -> Plinth (40–45s) & back (48–51s).',
-events: (t) => {
-let gp = null;
-if (t >= 10 && t <= 16) gp = lerpPath([[10, -4.6, -0.1], [16, 0, 0]], t);
-else if (t > 16 && t <= 21) gp = lerpPath([[16, 0, 0], [21, -4.6, -0.1]], t);
-return { ghostPos: gp ? [gp[0], 3.15, gp[1]] : null, eclipse: gp ? 1 : 0 };
-},
-},
-{
-id: 'belljar', name: 'Shattered Bell Jar', sense: 'SOUND',
-pos: [0.55, 1.15, -0.45], radius: 0.8, pips: [15],
-summary: 'Metallic grapple hook clinked ABOVE the plinth at 03:13:45.',
-events: (t) => ({ ring: t >= 15 && t < 18 ? (t - 15) * 1.9 : 0 }),
-},
-{
-id: 'fountain', name: 'Reflection Basin', sense: 'VISUAL',
-pos: [-1.4, 0.55, 2.3], yaw: 0.45, radius: 1.0, pips: [16],
-summary: 'Water reflected a figure suspended UPSIDE-DOWN directly over the Plinth at 03:13:46.',
-events: (t) => ({ cone: true, ghostPos: abs(t - 16) < 2.2 ? [0, 2.8, 0] : null }),
-},
-{
-id: 'eastdoor', name: 'East Corridor Lock', sense: 'LOCK',
-pos: [5.5, 1.45, 0], radius: 1.0, pips: [16],
-summary: 'Claims East Door opened & an intruder walked in at 03:13:46 (frames the East Guard)!',
-events: (t) => ({ pulse: abs(t - 16) < 1.2 ? 1 : 0, ring: t >= 16 && t < 19 ? (t - 16) * 2.2 : 0 }),
-},
-],
-solution: {
-witnessId: 'eastdoor',
-time: 16,
-timeTol: 3,
-hypIdx: 0,
-hypotheses: [
-'The thief climbed the West Ladder and swung along the ceiling rafters to steal the Key, while remotely spoofing the East Door Lock at 03:13:46.',
-'The East Guard walked across the East Marble Tiles silently using zero-gravity boots.',
-'The Cipher Key dissolved inside the Reflection Basin at 03:13:40.',
-],
+title: 'CHAPTER III // SEEKING HELP',
+text: 'Kael & Maren reached your shore! Build a Shelter Hut & Watchtower [B] so passing vessels spot your SOS.',
+goal: (g) => g.hasStruct('hut') && g.hasStruct('tower'),
+onComplete: (g) => {
+g.log('Sails on the horizon! Not rescuers—Captain Vane’s Black-Sail Pirates spotted your tower!');
+g.spawnCastaway('crew', 'Toma', -6, -11);
+g.spawnPirateRaid(3, true);
+if (sfx) sfx.warn();
 },
 },
 {
 id: 3,
-title: 'CASE 03 // THE SILENT VAULT',
-brief: 'Every lock log looks airtight—yet the physical footprints happen AFTER the Vault opens. Find what bent time itself.',
-room: { w: 12, d: 12, h: 4.5, spawn: [0, 1.65, 4.3], yaw: 0 },
-props: [
-{ kind: 'vault', pos: [0, 0, -5.2], size: [2.8, 3.2, 0.9], mat: 1 },
-{ kind: 'hearth', pos: [-5.1, 0, 0], size: [1.1, 2.4, 2.8], mat: 2 },
-{ kind: 'desk', pos: [3.2, 0, -1.8], size: [1.6, 0.8, 1.0], mat: 2 },
-{ kind: 'pillar', pos: [-3.4, 0, -2.5], size: [0.65, 4.5, 0.65], mat: 1 },
-{ kind: 'pillar', pos: [3.4, 0, 2.2], size: [0.65, 4.5, 0.65], mat: 1 },
-],
-witnesses: [
-{
-id: 'chrono', name: 'Master Chronometer', sense: 'SOUND',
-pos: [3.2, 1.15, -1.8], radius: 0.9, pips: [12],
-summary: 'Ticks steadily until 03:13:42 — then a rapid gear-ratchet rewinds 4 seconds backward!',
-events: (t) => ({ ring: t >= 11.5 && t < 15 ? (t - 11.5) * 2.4 : 0, pulse: abs(t - 12) < 1.2 ? 1 : 0 }),
-},
-{
-id: 'vaultdoor', name: 'Vault Seal Log', sense: 'LOCK',
-pos: [0, 1.6, -4.65], radius: 1.15, pips: [14],
-summary: 'Syncs to Chronometer: logs Vault UNLOCKED at 03:13:44 (4s BEFORE footsteps reach it!).',
-events: (t) => ({ pulse: abs(t - 14) < 1.0 ? 1 : 0, ring: t >= 14 && t < 17 ? (t - 14) * 2.1 : 0 }),
-},
-{
-id: 'hearth', name: 'Ember Hearth', sense: 'THERMAL',
-pos: [-4.4, 0.85, 0], radius: 1.0, pips: [7],
-summary: 'True physical burn spike as figure warms hands at 03:13:37 before crossing room.',
-events: (t) => ({ heat: abs(t - 7) < 2.2 ? 1 : 0 }),
-},
-{
-id: 'vaultfloor', name: 'Vault Approach Tiles', sense: 'STEP',
-pos: [0, 0.08, -2.2], radius: 1.2, pips: [9, 13, 18],
-summary: 'True physical footsteps reach the Vault Door ONLY at 03:13:48!',
-events: (t) => {
-const gp = (t >= 8 && t <= 22) ? lerpPath([[8, -4.0, 0], [12, 2.8, -1.5], [18, 0, -4.2], [22, 0, -4.2]], t) : null;
-return { ghostPos: gp ? [gp[0], 0, gp[1]] : null };
+title: 'CHAPTER IV // PIRATE RAID!',
+text: 'Pirates stormed the beach! Fight off Captain Vane & his raiders [Space] alongside your crew to seize their galleon!',
+goal: (g) => g.piratesDefeated >= 3 && g.enemies.length === 0,
+onComplete: (g) => {
+g.captureShip();
+g.log('Captain Vane defeated! Rowan, Lyra & the crew captured the Black-Sail Galleon!');
+if (sfx) sfx.chime();
 },
 },
 {
-id: 'cornermirror', name: 'Brass Security Mirror', sense: 'VISUAL',
-pos: [-3.1, 1.5, -2.5], yaw: 2.35, radius: 1.0, pips: [12, 18],
-summary: 'Saw suspect tampering with Chronometer at 03:13:42, then reaching Vault at 03:13:48.',
-events: (t) => {
-const gp = (t >= 9 && t <= 19) ? lerpPath([[9, -3.0, -0.2], [12, 3.0, -1.7], [18, 0, -4.2]], t) : null;
-return { cone: true, ghostPos: gp ? [gp[0], 0, gp[1]] : null };
-},
-},
-{
-id: 'lamp2', name: 'Vault Sconce', sense: 'SHADOW',
-pos: [2.8, 2.0, -4.5], radius: 0.9, pips: [18],
-summary: 'Shadow fell across Vault threshold at true time 03:13:48.',
-events: (t) => ({ eclipse: abs(t - 18) < 1.3 ? 1 : 0 }),
-},
-],
-solution: {
-witnessId: 'chrono',
-time: 12,
-timeTol: 3,
-hypIdx: 2,
-hypotheses: [
-'A second invisible accomplice waited inside the Vault since 03:13:00.',
-'The Brass Security Mirror delayed light reflection by 4 seconds.',
-'At 03:13:42, the culprit wound the Master Chronometer back 4 seconds so the Vault Seal Log recorded 03:13:44 instead of the true 03:13:48 opening.',
-],
+id: 4,
+title: 'CHAPTER V // HOIST THE BLACK FLAG',
+text: 'You are pirates now. Board your captured ship [R] to sail open waters, raid rival pirates, and explore endless islands!',
+goal: (g) => g.mode === 'sea' && g.shipsSunk >= 1,
+onComplete: (g) => {
+g.log('First rival pirate vessel plundered! The endless archipelago opens before your fleet.');
+if (sfx) sfx.chime();
 },
 },
 ];
-const W_COMMON = `struct U{vp:mat4x4f,cam:vec4f,camFwd:vec4f,light0:vec4f,light1:vec4f,params:vec4f,};fn h12(p:vec2f)->f32{var q=fract(p*vec2f(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}fn vn2(p:vec2f)->f32{let i=floor(p);let f=fract(p);let u=f*f*(3.0-2.0*f);return mix(mix(h12(i),h12(i+vec2f(1.0,0.0)),u.x),mix(h12(i+vec2f(0.0,1.0)),h12(i+vec2f(1.0,1.0)),u.x),u.y);}`;
-const W_SKY = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSOut{@builtin(position)pos:vec4f,@location(0)dir:vec3f,};@vertex fn vs(@builtin(vertex_index)i:u32)->VSOut{let x=f32(i32(i&1u)*4-1);let y=f32(i32(i>>1u)*4-1);let f=normalize(u.camFwd.xyz);let r=normalize(cross(f,vec3f(0.0,1.0,0.0)));let up=cross(r,f);var o:VSOut;o.pos=vec4f(x,y,0.0,1.0);o.dir=f+r*x*0.95+up*y*0.56;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let d=normalize(in.dir);let h=clamp(d.y*0.5+0.5,0.0,1.0);var col=mix(vec3f(0.015,0.025,0.048),vec3f(0.005,0.010,0.024),pow(h,0.7));let moonDir=normalize(vec3f(0.28,0.42,-0.86));let md=max(dot(d,moonDir),0.0);col+=vec3f(0.32,0.52,0.72)*pow(md,14.0)*0.65;col+=vec3f(0.85,0.94,1.0)*smoothstep(0.996,0.999,md);let cl=vn2(d.xz/max(0.15,d.y+0.25)*3.0+vec2f(u.cam.w*0.04,0.0));col+=vec3f(0.03,0.05,0.08)*smoothstep(0.45,0.85,cl)*smoothstep(0.0,0.4,d.y);if(d.y<0.06){let ridge=0.02+0.045*vn2(vec2f(atan2(d.x,d.z)*12.0,1.0));if(d.y<ridge){col=vec3f(0.006,0.010,0.018);}}return vec4f(col,1.0);}`;
-const W_SOLID = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@location(0)pos:vec3f,@location(1)nrm:vec3f,@location(2)mat:vec2f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)wp:vec3f,@location(1)wn:vec3f,@location(2)mat:vec2f,};@vertex fn vs(v:VSIn)->VSOut{var o:VSOut;o.clip=u.vp*vec4f(v.pos,1.0);o.wp=v.pos;o.wn=v.nrm;o.mat=v.mat;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let N=normalize(in.wn);let toCam=u.cam.xyz-in.wp;let dist=length(toCam);let V=toCam/max(dist,0.001);let m=i32(in.mat.x+0.5);let wid=in.mat.y;var base=vec3f(0.09,0.11,0.14);var rough=0.65;var emit=vec3f(0.0);if(m==0){let g=vn2(in.wp.xz*2.2);let plank=smoothstep(0.03,0.06,abs(fract(in.wp.x*1.4)-0.5))*smoothstep(0.02,0.05,abs(fract(in.wp.z*0.5+floor(in.wp.x*1.4)*0.37)-0.5));base=mix(vec3f(0.04,0.046,0.06),vec3f(0.078,0.086,0.105),g)*(0.72+0.28*plank);rough=0.32;}else if(m==1){let st=vn2(in.wp.xy*1.6+in.wp.zy*1.6);let panel=smoothstep(0.04,0.09,abs(fract(in.wp.x*0.5)-0.5))*smoothstep(0.04,0.09,abs(fract(in.wp.z*0.5)-0.5));base=mix(vec3f(0.06,0.075,0.098),vec3f(0.098,0.115,0.142),st)*(0.85+0.15*panel);rough=0.74;}else if(m==2){let wg=vn2(vec2f(in.wp.x*2.0+in.wp.z*2.0,in.wp.y*8.0));base=mix(vec3f(0.09,0.048,0.028),vec3f(0.17,0.095,0.052),wg);rough=0.42;}else if(m==3){let wv=vn2(in.wp.xz*12.0);base=mix(vec3f(0.15,0.032,0.045),vec3f(0.24,0.055,0.075),wv);rough=0.88;}else if(m==4){let mb=vn2(in.wp.xz*1.8);base=mix(vec3f(0.06,0.10,0.14),vec3f(0.14,0.21,0.26),mb);rough=0.14;}else if(m==5){base=vec3f(0.48,0.38,0.20);rough=0.22;}else if(m==6){base=vec3f(0.24,0.36,0.46);rough=0.06;emit=vec3f(0.04,0.12,0.17);}else if(m==7){let bk=h12(floor(vec2f((in.wp.x+in.wp.z)*14.0,in.wp.y*3.0)));base=mix(vec3f(0.16,0.06,0.06),vec3f(0.07,0.14,0.19),bk);rough=0.7;}else if(m==8){base=vec3f(0.2,0.05,0.02);emit=vec3f(1.2,0.42,0.10)*(0.75+0.25*sin(u.cam.w*7.0+in.wp.z*5.0));}let l0v=u.light0.xyz-in.wp;let d0=length(l0v);let L0=l0v/max(d0,0.001);let att0=u.light0.w/(1.0+0.042*d0*d0);let diff0=max(dot(N,L0),0.0);let H0=normalize(L0+V);let spec0=pow(max(dot(N,H0),0.0),mix(64.0,8.0,rough))*(1.0-rough*0.85);let l1v=u.light1.xyz-in.wp;let d1=length(l1v);let L1=l1v/max(d1,0.001);let att1=u.light1.w/(1.0+0.075*d1*d1);let diff1=max(dot(N,L1),0.0);let H1=normalize(L1+V);let spec1=pow(max(dot(N,H1),0.0),mix(64.0,8.0,rough))*(1.0-rough*0.85);var torchLit=vec3f(0.0);let tMode=i32(u.camFwd.w+0.5);if(tMode>0){let dirToFrag=-V;let coneCos=dot(dirToFrag,normalize(u.camFwd.xyz));let spot=smoothstep(0.86,0.975,coneCos)/(1.0+0.055*dist*dist);let diffT=max(dot(N,V),0.0);if(tMode==1){torchLit=base*vec3f(1.25,1.15,0.95)*diffT*spot*2.8;}else{torchLit=base*vec3f(0.45,0.25,1.35)*diffT*spot*2.4;if(m==0||m==3){var latent=0.0;if(u.params.z<1.5){let lineD=abs(in.wp.z-(-0.2+clamp((-in.wp.x)*0.12,0.0,0.5)))+max(0.0,in.wp.x+0.2)*2.0+max(0.0,-4.5-in.wp.x)*2.0;latent=smoothstep(0.48,0.06,lineD)*(0.55+0.45*sin(in.wp.x*16.0));}else if(u.params.z<2.5){let ladD=length(in.wp.xz-vec2f(-4.8,0.2));latent=smoothstep(1.3,0.2,ladD)*(0.5+0.5*vn2(in.wp.xz*9.0));}else{let pD=min(length(in.wp.xz-vec2f(3.0,-1.6)),length(in.wp.xz-vec2f(0.0,-4.1)));latent=smoothstep(1.1,0.15,pD);}emit+=vec3f(0.22,0.95,1.0)*latent*spot*2.2;}}}let amb=vec3f(0.032,0.042,0.062)*(0.65+0.35*N.y);var col=base*(amb+vec3f(0.55,0.78,1.0)*diff0*att0+vec3f(1.0,0.68,0.34)*diff1*att1)+torchLit;col+=vec3f(0.65,0.85,1.0)*spec0*att0*0.65+vec3f(1.0,0.74,0.42)*spec1*att1*0.55;if(wid>0.5){let fres=pow(1.0-max(dot(N,V),0.0),2.3);let hover=select(0.38,1.15,abs(wid-u.params.y)<0.25);let pulse=0.65+0.35*sin(u.cam.w*3.5+wid);emit+=select(vec3f(0.14,0.65,0.85),vec3f(1.0,0.68,0.18),abs(wid-u.params.y)<0.25)*fres*hover*pulse;}col+=emit;let fog=1.0-exp(-dist*0.036);col=mix(col,vec3f(0.012,0.020,0.034),fog);col=col/(col+vec3f(0.42));col=pow(max(col,vec3f(0.0)),vec3f(1.0/2.1));return vec4f(col,1.0);}`;
-const W_HOLO = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@location(0)pos:vec3f,@location(1)nrm:vec3f,@location(2)mat:vec2f,@location(3)iPosScale:vec4f,@location(4)iColAlpha:vec4f,@location(5)iYawKind:vec4f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)wp:vec3f,@location(1)wn:vec3f,@location(2)col:vec4f,};@vertex fn vs(v:VSIn)->VSOut{let c=cos(v.iYawKind.x);let s=sin(v.iYawKind.x);let p=v.pos*v.iPosScale.w;let wp=v.iPosScale.xyz+vec3f(p.x*c-p.z*s,p.y,p.x*s+p.z*c);let wn=vec3f(v.nrm.x*c-v.nrm.z*s,v.nrm.y,v.nrm.x*s+v.nrm.z*c);var o:VSOut;o.clip=u.vp*vec4f(wp,1.0);o.wp=wp;o.wn=wn;o.col=v.iColAlpha;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let N=normalize(in.wn);let V=normalize(u.cam.xyz-in.wp);let fres=pow(1.0-abs(dot(N,V)),1.6);let scan=0.72+0.28*sin(in.wp.y*28.0-u.cam.w*4.5);let a=clamp((0.28+0.72*fres)*scan*in.col.a,0.0,0.95);return vec4f(in.col.rgb*a,a);}`;
-const W_FX = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@builtin(vertex_index)vid:u32,@location(0)iPosRad:vec4f,@location(1)iColMode:vec4f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)uv:vec2f,@location(1)col:vec3f,@location(2)mode:f32,};@vertex fn vs(v:VSIn)->VSOut{let q=vec2f(f32(i32(v.vid&1u)*2-1),f32(i32(v.vid>>1u)*2-1));let mode=floor(v.iColMode.w+0.5);let r=v.iPosRad.w;var wp=v.iPosRad.xyz;if(mode>1.5){wp+=vec3f(q.x*0.015,q.y*r,0.0);}else if(mode>0.5){wp+=vec3f(q.x*r,0.0,q.y*r);}else{let fwd=normalize(u.cam.xyz-wp);let right=normalize(cross(vec3f(0.0,1.0,0.0),fwd));let up=cross(fwd,right);wp+=(right*q.x+up*q.y)*r;}var o:VSOut;o.clip=u.vp*vec4f(wp,1.0);o.uv=q;o.col=v.iColMode.rgb;o.mode=mode;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{if(in.mode>1.5){let a=(1.0-abs(in.uv.x))*(1.0-abs(in.uv.y))*0.45;return vec4f(in.col*a,a);}let d=length(in.uv);if(d>1.0){discard;}var a=0.0;if(in.mode>0.5){let ring=exp(-pow((d-0.86)/0.075,2.0));a=ring*0.92+(1.0-d)*0.08;}else{a=pow(1.0-d,2.2)*0.85;}return vec4f(in.col*a,a);}`;
-function buildCaseMeshes(c) {
-const m = new MeshBuilder();
-const colliders = [];
-const { w, d, h } = c.room;
-const hw = w * 0.5, hd = d * 0.5;
-m.box(0, -0.05, 0, w, 0.1, d, 0, 0);
-m.box(0, h + 0.05, 0, w, 0.1, d, 1, 0);
-for (let bx = -hw + 1.5; bx < hw; bx += 3.0) m.box(bx, h - 0.09, 0, 0.22, 0.18, d, 2, 0);
-m.box(0, h * 0.5, hd + 0.1, w + 0.4, h, 0.2, 1, 0); // South wall
-m.box(-hw - 0.1, h * 0.5, 0, 0.2, h, d, 1, 0);      // West wall
-m.box(hw + 0.1, h * 0.5, 0, 0.2, h, d, 1, 0);       // East wall
-const winW = 3.6, sideW = (w - winW) * 0.5;
-m.box(-hw + sideW * 0.5, h * 0.5, -hd - 0.1, sideW, h, 0.2, 1, 0);
-m.box(hw - sideW * 0.5, h * 0.5, -hd - 0.1, sideW, h, 0.2, 1, 0);
-m.box(0, 0.55, -hd - 0.1, winW, 1.1, 0.2, 1, 0);
-m.box(0, (3.2 + h) * 0.5, -hd - 0.1, winW, h - 3.2, 0.2, 1, 0);
-m.box(0, 1.12, -hd, winW + 0.2, 0.08, 0.34, 2, 0);
-m.box(0, 2.15, -hd - 0.1, 0.08, 2.1, 0.1, 5, 0);
-m.box(-0.9, 2.15, -hd - 0.1, 0.05, 2.1, 0.08, 5, 0);
-m.box(0.9, 2.15, -hd - 0.1, 0.05, 2.1, 0.08, 5, 0);
-m.box(0, 2.15, -hd - 0.1, winW, 0.06, 0.08, 5, 0);
-m.box(0, 0.08, hd - 0.02, w, 0.16, 0.05, 2, 0);
-m.box(-hw + 0.02, 0.08, 0, 0.05, 0.16, d, 2, 0);
-m.box(hw - 0.02, 0.08, 0, 0.05, 0.16, d, 2, 0);
-for (const p of c.props) {
-const [px, py, pz] = p.pos, [sx, sy, sz] = p.size;
-if (p.kind !== 'rug' && p.kind !== 'rafter') {
-colliders.push([px - sx * 0.5, px + sx * 0.5, pz - sz * 0.5, pz + sz * 0.5]);
-}
-if (p.kind === 'desk') {
-m.box(px, sy - 0.04, pz, sx, 0.08, sz, p.mat, 0);
-m.box(px - sx * 0.42, sy * 0.5, pz, 0.14, sy, sz * 0.85, p.mat, 0);
-m.box(px + sx * 0.42, sy * 0.5, pz, 0.14, sy, sz * 0.85, p.mat, 0);
-m.box(px - 0.15, sy + 0.02, pz + 0.12, 0.42, 0.04, 0.30, 7, 0, 0.18);
-m.box(px + 0.65, sy + 0.04, pz - 0.20, 0.28, 0.08, 0.22, 7, 0, -0.2);
-m.box(px, 0.46, pz - 0.72, 0.48, 0.06, 0.48, p.mat, 0);
-m.box(px, 0.78, pz - 0.94, 0.48, 0.64, 0.06, p.mat, 0);
-} else if (p.kind === 'shelf') {
-m.box(px, py + sy * 0.5, pz, sx, sy, sz, p.mat, 0);
-for (let syy = 0.55; syy < sy - 0.2; syy += 0.58) {
-m.box(px - sx * 0.25, syy, pz, sx * 0.55, 0.36, sz * 0.88, 7, 0);
-}
-} else if (p.kind === 'hearth') {
-m.box(px, py + sy * 0.5, pz, sx, sy, sz, p.mat, 0);
-m.box(px + sx * 0.35, 0.55, pz, sx * 0.45, 0.75, sz * 0.55, 8, 0);
-} else if (p.kind === 'ladder') {
-m.box(px - 0.22, sy * 0.5, pz, 0.06, sy, 0.06, 5, 0);
-m.box(px + 0.22, sy * 0.5, pz, 0.06, sy, 0.06, 5, 0);
-for (let ry = 0.4; ry < sy; ry += 0.45) m.box(px, ry, pz, 0.44, 0.04, 0.04, 5, 0);
-} else if (p.kind === 'basin') {
-m.cyl(px, 0.22, pz, sx * 0.5, sx * 0.54, 0.44, 20, 1, 0);
-m.cyl(px, 0.40, pz, sx * 0.42, sx * 0.42, 0.04, 20, 6, 0);
-} else if (p.kind === 'vault') {
-m.box(px, py + sy * 0.5, pz, sx, sy, sz, 1, 0);
-m.cyl(px, 1.55, pz + sz * 0.52, 0.92, 0.92, 0.14, 24, 5, 0);
-} else {
-m.box(px, py + sy * 0.5, pz, sx, sy, sz, p.mat, 0);
-}
-}
-c.witnesses.forEach((wObj, idx) => {
-const wid = idx + 1;
-const [x, y, z] = wObj.pos;
-if (wObj.sense === 'VISUAL') {
-if (wObj.id === 'fountain') {
-m.cyl(x, 0.46, z, 0.45, 0.45, 0.08, 18, 6, wid);
-} else {
-m.box(x, y, z, 0.12, 1.95, 1.05, 5, wid, (wObj.yaw || 0) - 1.57);
-m.box(x + sin(wObj.yaw || 0) * 0.06, y, z - cos(wObj.yaw || 0) * 0.06, 0.04, 1.75, 0.85, 6, wid, (wObj.yaw || 0) - 1.57);
-}
-} else if (wObj.sense === 'THERMAL') {
-m.cyl(x, y - 0.09, z, 0.22, 0.20, 0.03, 16, 6, wid);
-m.cyl(x, y, z, 0.12, 0.16, 0.16, 14, 5, wid);
-} else if (wObj.sense === 'SOUND') {
-m.box(x, y * 0.72, z, 0.58, 2.05, 0.45, 2, wid);
-m.box(x, y * 0.52, z + 0.23, 0.32, 0.72, 0.04, 6, wid);
-m.cyl(x, y + 0.28, z + 0.24, 0.22, 0.22, 0.06, 18, 5, wid);
-} else if (wObj.sense === 'LOCK') {
-m.box(x, y, z, 0.78, 0.94, 0.20, 5, wid);
-m.cyl(x, y, z + 0.14, 0.16, 0.16, 0.08, 16, 6, wid);
-m.box(x, y, z + 0.19, 0.30, 0.04, 0.04, 5, wid);
-m.box(x, y, z + 0.19, 0.04, 0.30, 0.04, 5, wid);
-} else if (wObj.sense === 'SHADOW') {
-m.cyl(x, y - 0.12, z, 0.12, 0.08, 0.18, 14, 5, wid);
-m.cyl(x, y + 0.06, z, 0.26, 0.14, 0.20, 16, 8, wid);
-} else if (wObj.sense === 'STEP') {
-m.box(x, 0.025, z, 1.5, 0.03, 1.5, 5, wid);
-}
-});
-const gBuilder = new MeshBuilder();
-gBuilder.ghost(8, 0);
-const cBuilder = new MeshBuilder();
-cBuilder.cone(0, 0, 0, 0, 1.0, 0.48, 8, 0);
-return {
-room: m.pack(),
-ghost: gBuilder.pack(),
-cone: cBuilder.pack(),
-colliders,
+const SEA_STORIES = [
+{
+title: 'RIVAL CORSAIR FLEET',
+text: 'A crimson-flag frigate crosses your bow. Broadside them with cannons [Space] or hail for a dark bargain!',
+choices: [
+{ label: 'Broadside Attack! (+Rival Ship)', fn: (g) => { g.spawnEnemyShip(); g.log('Cannons run out—engaged rival corsair!'); } },
+{ label: 'Trade 15 Wood for 30 Gold', fn: (g) => { if (g.res.wood >= 15) { g.res.wood -= 15; g.res.gold += 30; g.log('Smuggled timber for pirate gold.'); } else g.log('Not enough wood to trade.'); } },
+],
+},
+{
+title: 'STRANDED CASTAWAYS ON REEF',
+text: 'Lyra spots smoke on a distant jagged reef. Rescue the survivors or loot the wreck?',
+choices: [
+{ label: 'Rescue Survivor (+1 Crew, -10 Food)', fn: (g) => { g.res.food = max(0, g.res.food - 10); g.crewCount++; g.log('Recruited a new sailor to the crew!'); if (sfx) sfx.chime(); } },
+{ label: 'Salvage Hull Timber (+12 Wood, +15 Gold)', fn: (g) => { g.res.wood += 12; g.res.gold += 15; g.log('Salvaged plank timber & doubloons from the reef.'); } },
+],
+},
+{
+title: 'SUNKEN TREASURE CHART',
+text: 'Maren decodes a bottle chart pointing to an uncharted cove guarded by sea-raiders.',
+choices: [
+{ label: 'Sail to Charted Island (Next Island)', fn: (g) => { g.nextIsland(); g.res.gold += 25; g.log('Landed on charted island! +25 Gold.'); } },
+{ label: 'Hunt Raiders at Sea (+Rival Ship)', fn: (g) => { g.spawnEnemyShip(); g.log('Sighted treasure-hunting pirates!'); } },
+],
+},
+{
+title: 'BLACK MARKET PORT',
+text: 'Under cover of dusk, smugglers offer cannon upgrades and spiced rations.',
+choices: [
+{ label: 'Buy Cannon Upgrade (-30 Gold, +1 Dmg)', fn: (g) => { if (g.res.gold >= 30) { g.res.gold -= 30; g.ship.dmg++; g.log('Upgraded ship broadside cannons!'); } else g.log('Need 30 Gold.'); } },
+{ label: 'Stock Rations (-15 Gold, +8 Food)', fn: (g) => { if (g.res.gold >= 15) { g.res.gold -= 15; g.res.food += 8; g.log('Bought salted rations for the crew.'); } else g.log('Need 15 Gold.'); } },
+],
+},
+];
+const RECIPES = [
+{ id: 'fire',  name: 'Campfire',      cost: { wood: 3 },           desc: 'Warms survivors at night & cooks rations.' },
+{ id: 'pyre',  name: 'Signal Pyre',   cost: { wood: 4, stone: 2 }, desc: 'Blazing smoke beacon visible across the sea.' },
+{ id: 'hut',   name: 'Survivor Hut',  cost: { wood: 6, stone: 2 }, desc: 'Shelter for Rowan, Lyra & rescued castaways.' },
+{ id: 'tower', name: 'Watchtower',    cost: { wood: 8, stone: 4 }, desc: 'Spotted from miles away—calls ships to shore.' },
+{ id: 'blade', name: 'Iron Cutlass',  cost: { wood: 3, stone: 3 }, desc: 'Doubles melee strike damage vs pirates.' },
+{ id: 'hull',  name: 'Repair Galleon',cost: { wood: 5, gold: 10 }, desc: 'Restores +40 Ship Hull integrity.' },
+{ id: 'cann',  name: 'Heavy Cannons', cost: { wood: 6, gold: 25 }, desc: '+1 Broadside cannonball damage.' },
+];
+function createGame() {
+const nowHours = () => {
+const d = new Date();
+return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
 };
-}
-function evaluateFX(c, t, scannedSet, hoverIdx, wallTime) {
-const holoGhost = [];
-const holoCone = [];
-const fx = [];
-c.witnesses.forEach((wObj, idx) => {
-const col = SENSE_COL[wObj.sense];
-const isScanned = scannedSet.has(wObj.id);
-const isHover = idx === hoverIdx;
-const [wx, wy, wz] = wObj.pos;
-const beaconPulse = 0.34 + 0.08 * sin(wallTime * 3.0 + idx);
-fx.push(
-wx, max(0.05, wy - 0.15), wz, isHover ? 0.64 : (isScanned ? 0.44 : beaconPulse),
-isScanned ? col[0] : 0.4, isScanned ? col[1] : 0.82, isScanned ? col[2] : 0.96, 1.0
-);
-if (!isScanned) {
-fx.push(wx, wy + 0.35 + 0.08 * sin(wallTime * 2.5 + idx), wz, 0.16, col[0], col[1], col[2], 0.0);
-}
-if (!isScanned) return;
-const ev = wObj.events(t);
-if (ev.cone) {
-const yaw = wObj.yaw || 0;
-const anom = ev.blankAnomaly ? 1 : 0;
-const cCol = anom ? [1.0, 0.22, 0.35] : col;
-holoCone.push(wx, wy, wz, 5.2, cCol[0], cCol[1], cCol[2], anom ? 0.50 : 0.24, yaw, 0, 0, 0);
-}
-if (ev.ghostPos) {
-const [gx, gy, gz] = ev.ghostPos;
-const strideBob = ev.moving ? abs(sin(t * 7.5)) * 0.06 : 0;
-holoGhost.push(gx, gy + strideBob, gz, 1.0, col[0], col[1], col[2], 0.82, sin(t * 2.0) * 0.2, 0, 0, 0);
-if (ev.drag) {
-holoGhost.push(gx + 0.45, gy, gz + 0.25, 0.72, 1.0, 0.35, 0.25, 0.62, 1.2, 0, 0, 0);
-}
-}
-if (ev.ring && ev.ring > 0.01) {
-const rad = 0.4 + ev.ring * 1.3;
-fx.push(wx, max(0.06, wy - 0.1), wz, rad, col[0], col[1], col[2], 1.0);
-fx.push(wx, wy, wz, rad * 0.65, col[0], col[1], col[2], 1.0);
-}
-if (ev.heat && ev.heat > 0.02) {
-for (let k = 0; k < 3; k++) {
-const lift = ((wallTime * 0.9 + k * 0.33) % 1.0) * 0.7;
-fx.push(wx + sin(wallTime * 3 + k) * 0.08, wy + 0.12 + lift, wz, 0.22 * ev.heat, 1.0, 0.45, 0.14, 0.0);
-}
-}
-if (ev.eclipse && ev.eclipse > 0.1) fx.push(wx, wy + 0.35, wz, 0.55, 0.75, 0.35, 1.0, 0.0);
-if (ev.pulse && ev.pulse > 0.1) fx.push(wx, wy, wz, 0.6 + 0.2 * sin(wallTime * 10), 1.0, 0.24, 0.38, 1.0);
-if (wObj.steps) {
-for (const [st, sx, sz] of wObj.steps) {
-if (t >= st && t - st < 4.5) {
-const fade = 1 - (t - st) / 4.5;
-fx.push(sx, 0.04, sz, 0.24 * fade + 0.08, col[0], col[1], col[2], 1.0);
-}
-}
-}
+const g = {
+started: false,
+liveClock: true,
+hours: nowHours(),
+day: 1,
+islandNum: 1,
+biomeIdx: 0,
+mode: 'land', // 'land' | 'sea'
+chapterIdx: 0,
+girlJoined: false,
+crewCount: 1,
+piratesDefeated: 0,
+shipsSunk: 0,
+hp: 100, food: 90, warm: 95,
+swordLvl: 1,
+res: { wood: 2, stone: 1, food: 3, gold: 0 },
+player: { x: 0, y: 0, z: 7, yaw: 0, walk: 0, swing: 0, role: 'man', isPirateCaptain: false },
+npcs: [],
+enemies: [],
+structs: [],
+ship: { owned: false, x: 0, z: -24.5, yaw: 1.4, hp: 100, maxHp: 100, dmg: 1, cd: 0 },
+enemyShips: [],
+balls: [],
+logs: ['Day 1: Rowan washed ashore alone on an uncharted island.'],
+activeEvent: null,
+terrain: buildIslandTerrain(1, 0),
+camIdx: 0,
+hasStruct(k) { return this.structs.some((s) => s.kind === k); },
+log(msg) { this.logs.unshift(msg); if (this.logs.length > 24) this.logs.pop(); },
+spawnCastaway(role, name, x, z) {
+const y = max(0, islandY(x, z, this.islandNum, this.biomeIdx));
+this.npcs.push({ role, name, x, y, z, yaw: 0, walk: 0, swing: 0, tx: x, tz: z, tmr: 1 });
+this.crewCount++;
+},
+spawnPirateRaid(n, withCaptain = false) {
+for (let i = 0; i < n; i++) {
+const a = -0.6 + i * 0.55;
+const x = sin(a) * 16, z = -16;
+this.enemies.push({
+role: (withCaptain && i === 0) ? 'captain' : 'pirate',
+name: (withCaptain && i === 0) ? 'Capt. Vane' : 'Pirate',
+x, y: 0.2, z, yaw: 0, walk: 0, swing: 0,
+hp: (withCaptain && i === 0) ? 7 : 3, cd: 1.0,
 });
-const wzBase = -c.room.d * 0.5 - 1.8;
-for (let i = 0; i < 28; i++) {
-const rx = ((i * 1.37) % 4.6) - 2.3;
-const rz = wzBase - (i % 4) * 0.65;
-const ry = 3.6 - ((wallTime * 5.2 + i * 0.43) % 3.4);
-fx.push(rx, ry, rz, 0.16, 0.45, 0.72, 0.92, 2.0);
 }
-for (let i = 0; i < 22; i++) {
-const px = sin(i * 7.3 + wallTime * 0.14) * (c.room.w * 0.42);
-const pz = cos(i * 4.9 + wallTime * 0.11) * (c.room.d * 0.40);
-const py = 0.5 + ((i * 0.37 + wallTime * 0.05) % 3.2);
-fx.push(px, py, pz, 0.05, 0.55, 0.78, 0.95, 0.0);
+if (!this.ship.owned) {
+this.enemyShips.push({ x: 0, z: -24.5, yaw: 1.4, hp: 99, maxHp: 99, isEnemy: true, anchored: true, cd: 2 });
 }
-return {
-holoGhost: new Float32Array(holoGhost), nGhost: holoGhost.length / 12,
-holoCone: new Float32Array(holoCone), nCone: holoCone.length / 12,
-fx: new Float32Array(fx), nFx: fx.length / 8,
+},
+captureShip() {
+this.enemyShips = this.enemyShips.filter((s) => !s.anchored);
+this.ship.owned = true;
+this.ship.hp = 100;
+this.player.isPirateCaptain = true;
+this.res.gold += 35;
+},
+spawnEnemyShip() {
+const a = rnd() * TAU;
+this.enemyShips.push({
+x: this.ship.x + cos(a) * 34,
+z: this.ship.z + sin(a) * 34,
+yaw: a + PI, hp: 5 + floor(this.islandNum * 0.8), maxHp: 5 + floor(this.islandNum * 0.8),
+isEnemy: true, anchored: false, cd: 1.8,
+});
+},
+nextIsland() {
+this.islandNum++;
+this.biomeIdx = (this.islandNum - 1) % BIOMES.length;
+this.terrain = buildIslandTerrain(this.islandNum * 13 + 7, this.biomeIdx);
+this.structs = [{ kind: 'fire', x: 0, y: max(0.3, islandY(0, 2, this.islandNum, this.biomeIdx)), z: 2 }];
+this.enemies = [];
+this.enemyShips = [];
+this.mode = 'land';
+this.player.x = 0; this.player.z = 11;
+this.player.y = max(0, islandY(0, 11, this.islandNum, this.biomeIdx));
+this.ship.x = 0; this.ship.z = -24.5;
+this.npcs.forEach((n, i) => { n.x = (i - 1) * 2.2; n.z = 5; n.y = max(0, islandY(n.x, n.z, this.islandNum, this.biomeIdx)); });
+this.log(`Landed on Island #${this.islandNum} (${BIOMES[this.biomeIdx].name}).`);
+},
+canCraft(r) { return Object.entries(r.cost).every(([k, v]) => (this.res[k] || 0) >= v); },
+craft(id) {
+const r = RECIPES.find((x) => x.id === id);
+if (!r || !this.canCraft(r)) return false;
+for (const [k, v] of Object.entries(r.cost)) this.res[k] -= v;
+if (id === 'blade') this.swordLvl = 2;
+else if (id === 'hull') this.ship.hp = min(this.ship.maxHp, this.ship.hp + 40);
+else if (id === 'cann') this.ship.dmg++;
+else {
+const px = this.player.x + sin(this.player.yaw) * 2.2;
+const pz = this.player.z - cos(this.player.yaw) * 2.2;
+const py = max(0.15, islandY(px, pz, this.islandNum, this.biomeIdx));
+this.structs.push({ kind: id, x: px, y: py, z: pz });
+}
+if (sfx) sfx.chime();
+this.log(`Built ${r.name}.`);
+return true;
+},
+gather() {
+if (this.mode !== 'land') return;
+this.player.swing = 1.0;
+let best = null, bd = 3.4;
+for (const nd of this.terrain.nodes) {
+if (!nd.alive) continue;
+const d = hypot(nd.x - this.player.x, nd.z - this.player.z);
+if (d < bd) { bd = d; best = nd; }
+}
+if (!best) return;
+best.hp--;
+if (sfx) sfx.chop();
+if (best.hp <= 0) {
+best.alive = false;
+if (best.kind === 'tree') this.res.wood += 3;
+else if (best.kind === 'rock') this.res.stone += 2;
+else if (best.kind === 'bush') this.res.food += 2;
+else if (best.kind === 'crate') { this.res.wood += 2; this.res.gold += 10; this.res.food += 1; }
+}
+},
+strike() {
+if (this.mode === 'land') {
+this.player.swing = 1.0;
+if (sfx) sfx.hit();
+for (let i = this.enemies.length - 1; i >= 0; i--) {
+const e = this.enemies[i];
+if (hypot(e.x - this.player.x, e.z - this.player.z) < 3.1) {
+e.hp -= this.swordLvl;
+if (e.hp <= 0) {
+this.enemies.splice(i, 1);
+this.piratesDefeated++;
+this.res.gold += 8;
+this.log(`Defeated ${e.name}! (+8 Gold)`);
+}
+}
+}
+} else if (this.ship.cd <= 0) {
+this.ship.cd = 0.65;
+if (sfx) sfx.cannon();
+const rx = cos(this.ship.yaw), rz = sin(this.ship.yaw);
+for (const side of [-1, 1]) {
+this.balls.push({
+x: this.ship.x + rx * side * 1.4, y: 1.2, z: this.ship.z + rz * side * 1.4,
+vx: rx * side * 22, vy: 1.5, vz: rz * side * 22, fromPlayer: true, life: 2.2,
+});
+}
+}
+},
+eat() {
+if (this.res.food <= 0) return false;
+this.res.food--;
+this.food = min(100, this.food + 35);
+this.hp = min(100, this.hp + 20);
+if (sfx) sfx.chime();
+return true;
+},
+toggleSail() {
+if (!this.ship.owned) return;
+if (this.mode === 'land') {
+this.mode = 'sea';
+if (this.enemyShips.length === 0) this.spawnEnemyShip();
+this.activeEvent = SEA_STORIES[floor(rnd() * SEA_STORIES.length)];
+} else {
+if (hypot(this.ship.x, this.ship.z) < 30) {
+this.mode = 'land';
+this.player.x = 0; this.player.z = -12;
+this.player.y = max(0, islandY(0, -12, this.islandNum, this.biomeIdx));
+} else {
+this.nextIsland();
+}
+}
+},
+step(dt, input, env) {
+if (this.liveClock) {
+this.hours = nowHours();
+} else {
+const prev = this.hours;
+this.hours = (this.hours + dt * 0.45) % 24;
+if (this.hours < prev) this.day++;
+}
+if (!this.started) return;
+this.food = max(0, this.food - dt * 0.25);
+const nearFire = this.structs.some((s) => (s.kind === 'fire' || s.kind === 'pyre') && hypot(s.x - this.player.x, s.z - this.player.z) < 6.5);
+if (env.isNight && !nearFire && this.mode === 'land') this.warm = max(0, this.warm - dt * 1.6);
+else this.warm = min(100, this.warm + dt * 3.5);
+if (this.food <= 0 || this.warm <= 0) this.hp = max(1, this.hp - dt * 1.2);
+if (this.player.swing > 0) this.player.swing = max(0, this.player.swing - dt * 3.6);
+if (this.ship.cd > 0) this.ship.cd = max(0, this.ship.cd - dt);
+if (this.mode === 'land') {
+let dx = sin(input.camYaw) * input.mf + cos(input.camYaw) * input.mr;
+let dz = -cos(input.camYaw) * input.mf + sin(input.camYaw) * input.mr;
+const mag = hypot(dx, dz);
+if (mag > 0.01) {
+dx /= mag; dz /= mag;
+const nx = clamp(this.player.x + dx * 6.4 * dt, -20, 20);
+const nz = clamp(this.player.z + dz * 6.4 * dt, -20, 20);
+if (islandY(nx, nz, this.islandNum, this.biomeIdx) > -0.65) {
+this.player.x = nx; this.player.z = nz;
+}
+this.player.yaw = atan2(dx, -dz);
+this.player.walk += dt * 9.5;
+}
+this.player.y = max(-0.4, islandY(this.player.x, this.player.z, this.islandNum, this.biomeIdx));
+for (const n of this.npcs) {
+if (n.role === 'girl' && !this.girlJoined && hypot(n.x - this.player.x, n.z - this.player.z) < 2.8) {
+this.girlJoined = true;
+this.log('Lyra joined camp: "We build a signal pyre, then find a way off this rock."');
+if (sfx) sfx.chime();
+}
+n.tmr -= dt;
+if (n.tmr <= 0) {
+n.tmr = 2 + rnd() * 3;
+n.tx = clamp(this.player.x + rr(-5, 5), -14, 14);
+n.tz = clamp(this.player.z + rr(-5, 5), -14, 14);
+}
+let tx = n.tx, tz = n.tz;
+if (this.enemies.length) { tx = this.enemies[0].x; tz = this.enemies[0].z; }
+const d = hypot(tx - n.x, tz - n.z);
+if (d > 1.4) {
+n.x += ((tx - n.x) / d) * 3.2 * dt;
+n.z += ((tz - n.z) / d) * 3.2 * dt;
+n.yaw = atan2(tx - n.x, -(tz - n.z));
+n.walk += dt * 7;
+}
+if (this.enemies.length && d < 2.2) {
+n.swing = 0.8;
+if (rnd() < dt * 0.9) {
+this.enemies[0].hp--;
+if (this.enemies[0].hp <= 0) { this.enemies.shift(); this.piratesDefeated++; this.res.gold += 8; }
+}
+} else { n.swing = max(0, n.swing - dt * 3); }
+n.y = max(-0.2, islandY(n.x, n.z, this.islandNum, this.biomeIdx));
+}
+for (const e of this.enemies) {
+const d = hypot(this.player.x - e.x, this.player.z - e.z);
+if (d > 1.6) {
+e.x += ((this.player.x - e.x) / d) * 3.0 * dt;
+e.z += ((this.player.z - e.z) / d) * 3.0 * dt;
+e.yaw = atan2(this.player.x - e.x, -(this.player.z - e.z));
+e.walk += dt * 7;
+} else {
+e.cd -= dt;
+if (e.cd <= 0) { e.cd = 1.3; e.swing = 1.0; this.hp = max(1, this.hp - 6); if (sfx) sfx.hit(); }
+}
+e.swing = max(0, e.swing - dt * 3);
+e.y = max(-0.2, islandY(e.x, e.z, this.islandNum, this.biomeIdx));
+}
+if (env.isNight && this.chapterIdx >= 4 && this.enemies.length === 0 && rnd() < dt * 0.04) {
+this.spawnPirateRaid(2, false);
+this.log('Night raiders crept onto the beach!');
+}
+} else {
+this.ship.yaw += input.mr * 1.45 * dt;
+const thrust = (0.35 + max(0, input.mf) * 0.95) * 11.0;
+this.ship.x += sin(this.ship.yaw) * thrust * dt;
+this.ship.z += -cos(this.ship.yaw) * thrust * dt;
+for (let i = this.enemyShips.length - 1; i >= 0; i--) {
+const es = this.enemyShips[i];
+if (es.anchored) continue;
+const dx = this.ship.x - es.x, dz = this.ship.z - es.z;
+const d = hypot(dx, dz) || 1;
+const aim = atan2(dx, -dz);
+es.yaw = aim + (d < 16 ? 1.4 : 0);
+es.x += sin(es.yaw) * 6.5 * dt;
+es.z += -cos(es.yaw) * 6.5 * dt;
+es.cd -= dt;
+if (es.cd <= 0 && d < 28) {
+es.cd = 2.4;
+this.balls.push({ x: es.x, y: 1.2, z: es.z, vx: (dx / d) * 18, vy: 1.2, vz: (dz / d) * 18, fromPlayer: false, life: 2.2 });
+}
+}
+}
+for (let i = this.balls.length - 1; i >= 0; i--) {
+const b = this.balls[i];
+b.life -= dt; b.vy -= 4.2 * dt;
+b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+if (b.life <= 0 || b.y < -0.2) { this.balls.splice(i, 1); continue; }
+if (b.fromPlayer) {
+for (let j = this.enemyShips.length - 1; j >= 0; j--) {
+const es = this.enemyShips[j];
+if (!es.anchored && hypot(es.x - b.x, es.z - b.z) < 3.2) {
+es.hp -= this.ship.dmg;
+this.balls.splice(i, 1);
+if (es.hp <= 0) {
+this.enemyShips.splice(j, 1);
+this.shipsSunk++;
+this.res.gold += 30; this.res.wood += 8; this.res.food += 3;
+this.log('Sunk & plundered rival pirate ship! (+30 Gold, +8 Wood)');
+if (sfx) sfx.chime();
+this.activeEvent = SEA_STORIES[floor(rnd() * SEA_STORIES.length)];
+}
+break;
+}
+}
+} else if (hypot(this.ship.x - b.x, this.ship.z - b.z) < 2.8) {
+this.ship.hp = max(10, this.ship.hp - 8);
+this.balls.splice(i, 1);
+if (sfx) sfx.hit();
+}
+}
+const ch = CHAPTERS[this.chapterIdx];
+if (ch && ch.goal(this)) {
+ch.onComplete(this);
+this.chapterIdx++;
+}
+},
 };
+return g;
 }
 const $ = (id) => document.getElementById(id);
-const { round } = Math;
-const canvas = $('c'), body = document.body;
-const startBtn = $('startBtn'), bootMsg = $('bootMsg');
-const ret = $('ret'), tag = $('tag'), tagS = $('tagS'), tagN = $('tagN'), tagD = $('tagD'), toast = $('toast');
-const clk = $('clk'), playBtn = $('play'), ruler = $('ruler'), rfill = $('rfill'), needle = $('needle'), pipsEl = $('pips');
-const druler = $('druler'), drfill = $('drfill'), dneedle = $('dneedle');
-const evbtn = $('evbtn'), ledsEl = $('leds'), evtxt = $('evtxt'), dossier = $('dossier'), helpEl = $('help');
-const torchBtn = $('torchBtn'), torchLbl = $('torchLbl'), crouchBtn = $('crouchBtn'), muteBtn = $('muteBtn'), spdBtn = $('spdBtn');
-const deduce = $('deduce'), dchips = $('dchips'), dtlbl = $('dtlbl'), dhyp = $('dhyp'), dmsg = $('dmsg');
-const fail = (m) => { throw new Error(m, { cause: 1 }); };
-if (!navigator.gpu) fail('SILENT WITNESS requires WebGPU. Open in desktop Chrome or Edge.');
-const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-if (!adapter) fail('No WebGPU adapter found on this device.');
-const device = await adapter.requestDevice();
-device.lost.then((l) => {
-if (l.reason === 'destroyed') return;
-body.className = 'boot err';
-bootMsg.textContent = 'WebGPU device lost. Reload the page.';
+const canvas = $('c');
+const renderer = createSplatRenderer(canvas);
+const g = createGame();
+const SAVE_KEY = 'ashore_blacktide_v1';
+function saveVoyage() {
+try {
+localStorage.setItem(SAVE_KEY, JSON.stringify({
+day: g.day, islandNum: g.islandNum, biomeIdx: g.biomeIdx, chapterIdx: g.chapterIdx,
+girlJoined: g.girlJoined, crewCount: g.crewCount, piratesDefeated: g.piratesDefeated,
+shipsSunk: g.shipsSunk, hp: g.hp, food: g.food, warm: g.warm, swordLvl: g.swordLvl,
+res: g.res, structs: g.structs, npcs: g.npcs, ship: g.ship, logs: g.logs,
+}));
+} catch {}
+}
+function loadVoyage() {
+try {
+const raw = localStorage.getItem(SAVE_KEY);
+if (!raw) return false;
+const s = JSON.parse(raw);
+Object.assign(g, {
+day: s.day || 1, islandNum: s.islandNum || 1, biomeIdx: s.biomeIdx || 0,
+chapterIdx: s.chapterIdx || 0, girlJoined: !!s.girlJoined, crewCount: s.crewCount || 1,
+piratesDefeated: s.piratesDefeated || 0, shipsSunk: s.shipsSunk || 0,
+hp: s.hp ?? 100, food: s.food ?? 90, warm: s.warm ?? 95, swordLvl: s.swordLvl || 1,
+res: s.res || g.res, structs: s.structs || [], npcs: s.npcs || [],
+ship: s.ship || g.ship, logs: s.logs || g.logs,
 });
-const ctx = canvas.getContext('webgpu');
-const FMT = navigator.gpu.getPreferredCanvasFormat();
-const Q = device.queue, TU = GPUTextureUsage, BU = GPUBufferUsage, SS = GPUShaderStage;
-const AA = 4, DEPTH = 'depth32float';
-async function mkMod(code, label) {
-const m = device.createShaderModule({ code, label });
-const ci = await m.getCompilationInfo();
-for (const msg of ci.messages) {
-if (msg.type === 'error') console.error(`[${label}] ${msg.lineNum}:${msg.linePos} ${msg.message}`);
+g.player.isPirateCaptain = g.chapterIdx >= 4;
+g.terrain = buildIslandTerrain(g.islandNum * 13 + 7, g.biomeIdx);
+return true;
+} catch { return false; }
 }
-return m;
-}
-const mkBuf = (data, usage) => {
-const b = device.createBuffer({ size: max(4, (data.byteLength + 3) & ~3), usage: usage | BU.COPY_DST });
-if (data.byteLength) Q.writeBuffer(b, 0, data.buffer || data, data.byteOffset || 0, data.byteLength);
-return b;
+const hasSave = (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } })();
+if (hasSave) $('contBtn').style.display = 'inline-block';
+const fmt24 = (hr) => {
+const m = floor(((hr % 24 + 24) % 24) * 60);
+return `${String(floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
-const [mSky, mSolid, mHolo, mFx] = await Promise.all([
-mkMod(W_SKY, 'sky'), mkMod(W_SOLID, 'solid'), mkMod(W_HOLO, 'holo'), mkMod(W_FX, 'fx'),
-]);
-const U_FLOATS = 36;
-const UB = new Float32Array(U_FLOATS);
-const ubo = device.createBuffer({ size: U_FLOATS * 4, usage: BU.UNIFORM | BU.COPY_DST });
-const bgl = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: SS.VERTEX | SS.FRAGMENT, buffer: {} }] });
-const bg = device.createBindGroup({ layout: bgl, entries: [{ binding: 0, resource: { buffer: ubo } }] });
-const pl = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
-const pSky = device.createRenderPipeline({
-layout: pl,
-vertex: { module: mSky, entryPoint: 'vs' },
-fragment: { module: mSky, entryPoint: 'fs', targets: [{ format: FMT }] },
-depthStencil: { format: DEPTH, depthWriteEnabled: false, depthCompare: 'greater-equal' },
-multisample: { count: AA },
-});
-const vbMeshLayout = {
-arrayStride: 32,
-attributes: [
-{ shaderLocation: 0, offset: 0, format: 'float32x3' },
-{ shaderLocation: 1, offset: 12, format: 'float32x3' },
-{ shaderLocation: 2, offset: 24, format: 'float32x2' },
-],
-};
-const pSolid = device.createRenderPipeline({
-layout: pl,
-vertex: { module: mSolid, entryPoint: 'vs', buffers: [vbMeshLayout] },
-fragment: { module: mSolid, entryPoint: 'fs', targets: [{ format: FMT }] },
-primitive: { topology: 'triangle-list', cullMode: 'back' },
-depthStencil: { format: DEPTH, depthWriteEnabled: true, depthCompare: 'greater' },
-multisample: { count: AA },
-});
-const ADD = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
-const ibHoloLayout = {
-arrayStride: 48, stepMode: 'instance',
-attributes: [
-{ shaderLocation: 3, offset: 0, format: 'float32x4' },
-{ shaderLocation: 4, offset: 16, format: 'float32x4' },
-{ shaderLocation: 5, offset: 32, format: 'float32x4' },
-],
-};
-const pHolo = device.createRenderPipeline({
-layout: pl,
-vertex: { module: mHolo, entryPoint: 'vs', buffers: [vbMeshLayout, ibHoloLayout] },
-fragment: { module: mHolo, entryPoint: 'fs', targets: [{ format: FMT, blend: ADD }] },
-primitive: { topology: 'triangle-list', cullMode: 'none' },
-depthStencil: { format: DEPTH, depthWriteEnabled: false, depthCompare: 'greater' },
-multisample: { count: AA },
-});
-const ibFxLayout = {
-arrayStride: 32, stepMode: 'instance',
-attributes: [
-{ shaderLocation: 0, offset: 0, format: 'float32x4' },
-{ shaderLocation: 1, offset: 16, format: 'float32x4' },
-],
-};
-const pFx = device.createRenderPipeline({
-layout: pl,
-vertex: { module: mFx, entryPoint: 'vs', buffers: [ibFxLayout] },
-fragment: { module: mFx, entryPoint: 'fs', targets: [{ format: FMT, blend: ADD }] },
-primitive: { topology: 'triangle-strip', cullMode: 'none' },
-depthStencil: { format: DEPTH, depthWriteEnabled: false, depthCompare: 'greater' },
-multisample: { count: AA },
-});
-const MAX_HOLO = 128, MAX_FX = 256;
-const ibGhostInst = device.createBuffer({ size: MAX_HOLO * 48, usage: BU.VERTEX | BU.COPY_DST });
-const ibConeInst = device.createBuffer({ size: MAX_HOLO * 48, usage: BU.VERTEX | BU.COPY_DST });
-const ibFxInst = device.createBuffer({ size: MAX_FX * 32, usage: BU.VERTEX | BU.COPY_DST });
-let started = false, caseIdx = 0, curCase = CASES[0], colliders = [];
-let vbRoom, ibRoom, nRoomIdx, vbGhost, ibGhost, nGhostIdx, vbCone, ibCone, nConeIdx;
-const scanned = new Set();
-const player = { x: 0, y: 0, vy: 0, z: 3.6, eyeH: 1.65, yaw: 0, pitch: -0.08, bob: 0, grounded: true };
-let simT = 0, playing = true, speed = 1.0, lastSec = -1, wallT = 0, hoverIdx = -1, toastTimer = 0;
-let torchMode = 1, crouched = false, trauma = 0, fovBoost = 0, isMuted = false;
-let selectedWitness = '', dTimeVal = 15, selectedHyp = 0;
-let scanShock = null; // { x, y, z, age, col }
-const colCss = (rgb) => `rgb(${round(rgb[0] * 255)},${round(rgb[1] * 255)},${round(rgb[2] * 255)})`;
-function showToast(msg, sec = 4.8) {
-toast.textContent = msg;
-toast.classList.add('on');
-toastTimer = sec;
+const qs = new URLSearchParams(location.search);
+if (qs.has('hour')) { g.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
+if (qs.get('play') === '1') { g.started = true; document.body.classList.add('playing'); $('title').classList.add('off'); }
+if (qs.get('pirates') === '1') {
+g.spawnCastaway('girl', 'Lyra', 3, 4);
+g.spawnCastaway('crew', 'Kael', -3.5, 3);
+g.structs.push({ kind: 'fire', x: 0, y: max(0.4, islandY(0, 2, 1, 0)), z: 2 }, { kind: 'hut', x: -5, y: max(0.4, islandY(-5, 1, 1, 0)), z: 1 });
+g.captureShip();
+g.ship.x = 12; g.ship.z = -18;
+g.enemyShips.push({ x: -16, z: -21, yaw: 0.9, hp: 6, maxHp: 6, isEnemy: true, anchored: false, cd: 2 });
 }
-function fmtTS(t) {
-const s = clamp(t, 0, 30);
-const whole = floor(s), tenths = floor((s - whole) * 10);
-const sec = 30 + whole;
-return sec >= 60 ? `03:14:00.${tenths}` : `03:13:${String(sec).padStart(2, '0')}.${tenths}`;
-}
-function setTime(t, scrubSfx = false) {
-simT = clamp(t, 0, 30);
-const pct = (simT / 30) * 100;
-rfill.style.width = `${pct}%`;
-needle.style.left = `${pct}%`;
-clk.textContent = fmtTS(simT);
-const s = floor(simT);
-if (s !== lastSec) { lastSec = s; if (started && sfxNode) sfxNode.tick(scrubSfx); }
-}
-function setDeduceTime(t) {
-dTimeVal = round(clamp(t, 0, 30));
-const pct = (dTimeVal / 30) * 100;
-drfill.style.width = `${pct}%`;
-dneedle.style.left = `${pct}%`;
-dtlbl.textContent = fmtTS(dTimeVal).slice(0, 8);
-}
-function refreshEvidenceUI() {
-const total = curCase.witnesses.length;
-evtxt.textContent = `${scanned.size}/${total} ECHOES [I]`;
-ledsEl.innerHTML = '';
-pipsEl.innerHTML = '';
-dossier.innerHTML = `<div class="dos-h"><span>CASE DOSSIER // ${scanned.size} OF ${total}</span><button class="cbtn" id="dosClose">CLOSE [I]</button></div>`;
-for (const w of curCase.witnesses) {
-const got = scanned.has(w.id);
-const css = colCss(SENSE_COL[w.sense]);
-const led = document.createElement('span');
-led.className = 'led' + (got ? ' on' : '');
-if (got) { led.style.background = css; led.style.color = css; }
-ledsEl.appendChild(led);
-if (got && w.pips) {
-for (const pt of w.pips) {
-const pip = document.createElement('div');
-pip.className = 'pip';
-pip.style.left = `${(pt / 30) * 100}%`;
-pip.style.background = css; pip.style.color = css;
-pip.title = `${w.name} @ ${fmtTS(pt).slice(0, 8)}`;
-pip.onclick = (e) => {
-e.stopPropagation();
-initAudio(); playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on');
-setTime(pt, true);
-showToast(`CHRONO SNAP ${fmtTS(pt).slice(0, 8)}\n${w.name}`, 2.4);
-};
-pipsEl.appendChild(pip);
-}
-}
-const card = document.createElement('div');
-card.className = 'wcard' + (got ? ' got' : '');
-card.innerHTML = `
-<div class="whead"><span>${w.name}</span><span style="color:${got ? css : '#627991'};font-size:10px">${got ? w.sense : 'UNSCANNED'}</span></div>
-<div class="wnote">${got ? w.summary : 'Locate glowing anchor in room and press [E] to extract memory.'}</div>
-<div class="wacts">
-<button class="cbtn" data-look="${w.id}">AIM CAMERA</button>
-${got && w.pips?.length ? w.pips.map((pt) => `<button class="cbtn" data-snap="${pt}">${fmtTS(pt).slice(3, 8)}</button>`).join('') : ''}
-</div>`;
-dossier.appendChild(card);
-}
-$('dosClose').onclick = () => dossier.classList.remove('on');
-dossier.querySelectorAll('[data-look]').forEach((b) => {
-b.onclick = () => {
-const w = curCase.witnesses.find((x) => x.id === b.dataset.look);
-if (!w) return;
-const dx = w.pos[0] - player.x, dy = w.pos[1] - (player.y + player.eyeH), dz = w.pos[2] - player.z;
-player.yaw = atan2(dx, -dz);
-player.pitch = clamp(atan2(dy, hypot(dx, dz)), -1.1, 1.1);
-trauma = 0.12;
-};
-});
-dossier.querySelectorAll('[data-snap]').forEach((b) => {
-b.onclick = () => {
-initAudio(); playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on');
-setTime(Number(b.dataset.snap), true);
-};
-});
-}
-function loadCase(idx) {
-caseIdx = idx;
-curCase = CASES[idx];
-scanned.clear();
-selectedWitness = '';
-document.querySelectorAll('.t-case').forEach((b) => b.classList.toggle('on', Number(b.dataset.case) === idx));
-if (vbRoom) { vbRoom.destroy(); ibRoom.destroy(); vbGhost.destroy(); ibGhost.destroy(); vbCone.destroy(); ibCone.destroy(); }
-const meshes = buildCaseMeshes(curCase);
-colliders = meshes.colliders;
-vbRoom = mkBuf(meshes.room.vb, BU.VERTEX); ibRoom = mkBuf(meshes.room.ib, BU.INDEX); nRoomIdx = meshes.room.ib.length;
-vbGhost = mkBuf(meshes.ghost.vb, BU.VERTEX); ibGhost = mkBuf(meshes.ghost.ib, BU.INDEX); nGhostIdx = meshes.ghost.ib.length;
-vbCone = mkBuf(meshes.cone.vb, BU.VERTEX); ibCone = mkBuf(meshes.cone.ib, BU.INDEX); nConeIdx = meshes.cone.ib.length;
-const sp = curCase.room.spawn;
-player.x = sp[0]; player.y = 0; player.vy = 0; player.z = sp[2];
-player.yaw = curCase.room.yaw; player.pitch = -0.06;
-$('hudCase').textContent = `CASE 0${curCase.id} // 03:14`;
-$('hudTitle').textContent = curCase.title.split('//')[1].trim();
-playing = true; lastSec = -1;
-playBtn.textContent = 'PAUSE'; playBtn.classList.add('on');
-setTime(0);
-refreshEvidenceUI();
-refreshDeduceModal();
-if (started) showToast(`${curCase.title}\n${curCase.brief}`, 6.5);
-}
-loadCase(0);
-let W = 1, H = 1, tMsaa, vMsaa, tDepth, vDepth;
-function resize() {
-const dpr = min(devicePixelRatio || 1, 2);
-W = max(64, Math.round(innerWidth * dpr));
-H = max(64, Math.round(innerHeight * dpr));
-canvas.width = W; canvas.height = H;
-ctx.configure({ device, format: FMT, alphaMode: 'opaque' });
-if (tMsaa) { tMsaa.destroy(); tDepth.destroy(); }
-tMsaa = device.createTexture({ size: [W, H, 1], format: FMT, usage: TU.RENDER_ATTACHMENT, sampleCount: AA });
-vMsaa = tMsaa.createView();
-tDepth = device.createTexture({ size: [W, H, 1], format: DEPTH, usage: TU.RENDER_ATTACHMENT, sampleCount: AA });
-vDepth = tDepth.createView();
-}
-resize();
-addEventListener('resize', resize);
-function bindRuler(el, onFrac) {
-let active = false;
-const pick = (e) => {
-const r = el.getBoundingClientRect();
-onFrac(clamp((e.clientX - r.left) / max(1, r.width), 0, 1));
-};
-el.addEventListener('mousedown', (e) => { active = true; pick(e); });
-addEventListener('mousemove', (e) => { if (active) pick(e); });
-addEventListener('mouseup', () => { active = false; });
-}
-bindRuler(ruler, (f) => {
-initAudio(); playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on');
-setTime(f * 30, true);
-});
-bindRuler(druler, (f) => setDeduceTime(f * 30));
-function cycleTorch() {
+const envNow = get24hEnv(g.hours);
+$('tClockInfo').textContent = `Local Device Time: ${fmt24(g.hours)} (${envNow.phase}) · Syncs sky, sun, moon & night raids live.`;
+$('startBtn').onclick = () => { initAudio(); g.started = true; document.body.classList.add('playing'); $('title').classList.add('off'); };
+$('contBtn').onclick = () => { initAudio(); loadVoyage(); g.started = true; document.body.classList.add('playing'); $('title').classList.add('off'); };
+$('resetBtn').onclick = () => {
 initAudio();
-torchMode = (torchMode + 1) % 3;
-if (sfxNode) sfxNode.torch();
-torchLbl.textContent = torchMode === 1 ? 'WARM' : torchMode === 2 ? 'UV' : 'OFF';
-torchBtn.className = 'ico ' + (torchMode === 1 ? 'warm' : torchMode === 2 ? 'uv' : '');
-}
-function toggleCrouch() {
-crouched = !crouched;
-crouchBtn.classList.toggle('on', crouched);
-}
-function toggleMute() {
-initAudio(); muteAudio(); isMuted = !isMuted;
-muteBtn.classList.toggle('on', !isMuted);
-}
-function togglePlay() {
-initAudio();
-playing = !playing;
-playBtn.textContent = playing ? 'PAUSE' : 'PLAY';
-playBtn.classList.toggle('on', playing);
-}
-function enterGame() {
-initAudio();
-started = true;
-body.className = 'play';
-showToast(`${curCase.title}\n${curCase.brief}`, 6.5);
-}
-function toggleDeduce(open) {
-const on = open === undefined ? !deduce.classList.contains('on') : open;
-if (on) {
-if (document.pointerLockElement) document.exitPointerLock();
-refreshDeduceModal();
-deduce.classList.add('on');
-} else {
-deduce.classList.remove('on');
-}
-}
-function refreshDeduceModal() {
-$('dtitle').textContent = `FORENSIC DEDUCTION // CASE 0${curCase.id}`;
-dchips.innerHTML = '';
-const list = curCase.witnesses.filter((w) => scanned.has(w.id));
-if (!list.length) {
-dchips.innerHTML = '<span style="font-size:12px;color:#7c93ac">Scan at least 1 Witness Object in the 3D room [E] first.</span>';
-selectedWitness = '';
-} else {
-if (!list.some((w) => w.id === selectedWitness)) selectedWitness = list[0].id;
-for (const w of list) {
-const btn = document.createElement('button');
-btn.className = 'wopt' + (selectedWitness === w.id ? ' on' : '');
-btn.innerHTML = `${w.name}<small>${w.sense}</small>`;
-btn.onclick = () => { selectedWitness = w.id; refreshDeduceModal(); };
-dchips.appendChild(btn);
-}
-}
-setDeduceTime(simT);
-dhyp.innerHTML = '';
-selectedHyp = 0;
-curCase.solution.hypotheses.forEach((txt, i) => {
-const b = document.createElement('button');
-b.className = 'hopt' + (i === selectedHyp ? ' on' : '');
-b.textContent = txt;
-b.onclick = () => {
-selectedHyp = i;
-dhyp.querySelectorAll('.hopt').forEach((el, k) => el.classList.toggle('on', k === i));
-};
-dhyp.appendChild(b);
-});
-dmsg.textContent = ''; dmsg.className = '';
-}
-function scanHovered() {
-if (hoverIdx < 0) return;
-const w = curCase.witnesses[hoverIdx];
-initAudio();
-trauma = 0.34; fovBoost = 3.0;
-scanShock = { x: w.pos[0], y: max(0.08, w.pos[1] - 0.1), z: w.pos[2], age: 0, col: SENSE_COL[w.sense] };
-if (!scanned.has(w.id)) {
-scanned.add(w.id);
-selectedWitness = w.id;
-if (sfxNode) sfxNode.scan(w.sense);
-refreshEvidenceUI();
-showToast(`ECHO EXTRACTED [${w.sense}]: ${w.name}\n${w.summary}`, 5.2);
-} else {
-if (sfxNode) sfxNode.pulse(w.sense);
-showToast(`${w.name}: ${w.summary}`, 3.8);
-}
-}
-document.querySelectorAll('.t-case').forEach((b) => {
-b.onclick = () => loadCase(Number(b.dataset.case));
-});
-startBtn.disabled = false;
-startBtn.textContent = 'Enter Crime Scene';
-bootMsg.textContent = 'WebGPU ready · Headphones recommended · Chrome / Edge';
-startBtn.onclick = enterGame;
-evbtn.onclick = () => dossier.classList.toggle('on');
-torchBtn.onclick = cycleTorch;
-crouchBtn.onclick = toggleCrouch;
-muteBtn.onclick = toggleMute;
-$('helpBtn').onclick = () => helpEl.classList.toggle('on');
-$('menuBtn').onclick = () => {
-if (document.pointerLockElement) document.exitPointerLock();
-started = false;
-body.className = '';
-};
-playBtn.onclick = togglePlay;
-$('back1').onclick = () => { initAudio(); playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on'); setTime(simT - 1, true); };
-$('fwd1').onclick = () => { initAudio(); playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on'); setTime(simT + 1, true); };
-spdBtn.onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1; spdBtn.textContent = speed.toFixed(1) + 'x'; };
-$('accuse').onclick = () => toggleDeduce(true);
-$('dclose').onclick = () => toggleDeduce(false);
-$('dsnap').onclick = () => setDeduceTime(simT);
-$('dsubmit').onclick = () => {
-initAudio();
-if (!selectedWitness) { dmsg.textContent = 'Scan witness objects in the 3D room first [E].'; return; }
-const sol = curCase.solution;
-if (selectedWitness !== sol.witnessId) {
-if (sfxNode) sfxNode.wrong();
-trauma = 0.25;
-dmsg.textContent = 'That witness recorded physical truth. Check UV floor clues & timeline pips for the lie.';
-return;
-}
-if (abs(dTimeVal - sol.time) > sol.timeTol) {
-if (sfxNode) sfxNode.wrong();
-dmsg.textContent = 'Right witness! Drag the timestamp needle closer to the contradiction.';
-return;
-}
-if (selectedHyp !== sol.hypIdx) {
-if (sfxNode) sfxNode.wrong();
-dmsg.textContent = 'Witness & timestamp match — re-check which reconstruction fits all physical traces.';
-return;
-}
-if (sfxNode) sfxNode.solved();
-trauma = 0.45; fovBoost = 4.5;
-dmsg.className = 'ok';
-dmsg.textContent = 'VERDICT LOCKED! Advancing forensic file…';
-setTimeout(() => {
-toggleDeduce(false);
-if (caseIdx + 1 < CASES.length) loadCase(caseIdx + 1);
-else { showToast('ALL 3 CASES SOLVED — ARCHIVE COMPLETE.', 10); loadCase(0); }
-}, 1300);
+try { localStorage.removeItem(SAVE_KEY); } catch {}
+location.reload();
 };
 const keys = Object.create(null);
-let dragging = false, lx = 0, ly = 0;
+const CAMS = [
+{ name: 'DIORAMA', dist: 22, pit: 0.48 },
+{ name: 'FOLLOW',  dist: 13, pit: 0.34 },
+{ name: 'DECK',    dist: 30, pit: 0.38 },
+];
+let camYaw = 0.55, camPit = 0.48, camDist = 22, drag = false, lx = 0, ly = 0;
+function cycleCam() {
+g.camIdx = (g.camIdx + 1) % CAMS.length;
+camDist = CAMS[g.camIdx].dist; camPit = CAMS[g.camIdx].pit;
+$('camLbl').textContent = CAMS[g.camIdx].name.slice(0, 4);
+}
+canvas.addEventListener('mousedown', (e) => { initAudio(); drag = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('mouseup', () => { drag = false; });
+addEventListener('mousemove', (e) => {
+if (!drag) return;
+camYaw += (e.clientX - lx) * 0.007;
+camPit = clamp(camPit + (e.clientY - ly) * 0.005, 0.14, 1.15);
+lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('wheel', (e) => { camDist = clamp(camDist + e.deltaY * 0.015, 8, 46); }, { passive: true });
+const modal = $('modal'), mTitle = $('mTitle'), mBody = $('mBody');
+function openCraftModal() {
+mTitle.textContent = `BUILD, WEAPONS & SHIP (ISLAND #${g.islandNum})`;
+mBody.innerHTML = '';
+for (const r of RECIPES) {
+const ok = g.canCraft(r);
+const costStr = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' · ');
+const card = document.createElement('div');
+card.className = 'card';
+card.innerHTML = `<strong>${r.name}</strong><small>${r.desc}</small><small style="color:#f4b942">Cost: ${costStr}</small><button ${ok ? '' : 'disabled'} data-cid="${r.id}">${ok ? 'BUILD / CRAFT' : 'NEED RESOURCES'}</button>`;
+mBody.appendChild(card);
+}
+mBody.querySelectorAll('[data-cid]').forEach((b) => {
+b.onclick = () => { if (g.craft(b.dataset.cid)) openCraftModal(); };
+});
+modal.classList.add('on');
+}
+function openLogModal() {
+mTitle.textContent = `VOYAGE LOGBOOK · DAY ${g.day} · CREW ${g.crewCount}`;
+mBody.innerHTML = g.logs.map((l) => `<div class="card"><small style="color:#eef3f7">${l}</small></div>`).join('');
+modal.classList.add('on');
+}
+$('mClose').onclick = () => modal.classList.remove('on');
+$('timeBtn').onclick = () => {
+g.liveClock = !g.liveClock;
+$('timeBtn').textContent = g.liveClock ? '● LIVE [T]' : '⏩ FAST [T]';
+$('timeBtn').classList.toggle('on', !g.liveClock);
+};
+$('skipBtn').onclick = () => {
+g.liveClock = false;
+$('timeBtn').textContent = '⏩ FAST [T]';
+$('timeBtn').classList.add('on');
+const prev = g.hours;
+g.hours = (g.hours + 4) % 24;
+if (g.hours < prev) g.day++;
+};
+$('camBtn').onclick = cycleCam;
+$('pxBtn').onclick = () => {
+const nxt = renderer.pxScale === 3 ? 4 : renderer.pxScale === 4 ? 2 : 3;
+renderer.setPxScale(nxt);
+$('pxLbl').textContent = `${nxt}PX`;
+};
+$('craftBtn').onclick = openCraftModal;
+$('logBtn').onclick = openLogModal;
+$('muteBtn').onclick = () => { const m = toggleMute(); $('sfxLbl').textContent = m ? 'MUTE' : 'SFX'; };
+$('actGather').onclick = () => { initAudio(); g.gather(); };
+$('actFight').onclick = () => { initAudio(); g.strike(); };
+$('actEat').onclick = () => { initAudio(); g.eat(); };
+$('actSail').onclick = () => { initAudio(); g.toggleSail(); };
 addEventListener('keydown', (e) => {
-if (!started) { if (e.code === 'Enter') enterGame(); return; }
-if (e.code === 'Tab') { e.preventDefault(); toggleDeduce(); return; }
-if (e.code === 'Escape' && deduce.classList.contains('on')) { toggleDeduce(false); return; }
-if (deduce.classList.contains('on')) return;
+if (e.code === 'Escape') { modal.classList.remove('on'); return; }
+if (!g.started) { if (e.code === 'Enter') $('startBtn').click(); return; }
 keys[e.code] = true;
-if (e.code === 'KeyE' || e.code === 'KeyF') scanHovered();
-if (e.code === 'KeyP') togglePlay();
-if (e.code === 'Space') { e.preventDefault(); if (player.grounded) { player.vy = 5.0; player.grounded = false; initAudio(); } }
-if (e.code === 'KeyC') toggleCrouch();
-if (e.code === 'KeyV') cycleTorch();
-if (e.code === 'KeyI') dossier.classList.toggle('on');
-if (e.code === 'KeyH') helpEl.classList.toggle('on');
-if (e.code === 'KeyM') toggleMute();
+if (e.code === 'KeyE') g.gather();
+if (e.code === 'Space') { e.preventDefault(); g.strike(); }
+if (e.code === 'KeyF') g.eat();
+if (e.code === 'KeyR') g.toggleSail();
+if (e.code === 'KeyT') $('timeBtn').click();
+if (e.code === 'KeyN') $('skipBtn').click();
+if (e.code === 'KeyC') cycleCam();
+if (e.code === 'KeyP') $('pxBtn').click();
+if (e.code === 'KeyB') modal.classList.contains('on') ? modal.classList.remove('on') : openCraftModal();
+if (e.code === 'KeyJ') modal.classList.contains('on') ? modal.classList.remove('on') : openLogModal();
+if (e.code === 'KeyM') $('muteBtn').click();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-canvas.addEventListener('mousedown', (e) => {
-if (!started || deduce.classList.contains('on')) return;
-initAudio();
-if (document.pointerLockElement === canvas) {
-if (hoverIdx >= 0) scanHovered();
+addEventListener('resize', renderer.resize);
+const frameSplats = new Float32Array(18000 * 11);
+let wallT = 0, lastNow = performance.now(), saveTmr = 0, lastStoryKey = '';
+function updateHUD(env) {
+$('clk').textContent = fmt24(g.hours);
+$('phase').textContent = `DAY ${g.day} · ISL #${g.islandNum} · ${env.phase}`;
+$('bHp').style.width = `${g.hp}%`;
+$('bFood').style.width = `${g.food}%`;
+$('bWarm').style.width = `${g.warm}%`;
+$('bShip').style.width = `${g.ship.owned ? g.ship.hp : 0}%`;
+$('resBar').innerHTML = `<span>WOOD <b>${g.res.wood}</b></span><span>STONE <b>${g.res.stone}</b></span><span>FOOD <b>${g.res.food}</b></span><span>GOLD <b>${g.res.gold}</b></span><span>CREW <b>${g.crewCount}</b></span><span>SUNK <b>${g.shipsSunk}</b></span>`;
+$('actSail').style.display = g.ship.owned ? 'inline-flex' : 'none';
+$('actSail').innerHTML = `<kbd>R</kbd> ${g.mode === 'land' ? 'SAIL SHIP' : (hypot(g.ship.x, g.ship.z) < 30 ? 'ANCHOR' : 'NEXT ISL')}`;
+const ch = CHAPTERS[g.chapterIdx];
+const ev = g.activeEvent;
+const key = `${g.chapterIdx}|${ev ? ev.title : ''}|${g.islandNum}|${g.mode}`;
+if (key !== lastStoryKey) {
+lastStoryKey = key;
+const chBox = $('storyChoices');
+chBox.innerHTML = '';
+if (ch) {
+$('chTitle').textContent = ch.title;
+$('storyTxt').textContent = ch.text;
+if (ch.choices) {
+ch.choices.forEach((c) => {
+const btn = document.createElement('button');
+btn.className = 'chip on';
+btn.textContent = c.label;
+btn.onclick = () => { initAudio(); c.fn(g); lastStoryKey = ''; };
+chBox.appendChild(btn);
+});
+}
+} else if (ev) {
+$('chTitle').textContent = `ENDLESS VOYAGE // ${ev.title}`;
+$('storyTxt').textContent = ev.text;
+ev.choices.forEach((c) => {
+const btn = document.createElement('button');
+btn.className = 'chip on';
+btn.textContent = c.label;
+btn.onclick = () => { initAudio(); c.fn(g); g.activeEvent = null; lastStoryKey = ''; };
+chBox.appendChild(btn);
+});
 } else {
-dragging = true; lx = e.clientX; ly = e.clientY;
-canvas.requestPointerLock?.();
+$('chTitle').textContent = `ISLAND #${g.islandNum} // ${BIOMES[g.biomeIdx].name.toUpperCase()}`;
+$('storyTxt').textContent = g.mode === 'land'
+? 'Survive the tide, gather resources, or board your Pirate Galleon [R] to raid rival ships and reach new islands.'
+: 'Sailing open waters! Fire broadsides [Space] at rival pirates or steer onward [R] to discover an uncharted island.';
 }
-});
-addEventListener('mouseup', () => { dragging = false; });
-addEventListener('mousemove', (e) => {
-if (!started || deduce.classList.contains('on')) return;
-if (document.pointerLockElement === canvas) {
-player.yaw += e.movementX * 0.0022;
-player.pitch = clamp(player.pitch - e.movementY * 0.0022, -1.25, 1.25);
-} else if (dragging) {
-player.yaw += (e.clientX - lx) * 0.004;
-player.pitch = clamp(player.pitch - (e.clientY - ly) * 0.004, -1.25, 1.25);
-lx = e.clientX; ly = e.clientY;
 }
-});
-document.addEventListener('pointerlockchange', () => {
-body.classList.toggle('lock', document.pointerLockElement === canvas);
-});
-body.className = ''; // Show live 3D room behind Title Screen immediately!
-let lastNow = performance.now();
+}
 function frame(now) {
 requestAnimationFrame(frame);
 const dt = min((now - lastNow) / 1000, 0.08);
 lastNow = now;
 wallT += dt;
-trauma = max(0, trauma - dt * 1.4);
-fovBoost = max(0, fovBoost - dt * 12.0);
-if (scanShock) { scanShock.age += dt; if (scanShock.age > 1.2) scanShock = null; }
-if (toastTimer > 0) {
-toastTimer -= dt;
-if (toastTimer <= 0) toast.classList.remove('on');
-}
-let eye, syaw, spitch;
-if (!started) {
-const ang = wallT * 0.14;
-eye = [sin(ang) * 2.8, 1.65 + sin(wallT * 0.5) * 0.08, 2.2 + cos(ang) * 1.4];
-syaw = atan2(-eye[0], -eye[2]);
-spitch = -0.06;
-} else {
-const targetEyeH = crouched ? 0.96 : 1.65;
-player.eyeH = mix(player.eyeH, targetEyeH, 1 - exp(-dt * 12));
-if (!deduce.classList.contains('on')) {
+const env = get24hEnv(g.hours);
 const mf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
 const mr = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-const sp = crouched ? 1.8 : ((keys.ShiftLeft || keys.ShiftRight) ? 5.2 : 3.2);
-let dx = sin(player.yaw) * mf + cos(player.yaw) * mr;
-let dz = -cos(player.yaw) * mf + sin(player.yaw) * mr;
-const mag = hypot(dx, dz);
-if (mag > 0.01) {
-dx /= mag; dz /= mag;
-const hw = curCase.room.w * 0.5 - 0.48, hd = curCase.room.d * 0.5 - 0.48;
-const nx = clamp(player.x + dx * sp * dt, -hw, hw);
-const nz = clamp(player.z + dz * sp * dt, -hd, hd);
-const [rx, rz] = resolveXZ(nx, nz, 0.34, colliders);
-player.x = rx; player.z = rz;
-if (player.grounded) {
-const prevBob = sin(player.bob);
-player.bob += dt * sp * 2.5;
-if (prevBob >= 0 && sin(player.bob) < 0 && sfxNode) sfxNode.footstep();
+g.step(dt, { mf, mr, camYaw }, env);
+if (g.started) {
+saveTmr += dt;
+if (saveTmr > 4) { saveTmr = 0; saveVoyage(); }
+updateHUD(env);
+}
+const focus = !g.started
+? [0, 1.5, 0]
+: g.mode === 'sea'
+? [g.ship.x, 1.4, g.ship.z]
+: [g.player.x, g.player.y + 1.0, g.player.z];
+const yaw = !g.started ? wallT * 0.16 : camYaw;
+const eye = [
+focus[0] + sin(yaw) * cos(camPit) * camDist,
+focus[1] + sin(camPit) * camDist,
+focus[2] + cos(yaw) * cos(camPit) * camDist,
+];
+const cam = makeLookPersp(eye, focus, 42, canvas.width / canvas.height, 2.0, 95);
+let n = 0;
+if (g.mode === 'land' || hypot(g.ship.x, g.ship.z) < 55) {
+frameSplats.set(g.terrain.staticBuf.subarray(0, g.terrain.nStatic * 11), 0);
+n = g.terrain.nStatic;
+for (const nd of g.terrain.nodes) n = emitNodeSplats(frameSplats, n, nd, g.terrain.biome, wallT);
+for (const st of g.structs) n = emitStructSplats(frameSplats, n, st, wallT);
+}
+const wc = env.waterCol;
+const ox0 = floor(focus[0] / 1.8) * 1.8, oz0 = floor(focus[2] / 1.8) * 1.8;
+for (let x = -36; x <= 36; x += 1.8) {
+for (let z = -36; z <= 36; z += 1.8) {
+const wx = ox0 + x, wz = oz0 + z;
+if (hypot(wx, wz) < 15.2) continue;
+const wy = -0.32 + sin(wx * 0.28 + wallT * 1.8) * 0.16 + cos(wz * 0.24 - wallT * 1.4) * 0.14;
+const foam = wy > -0.09 ? 0.34 : 0.0;
+n = pushSplat(frameSplats, n, wx, wy, wz, 1.52, 0, 1, 0, foam * 0.3, min(1, wc[0] + foam), min(1, wc[1] + foam), min(1, wc[2] + foam));
 }
 }
-if (!player.grounded || player.y > 0) {
-player.vy -= 13.5 * dt;
-player.y += player.vy * dt;
-if (player.y <= 0) { player.y = 0; player.vy = 0; player.grounded = true; if (sfxNode) sfxNode.footstep(); }
+if (g.mode === 'land') {
+n = emitHumanSplats(frameSplats, n, g.player, wallT);
+for (const npc of g.npcs) n = emitHumanSplats(frameSplats, n, npc, wallT);
+for (const en of g.enemies) n = emitHumanSplats(frameSplats, n, en, wallT);
 }
-const scrub = (keys.BracketRight ? 1 : 0) - (keys.BracketLeft ? 1 : 0);
-if (scrub !== 0) {
-playing = false; playBtn.textContent = 'PLAY'; playBtn.classList.remove('on');
-setTime(simT + scrub * 6.5 * dt, true);
-}
-}
-if (playing) {
-let nt = simT + dt * speed;
-if (nt > 30) nt = 0;
-setTime(nt, false);
-}
-const shake = trauma * trauma * 0.04;
-syaw = player.yaw + sin(wallT * 43) * shake;
-spitch = clamp(player.pitch + cos(wallT * 37) * shake, -1.25, 1.25);
-eye = [player.x, player.y + player.eyeH + (player.grounded ? sin(player.bob) * 0.025 : 0), player.z];
-}
-const cam = makeCamMatrices(eye, syaw, spitch, 60 + fovBoost, W / H, 0.08);
-hoverIdx = -1;
-if (started) {
-let bestDist = 7.5;
-curCase.witnesses.forEach((wObj, idx) => {
-const ocx = wObj.pos[0] - eye[0], ocy = wObj.pos[1] - eye[1], ocz = wObj.pos[2] - eye[2];
-const proj = ocx * cam.fwd[0] + ocy * cam.fwd[1] + ocz * cam.fwd[2];
-if (proj <= 0.1 || proj > bestDist) return;
-const d2 = (ocx * ocx + ocy * ocy + ocz * ocz) - proj * proj;
-const r = wObj.radius * 1.15;
-if (d2 <= r * r) { bestDist = proj; hoverIdx = idx; }
-});
-}
-ret.classList.toggle('hot', hoverIdx >= 0);
-if (hoverIdx >= 0) {
-const wObj = curCase.witnesses[hoverIdx];
-tagS.textContent = `${wObj.sense} ECHO`;
-tagS.style.color = colCss(SENSE_COL[wObj.sense]);
-tag.style.borderLeftColor = colCss(SENSE_COL[wObj.sense]);
-tagN.textContent = wObj.name;
-tagD.textContent = scanned.has(wObj.id) ? wObj.summary : 'Press [E] or Click to extract 30s memory';
-tag.classList.add('on');
-} else {
-tag.classList.remove('on');
-}
-UB.set(cam.vp, 0);
-UB[16] = eye[0]; UB[17] = eye[1]; UB[18] = eye[2]; UB[19] = wallT;
-UB[20] = cam.fwd[0]; UB[21] = cam.fwd[1]; UB[22] = cam.fwd[2]; UB[23] = started ? torchMode : 1;
-UB[24] = 0; UB[25] = curCase.room.h - 0.35; UB[26] = -2.2; UB[27] = 14.0;
-UB[28] = -0.6; UB[29] = 1.65; UB[30] = -0.4; UB[31] = 6.5;
-UB[32] = simT; UB[33] = hoverIdx >= 0 ? hoverIdx + 1 : 0; UB[34] = curCase.id; UB[35] = trauma;
-Q.writeBuffer(ubo, 0, UB);
-const fxData = evaluateFX(curCase, simT, scanned, hoverIdx, wallT);
-let fxArr = fxData.fx, nF = fxData.nFx;
-if (scanShock && nF < MAX_FX) {
-const extra = new Float32Array((nF + 1) * 8);
-extra.set(fxArr.subarray(0, nF * 8));
-extra.set([scanShock.x, scanShock.y, scanShock.z, 0.5 + scanShock.age * 7.5, scanShock.col[0], scanShock.col[1], scanShock.col[2], 1.0], nF * 8);
-fxArr = extra; nF++;
-}
-const nG = min(fxData.nGhost, MAX_HOLO), nC = min(fxData.nCone, MAX_HOLO), nFc = min(nF, MAX_FX);
-if (nG) Q.writeBuffer(ibGhostInst, 0, fxData.holoGhost.subarray(0, nG * 12));
-if (nC) Q.writeBuffer(ibConeInst, 0, fxData.holoCone.subarray(0, nC * 12));
-if (nFc) Q.writeBuffer(ibFxInst, 0, fxArr.subarray(0, nFc * 8));
-const enc = device.createCommandEncoder();
-const rp = enc.beginRenderPass({
-colorAttachments: [{
-view: vMsaa,
-resolveTarget: ctx.getCurrentTexture().createView(),
-loadOp: 'clear', storeOp: 'store',
-clearValue: [0.01, 0.015, 0.028, 1],
-}],
-depthStencilAttachment: { view: vDepth, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 },
-});
-rp.setBindGroup(0, bg);
-rp.setPipeline(pSky);
-rp.draw(3);
-rp.setPipeline(pSolid);
-rp.setVertexBuffer(0, vbRoom);
-rp.setIndexBuffer(ibRoom, 'uint32');
-rp.drawIndexed(nRoomIdx);
-if (nC) {
-rp.setPipeline(pHolo);
-rp.setVertexBuffer(0, vbCone);
-rp.setVertexBuffer(1, ibConeInst);
-rp.setIndexBuffer(ibCone, 'uint32');
-rp.drawIndexed(nConeIdx, nC);
-}
-if (nG) {
-rp.setPipeline(pHolo);
-rp.setVertexBuffer(0, vbGhost);
-rp.setVertexBuffer(1, ibGhostInst);
-rp.setIndexBuffer(ibGhost, 'uint32');
-rp.drawIndexed(nGhostIdx, nG);
-}
-if (nFc) {
-rp.setPipeline(pFx);
-rp.setVertexBuffer(0, ibFxInst);
-rp.draw(4, nFc);
-}
-rp.end();
-Q.submit([enc.finish()]);
+if (g.ship.owned) n = emitShipSplats(frameSplats, n, g.ship, wallT);
+for (const es of g.enemyShips) n = emitShipSplats(frameSplats, n, es, wallT);
+for (const b of g.balls) n = pushSplat(frameSplats, n, b.x, b.y, b.z, 0.32, 0, 0, 0, 1.0, 1.0, 0.72, 0.24);
+const fireSt = g.structs.find((s) => s.kind === 'pyre') || g.structs.find((s) => s.kind === 'fire');
+const fireVec = fireSt ? [fireSt.x, fireSt.y + 0.9, fireSt.z, (env.isNight ? 3.2 : 1.1) + sin(wallT * 11) * 0.3] : [0, 0, 0, 0];
+renderer.render(frameSplats, n, cam, eye, env, fireVec, wallT);
 }
 requestAnimationFrame(frame);
-})().catch(e=>{console.error(e);document.body.className='boot err';document.getElementById('bootMsg').textContent=(e.cause?'':'Failed to start: ')+e.message;const sb=document.getElementById('startBtn');if(sb)sb.textContent='WebGPU Unavailable'});</script>
+})();</script>
 </body>
 </html>

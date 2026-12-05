@@ -1,70 +1,59 @@
-# SILENT WITNESS
+# ASHORE: BLACK TIDE
 
-**A 3D WebGPU forensic echo mystery — built with solid 3D physics, a dual-mode Warm/UV Forensic Torch, custom Chrono-Tape ruler, and procedural Web Audio inside one ~73 KB HTML file.**
+**A real-time 24-hour 3D pixel-art Gaussian/surfel splat survival & pirate saga — compiled into one ~62 KB HTML file with zero external libraries, models, textures, or audio files.**
 
-> *Every inanimate object remembers the last 30 seconds (`03:13:30` – `03:14:00`) of whatever interacted with its senses. Explore solid 3D rooms, reveal latent floor marks under UV light, scrub clickable event pips, and catch the one witness whose testimony breaks reality.*
+> *Inspired by [`cobanov/pixelart-gaussiansplat`](https://github.com/cobanov/pixelart-gaussiansplat): fixed screen-space pixel grid, oriented 3D surfel discs, 4×4 Bayer ordered dithering, palette quantization, and silhouette outlines rendered live in WebGL2.*
 
-**▶ Play Live: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
+**▶ Live URL: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
 
-![Case 01 — The Study at 03:14 with Silver Mirror sight-cone and golden footstep traces](.github/screenshots/case01-study.jpg)
+![Midday pixel-art surfel island with Rowan, palms, and ocean surf](.github/screenshots/day-island.png)
 
-## Cases & Visuals
+## 24-Hour Live World & Story Showcase
 
-| Case | Scene & Forensic Twist |
-|---|---|
-| **Case 01 — The Study at 03:14** | ![Case 01 The Study at 03:14](.github/screenshots/case01-study.jpg) |
-| **Case 02 — The Glass Conservatory** | ![Case 02 The Glass Conservatory](.github/screenshots/case02-conservatory.jpg) |
-| **Case 03 — The Silent Vault** | ![Case 03 The Silent Vault](.github/screenshots/case03-vault.jpg) |
+| Midday Shore (`12:36`) | Golden Sunset & Pirate Cove (`17:57`) | Starry Night Campfire (`22:40`) |
+|---|---|---|
+| ![Midday Island](.github/screenshots/day-island.png) | ![Sunset Pirates](.github/screenshots/sunset-pirates.png) | ![Night Camp](.github/screenshots/night-camp.png) |
 
-## What's Inside
+## Story & Infinite Progression
 
-- **Real 3D World & Physics:** Solid AABB furniture collision, jump (`Space`) & crouch (`C`) to inspect low floor marks, and recessed mulioned windows looking out onto a moonlit stormy night sky with falling rain.
-- **Forensic Torch (`V`):** Cycle between **Warm Beam**, **UV Latent Spectrum** (revealing hidden drag trails, chalk marks, and boot prints on the floor shader), and **Off**.
-- **Interactive Evidence Notebook (`I`) & Clickable Timeline Pips:** Scanning a Witness Object unlocks color-coded event pips on the timeline bar (`-1s`, `+1s`, `0.5x/1x/2x` speed) and lets you jump your camera straight toward any scanned object.
-- **6 Sensory Channels:** `VISUAL` sight-cones & silhouettes, `STEP` footstep paths, `THERMAL` heat plumes, `SOUND` expanding shockwaves, `SHADOW` eclipses, and `LOCK` seal pulses.
+1. **Chapter I — The Lone Shore:** Wash ashore alone as **Rowan**. Gather wood/stone/berries (`[E]`) and build a **Campfire** (`[B]`) before nightfall.
+2. **Chapter II — A Second Voice:** **Lyra** drifts ashore! Welcome her and ignite a **Signal Pyre** to call passing vessels.
+3. **Chapter III — Seeking Help:** Rescued castaways (**Kael**, **Maren**, **Toma**) join your camp. Build a **Survivor Hut** & **Watchtower**.
+4. **Chapter IV — Pirate Raid:** Instead of rescuers, **Captain Vane's Black-Sail Pirates** storm your beach! Fight alongside your crew (`[Space]`) and **capture the Pirate Galleon**.
+5. **Chapter V → ∞ — Become Pirates & Endless Archipelago:** Sail (`[R]`) across open seas, fire broadside cannons at rival pirate fleets, loot gold/timber, recruit sailors, and land on **infinite seeded 3D islands** with branching sea encounters.
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| `W` `A` `S` `D` / `Arrows` | Walk (`Shift` to sprint) |
-| `Space` | Jump |
-| `C` | Toggle Crouch (inspect low clues) |
-| `Click` / `Mouse` | Lock camera & look around (or click-drag) |
-| `E` / `F` / `Click` | Scan Witness Object under reticle |
-| `V` | Cycle Torch (`Warm` / `UV Latent` / `Off`) |
-| `P` | Play / Pause 30-second timeline |
-| `[` / `]` or `-1s` / `+1s` | Scrub timeline (`03:13:30` – `03:14:00`) |
-| `I` | Toggle Evidence Notebook drawer |
-| `Tab` | Open / close Forensic Deduction panel |
-| `M` | Mute / unmute procedural Web Audio |
-| `H` | Toggle Controls card |
+| `W` `A` `S` `D` / `Arrows` | Walk on island / Steer Pirate Ship at sea |
+| `Mouse Drag` / `Scroll` | Orbit 3D camera & zoom |
+| `E` | Gather / chop trees, rocks, berries & crates |
+| `Space` | Melee strike on land / Fire broadside cannons at sea |
+| `F` | Eat rations & heal |
+| `R` | Board / Sail captured Pirate Ship / Discover next island |
+| `B` | Build structures, weapons & ship upgrades |
+| `J` | Open Voyage Story Logbook |
+| `T` / `N` | Toggle **Live 24h Clock** vs **Fast Time** / Advance `+4H` watch |
+| `C` / `P` / `M` | Cycle Camera / Toggle Pixel Splat size (`2px/3px/4px`) / Mute audio |
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html           # Standalone compiled game (~73 KB)
+├── index.html           # Standalone compiled game (~62 KB, ~21 KB gzipped)
 └── source/
     ├── package.json     # esbuild devDependency
     ├── build.mjs        # Minifies & bundles source/src/* into ../index.html
     ├── server.mjs       # Local static dev server
-    ├── template.html    # Inline SVG favicon, custom forensic docks, drawer & timeline UI
+    ├── template.html    # Pixel-crisp canvas & maritime HUD
     └── src/
-        ├── math.js      # Reversed-Z matrices, AABB collision & MeshBuilder
-        ├── audio.js     # Sample-free Web Audio rain, footsteps, ticks & chimes
-        ├── cases.js     # 3 handcrafted 3D forensic cases & event pips
-        ├── shaders.js   # WGSL exterior sky, PBR room, UV latent reveal & hologram FX
-        ├── scene.js     # Architectural room builder, colliders & timeline FX evaluator
-        └── main.js      # WebGPU loop, jump/crouch physics, scanner & deduction logic
-```
-
-## Build Locally
-
-```bash
-cd source
-npm install
-npm run build            # writes minified ../index.html
-npm run build:readable   # writes unminified ../index.html for debugging
-npm start                # serves ../ at http://localhost:8080/
+        ├── math.js      # Seeded PRNG, island heightfield & camera matrices
+        ├── palette.js   # 24h sky/sun/moon lighting & 4 biome palettes
+        ├── audio.js     # Sample-free Web Audio ocean waves, chops, cannons & chimes
+        ├── splat.js     # WebGL2 3D surfel-splat engine + Bayer dither + outline pass
+        ├── world.js     # Procedural island surfels, trees, castaways & pirate galleons
+        ├── story.js     # 5-chapter saga + infinite procedural sea encounters
+        ├── game.js      # Survival, crafting, crew AI, naval combat & auto-save
+        └── main.js      # Render loop, splat assembly & UI wiring
 ```

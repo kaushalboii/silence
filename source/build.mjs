@@ -1,6 +1,4 @@
 // Bundles src/*.js + template.html into the single self-contained ../index.html
-//   npm run build            minified
-//   npm run build:readable   unminified, for debugging
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
@@ -8,20 +6,20 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const FILES = ['math.js', 'audio.js', 'cases.js', 'shaders.js', 'scene.js', 'main.js'];
+const FILES = ['math.js', 'palette.js', 'audio.js', 'splat.js', 'world.js', 'story.js', 'game.js', 'main.js'];
 const readable = process.argv.includes('--readable');
 
 let js = FILES.map((f) => readFileSync(path.join(here, 'src', f), 'utf8')).join('\n');
 const tpl = readFileSync(path.join(here, 'template.html'), 'utf8');
 const wrap = (body) =>
-  `(async()=>{${body}\n})().catch(e=>{console.error(e);document.body.className='boot err';document.getElementById('bootMsg').textContent=(e.cause?'':'Failed to start: ')+e.message;const sb=document.getElementById('startBtn');if(sb)sb.textContent='WebGPU Unavailable'});`;
+  `(()=>{${body}\n})();`;
 
-function minWgsl(src) {
+function minGlsl(src) {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/\/\/[^\n]*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ?([{}()[\],;:=+\-*\/<>&|!%@]) ?/g, '$1')
+    .replace(/\n\s*#/g, '\n#')
+    .replace(/[ \t]+/g, ' ')
     .trim();
 }
 
@@ -35,12 +33,7 @@ let html;
 if (readable) {
   html = tpl.replace('/*SCRIPT*/', () => wrap(js));
 } else {
-  js = js.replace(/\/\*wgsl\*\/`([^`]*)`/g, (_, w) => {
-    const parts = [];
-    const masked = w.replace(/\$\{[^}]*\}/g, (m) => `__P${parts.push(m) - 1}__`);
-    const out = minWgsl(masked).replace(/__P(\d+)__/g, (_, i) => parts[Number(i)]);
-    return '`' + out + '`';
-  });
+  js = js.replace(/\/\*glsl\*\/`([^`]*)`/g, (_, g) => '`' + minGlsl(g) + '`');
   const esbuild = findEsbuild();
   const wrapped = wrap(js);
   const code = esbuild
@@ -50,9 +43,7 @@ if (readable) {
   html = tpl
     .replace(/<style>([^]*?)(?=<\/style>)/, css)
     .replace(/>\s+</g, '><')
-    .replace('/*SCRIPT*/', () => code)
-    .replace(/<script>\s+/, '<script>')
-    .replace(/\s+<\/script>/, '</script>');
+    .replace('/*SCRIPT*/', () => code);
 }
 
 writeFileSync(path.join(here, '..', 'index.html'), html);
