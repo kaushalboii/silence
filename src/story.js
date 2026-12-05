@@ -1,5 +1,5 @@
 // ============================================================================
-// TIDEBOUND & LAST LIGHT — Complete 8-Act Story + Map 2 Storm Lighthouse Saga
+// TIDEBOUND: THE DROWNED WATCH — Story Chapters, Tide-Seals & Map 2 Lore
 // ============================================================================
 export const STORY_ART = {
   prologue:  './assets/story/prologue-wreck.png',
@@ -12,18 +12,18 @@ export const STORY_ART = {
   reliquary: './assets/story/silent-reliquary.png',
   heart:     './assets/story/heart-of-tide.png',
   drowned:   './assets/story/drowned-expanse.png',
-  lastlight: './assets/story/last-light.png',
+  beacon:    './assets/story/last-light.png',
 };
 
 export const STORY_CHAPTERS = [
-  { minStage: 0,  act: 'PROLOGUE',  title: 'The Astrolabe Wreck',         summary: 'Your vessel shattered in an unnatural squall. Only your spinning compass survived—pointing toward an ancient Sanctuary across the emerald island.' },
+  { minStage: 0,  act: 'PROLOGUE',  title: 'The Astrolabe Wreck',         summary: 'Your research vessel shattered in an unnatural squall. Only your spinning compass survived—pointing toward an ancient Sanctuary across the emerald island.' },
   { minStage: 1,  act: 'ACT I',     title: 'Hold Back the Dark',          summary: 'Kindle fire at the Ancient Stone Ring and light the Cliffside Signal Brazier before Shadow Crabs and Reef Lurkers emerge after dusk.' },
-  { minStage: 4,  act: 'ACT II',    title: 'A Second Voice',              summary: 'Fresh footprints lead to the East Waterfall Lagoon. Navigator Lyra survived the sister wreck and can translate Tidekeeper runes.' },
+  { minStage: 4,  act: 'ACT II',    title: 'A Second Voice',              summary: 'Fresh footprints lead to the East Waterfall Lagoon. Navigator Lyra survived the sister wreck and translates the Tidekeeper runes.' },
   { minStage: 6,  act: 'ACT III',   title: 'The Castaway Sanctuary',      summary: 'Repair the Harbor Pier to unite Kael (Shipwright), Maren (Botanist), and Toma (Lookout), recover Astrolabe gear, and fire the Great Harbor Beacon.' },
   { minStage: 9,  act: 'ACT IV',    title: 'Captain Vane’s Raid',         summary: 'Captain Vane’s black galleon enters the cove. Defeat his raiders with your crew and seize The Black Gull!' },
   { minStage: 11, act: 'ACT V–VI',  title: 'The Four Tide-Seals',         summary: 'Sail The Black Gull across Ashen Crown, Greenveil, Shiverreach, and Drowned Expanse to reclaim the four shattered seals.' },
-  { minStage: 12, act: 'ACT VII',   title: 'The Silent Reliquary',        summary: 'Unlock the Heart of the Tide at Oakhaven’s Sanctuary and reveal the Storm Passage to Map 2.' },
-  { minStage: 13, act: 'MAP 2',     title: 'Last Light: The Storm Abyss', summary: 'Sail into the midnight storm of Last Light! Aim the rotating Lighthouse Beam to burn abyssal horrors, guard 5 glass panes, and vanquish the Kraken.' },
+  { minStage: 12, act: 'ACT VII',   title: 'The Silent Reliquary',        summary: 'Unlock the Heart of the Tide at Oakhaven’s Sanctuary and chart the northern passage to the Sunfire Lighthouse Crag.' },
+  { minStage: 13, act: 'MAP 2',     title: 'The Drowned Watch',           summary: 'Hold the Sunfire Beacon through three stormy watches! Sweep the beam to banish Reef Drifters, Abyssal Eels underwater [Space], and the Reliquary Leviathan.' },
 ];
 
 export const SEAL_REGIONS = [
@@ -36,42 +36,44 @@ export const SEAL_REGIONS = [
 export const ENDINGS = [
   {
     id: 'restore',
-    title: 'ENDING I // RESTORE THE TIDE & SAIL TO LAST LIGHT',
-    art: STORY_ART.lastlight,
-    text: 'Rowan places the four Tide-Seals into the Silent Reliquary. Calm dawns across the cove, revealing a final distress signal flashing beyond the reef—Map 2: Last Light!',
+    title: 'ENDING I // RESTORE THE TIDE & GUARD THE SUNFIRE BEACON',
+    art: STORY_ART.beacon,
+    text: 'Rowan seats the four Tide-Seals inside the Silent Reliquary. Calm waters reveal Kael’s distant flare across the northern shoal—Map 2: The Drowned Watch!',
   },
   {
     id: 'rule',
-    title: 'ENDING II // RULE THE SEAS & CHALLENGE THE KRAKEN',
+    title: 'ENDING II // COMMAND THE SEAS & FACE THE LEVIATHAN',
     art: STORY_ART.heart,
-    text: 'Rowan harnesses the Heart of the Tide for The Black Gull—then sets sail straight into the outer storm toward the mythic Kraken of Last Light!',
+    text: 'Rowan binds the Heart of the Tide to The Black Gull—then steers straight into the northern tempest to challenge the Reliquary Leviathan itself!',
   },
 ];
 
 export function getActiveQuest(g) {
   if (g.activeMap === 2) {
-    const ll = g.lastLight;
-    if (ll.victory) {
+    const dw = g.watch;
+    if (dw.victory) {
       return {
-        act: 'MAP 2 · LAST LIGHT DAWN',
-        title: 'The Storm Has Cleared!',
-        hint: 'You banished the Kraken and saved the Lighthouse! Return to Map 1 [M] or keep defending the outer reef.',
-        target: { x: 240, z: 135 },
+        act: 'MAP 2 · SUNFIRE DAWN',
+        title: 'The Reliquary Dawn Breaks!',
+        hint: 'You banished the Leviathan and held Kael’s Beacon! Return to Map 1 [M] or restart the Watch.',
+        target: { x: 0, z: 0 },
       };
     }
-    if (ll.bossWave) {
+    if (dw.night === 3) {
       return {
-        act: `MAP 2 · NIGHT ${ll.night} FINALE`,
-        title: `Defeat the Kraken (${Math.max(0, Math.round(ll.kraken.hp))} HP)`,
-        hint: 'Sweep the Lighthouse Beam across pulsing Tentacles & the Kraken Head! Press [Space] for Solar Flare.',
-        target: ll.kraken.active ? { x: ll.kraken.x, z: ll.kraken.z } : { x: 240, z: 135 },
+        act: 'MAP 2 · WATCH III // LEVIATHAN OF THE SEAL',
+        title: dw.finalPhase
+          ? `Sear the Leviathan Crown (${Math.max(0, Math.round(dw.krakenHp))} HP)`
+          : `Sever the 4 Tentacles (${4 - dw.severedCount} left)`,
+        hint: 'Hold Left Mouse to ignite Sunfire Burn! Press [Space] to swing down for underwater attacks & Eels.',
+        target: { x: 0, z: -12 },
       };
     }
     return {
-      act: `MAP 2 · LAST LIGHT (WAVE ${ll.night}/3)`,
-      title: `Guard the Lighthouse (${ll.panesLeft}/5 Panes)`,
-      hint: 'Aim your Mouse to burn abyssal creatures! Hit Flotsam Barrels [E] for Oil, [Tab] for Underwater View.',
-      target: ll.creatures[0] ? { x: ll.creatures[0].x, z: ll.creatures[0].y } : { x: 240, z: 135 },
+      act: `MAP 2 · WATCH ${dw.night} OF 3`,
+      title: `Guard the Sunfire Panes (${dw.panesLeft}/5 Intact)`,
+      hint: 'Hold Left Mouse to burn threats & salvaged crates! Press [Space] to dive into the Underwater Trench View.',
+      target: dw.creatures[0] ? { x: dw.creatures[0].x, z: dw.creatures[0].z } : { x: 0, z: 0 },
     };
   }
 
@@ -140,7 +142,7 @@ export function getActiveQuest(g) {
     onInteract: () => {
       g.stage = 6;
       g.showCutscene('ACT II // THE TIDEKEEPER INSCRIPTION', STORY_ART.ruins,
-        'Lyra traces the glowing cyan glyphs: "Four Seals shattered by greed. Beyond this cove waits the Storm Lighthouse of Last Light." Repair the Harbor Pier so passing castaways can reach us.');
+        'Lyra traces the glowing cyan glyphs: "Four Seals shattered by greed. Beyond this cove waits the Sunfire Beacon of The Drowned Watch." Repair the Harbor Pier so passing castaways can reach us.');
     },
   };
   if (s === 6) {
@@ -201,78 +203,49 @@ export function getActiveQuest(g) {
   };
   if (s === 9) return {
     act: 'ACT IV · FALSE RESCUE', title: 'Defeat Captain Vane & His Raiders',
-    hint: `Fight the pirates with [Space] alongside your crew (${g.enemies.length} left)`,
+    hint: `Defeat Vane’s boarding crew (${g.enemies.length} left) with [Space]`,
     target: g.enemies[0] || g.world.pierPos,
   };
   if (s === 10) return {
-    act: 'ACT V · HOIST YOUR OWN FLAG', title: 'Board The Black Gull',
-    hint: 'Walk to the Pier and press [E] or [R] to command your captured Galleon',
+    act: 'ACT V · HOIST YOUR OWN FLAG', title: 'Choose Your Voyage Path',
+    hint: 'Speak with Lyra by the Pier [E] or press [R] to board The Black Gull!',
     target: g.world.pierPos,
-    interactLabel: '[E / R] Command The Black Gull',
+    interactLabel: '[E] Address Crew & Choose Path',
     interactRadius: 48,
     onInteract: () => {
-      g.openDialogue('rowan', 'Rowan', 'Captain of The Black Gull',
-        'Vane dropped a Tide-Seal shard and gasped: "A storm lighthouse still holds back the Kraken beyond the outer reef!" What course shall we chart?',
+      g.openDialogue('lyra', 'Lyra & The Crew', 'Ready Aboard The Black Gull',
+        '"Vane is defeated and The Black Gull is ours! Will we sail as the Golden Skull Brotherhood, or hunt down the four shattered Tide-Seals and confront the Abyss beyond?"',
         [
-          { label: 'Sail for the Four Tide-Seals (Act VI)', fn: () => { g.pathChoice = 'reliquary'; g.stage = 11; g.boardShip(); g.notify('Set course! Fight rival galleons [Space] or [R] to land.'); } },
-          { label: 'Sail straight to Map 2: Last Light Lighthouse!', fn: () => { g.pathChoice = 'lastlight'; g.stage = 11; g.enterMap2(); } },
+          { label: 'Sail for the Four Tide-Seals & Sunfire Watch (Story)', fn: () => { g.pathChoice = 'hero'; g.stage = 11; g.notify('The Black Gull awaits! Press [R] by the Pier to set sail.'); } },
+          { label: 'Hoist the Golden Skull Banner (Pirate Legend)', fn: () => { g.pathChoice = 'pirate'; g.stage = 11; g.res.gold += 35; g.notify('Hoisted the Golden Skull (+35 Gold)! Press [R] to sail.'); } },
         ]
       );
     },
   };
-  if (s === 11 && g.seals < 4) {
-    const reg = SEAL_REGIONS[g.seals];
-    if (g.mode === 'sea') {
-      return {
-        act: `ACT VI · SEAL ${g.seals + 1} OF 4`,
-        title: `Sail to ${reg.region} (${reg.seal})`,
-        hint: g.enemyShips.length
-          ? `Sink ${reg.boss}'s fleet with [Space] cannons, or press [R] to land at ${reg.region}`
-          : `Steer [WASD] & press [R] to make landfall at ${reg.region}`,
-        target: g.enemyShips[0] || { x: 0, z: 0 },
-      };
-    }
+  if (s === 11) {
+    const nextSeal = SEAL_REGIONS[g.seals] || SEAL_REGIONS[3];
+    if (g.mode === 'sea') return {
+      act: `ACT VI · ${nextSeal.region.toUpperCase()}`, title: `Claim the ${nextSeal.seal}`,
+      hint: `Sink ${nextSeal.boss} with [Space] cannons, then sail near the island & press [R] to land!`,
+      target: g.enemyShips[0] || { x: 0, z: 0 },
+    };
     return {
-      act: `ACT VI · ${reg.region.toUpperCase()}`,
-      title: `Defeat ${reg.boss} & Claim ${reg.seal}`,
-      hint: g.enemies.length
-        ? `Defeat ${reg.boss} (${g.enemies.length} foes left) using [Space]!`
-        : `Go to the Sanctuary Altar and press [E] to claim the ${reg.seal}!`,
-      target: g.enemies[0] || g.world.templePos,
-      interactLabel: g.enemies.length ? null : `[E] Claim the ${reg.seal}`,
-      interactRadius: 44,
-      onInteract: () => {
-        if (g.enemies.length) return;
-        g.seals++;
-        g.res.gold += 50;
-        if (g.seals < 4) {
-          const nxt = SEAL_REGIONS[g.seals];
-          g.showCutscene(`${reg.seal.toUpperCase()} RECOVERED`, reg.art,
-            `${reg.boss} falls! Only ${4 - g.seals} Tide-Seal(s) remain. Set sail [R] for ${nxt.region}!`);
-          g.boardShip();
-        } else {
-          g.stage = 12;
-          g.travelToIsland(0, 0);
-          g.showCutscene('ACT VII // THE SILENT RELIQUARY', STORY_ART.reliquary,
-            'All four Tide-Seals pulse in unison! Return to Oakhaven Sanctuary’s Altar to unlock the storm passage to Map 2: Last Light.');
-        }
-      },
+      act: `ACT VI · SEAL ${g.seals}/4`, title: `Hunt ${nextSeal.boss}`,
+      hint: g.enemyShips.length > 0 ? 'Board The Black Gull [R] at shore to battle at sea!' : 'Press [R] by the shore to sail toward the next island!',
+      target: g.world.pierPos,
     };
   }
   if (s === 12) return {
-    act: 'ACT VII · THE SILENT RELIQUARY', title: 'Unlock the Last Light Passage',
-    hint: 'Walk to the Silent Reliquary Altar and press [E] to complete Map 1 & sail to Map 2',
+    act: 'ACT VII · THE SILENT RELIQUARY', title: 'Unlock the Heart of the Tide',
+    hint: 'Return to Oakhaven’s Sanctuary and press [E] to seal the Reliquary',
     target: g.world.templePos,
-    interactLabel: '[E] Touch the Heart of the Tide',
-    interactRadius: 44,
+    interactLabel: '[E] Unlock Heart of the Tide',
+    interactRadius: 46,
     onInteract: () => g.openEndingChoice(),
   };
   return {
-    act: `ACT VIII · ARCHIPELAGO ISLAND #${g.islandNum}`,
-    title: g.mode === 'sea' ? 'Pirate Open Seas' : `Explore ${g.world.reg.name}`,
-    hint: g.mode === 'sea'
-      ? `Fight rival ships [Space], press [R] to land, or open Map [M] for Last Light`
-      : 'Build camp [C], press [R] to sail, or open Map [M] to enter Map 2: Last Light!',
-    target: g.mode === 'sea' ? (g.enemyShips[0] || { x: 0, z: 0 }) : g.world.pierPos,
+    act: 'ACT VIII · INFINITE ARCHIPELAGO', title: 'Command the Seas or Sail to Map 2',
+    hint: 'Explore new islands [R] or open World Maps [M] to defend The Drowned Watch!',
+    target: g.enemyShips[0] || g.world.pierPos,
   };
 }

@@ -48,6 +48,7 @@ function mkAudio(ac) {
     burn()    { tone(240 + Math.random() * 140, 0.08, 0.04, 'sawtooth', 120); },
     crack()   { tone(160, 0.25, 0.16, 'square', 55); },
     thunder() { tone(68, 0.8, 0.2, 'sawtooth', 26); },
+    whoosh()  { tone(320, 0.28, 0.08, 'sine', 120); },
   };
 }
 

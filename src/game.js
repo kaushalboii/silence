@@ -1,12 +1,12 @@
 // ============================================================================
-// Dual-Map Game State: Map 1 (Tidebound Sanctuary) + Map 2 (Last Light)
+// Dual-Map Game State: Map 1 (Tidebound Sanctuary) + Map 2 (The Drowned Watch)
 // ============================================================================
 import {
   buildIslandWorld, isWalkable, isLand, isOceanSafe, findHarborWater,
 } from './map1_island.js';
 import {
-  createLastLightState, stepLastLight, triggerFlare, collectNearestBarrel,
-} from './map2_lastlight.js';
+  createWatchState, stepWatch, toggleWatchView, collectNearestFlotsam,
+} from './map2_watch.js';
 import { getActiveQuest, SEAL_REGIONS, ENDINGS, STORY_ART } from './story.js';
 import { getRealHours } from './env24h.js';
 import { sfx } from './audio.js';
@@ -25,7 +25,7 @@ export const RECIPES = [
 ];
 
 export function createGame(ui) {
-  const defaultSettings = { pixelWidth: 480, liveClock: true, difficulty: 'normal', sfx: true };
+  const defaultSettings = { pixelWidth: 480, liveClock: true, difficulty: 'normal', sfx: true, touchpadMode: false, viewMode: '3d' };
   let loadedSettings = {};
   try { loadedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch {}
 
@@ -34,7 +34,7 @@ export function createGame(ui) {
   const g = {
     started: false,
     paused: false,
-    activeMap: 1, // 1 = Tidebound Archipelago | 2 = Last Light Storm Lighthouse
+    activeMap: 1, // 1 = Tidebound Sanctuary | 2 = The Drowned Watch
     settings: Object.assign({}, defaultSettings, loadedSettings),
     hours: getRealHours(),
     day: 1,
@@ -60,7 +60,7 @@ export function createGame(ui) {
     ship: { x: 220, z: 235, yaw: -0.7, hp: 100, maxHp: 100, dmg: 1, cd: 0 },
     player: { x: -16, z: 78, yaw: 0, facingLeft: false, swing: 0, animT: 0, flashT: 0 },
     world: null,
-    lastLight: createLastLightState(),
+    watch: createWatchState(1),
     introT: 0,
     introDone: true,
 
@@ -125,13 +125,16 @@ export function createGame(ui) {
       }
     },
 
-    enterMap2() {
+    enterMap2(startNight = 1) {
       this.activeMap = 2;
-      this.lastLight = createLastLightState();
+      this.watch = createWatchState(startNight);
+      this.watch.touchpadMode = !!this.settings.touchpadMode;
       this.popups = [];
       this.save();
-      this.showCutscene('MAP 2 // LAST LIGHT: THE STORM ABYSS', STORY_ART.lastlight,
-        'You reach the isolated storm lighthouse beyond the outer reef. Aim with your Mouse (or WASD) to burn abyssal creatures before they smash all 5 glass panes! Collect Flotsam Barrels [E], surge with [Space], and press [Tab] to inspect the Underwater Abyss.');
+      this.showCutscene('MAP 2 // THE DROWNED WATCH', STORY_ART.beacon,
+        startNight === 3
+          ? 'The Reliquary Leviathan rises around Kael’s Sunfire Beacon! Hold Left Mouse to ignite Sunfire Burn across its 4 pulsing tentacles—press [Space] to swing down for underwater threats!'
+          : 'Beyond the Fourth Tide-Seal stands Kael’s Sunfire Lighthouse. Hold Left Mouse to ignite Sunfire Burn against Reef Drifters & Abyssal Horrors, press [Space] to dive into the Underwater Trench, and break Flotsam Casks for Oil & Seal Upgrades!');
     },
 
     enterMap1() {
@@ -179,7 +182,7 @@ export function createGame(ui) {
 
     getContextPrompt() {
       if (this.activeMap === 2) {
-        return this.lastLight.barrels.length ? '[E] Collect Flotsam Oil Barrel' : null;
+        return this.watch.flotsams.length ? '[E] Salvage Drifting Flotsam' : null;
       }
       if (this.mode !== 'land' || this.paused) return null;
       let best = null, bd = 34;
@@ -270,7 +273,7 @@ export function createGame(ui) {
 
     interact() {
       if (this.paused) return;
-      if (this.activeMap === 2) { collectNearestBarrel(this); return; }
+      if (this.activeMap === 2) { collectNearestFlotsam(this); return; }
 
       const q = getActiveQuest(this);
       if (q && q.onInteract && q.interactLabel) {
@@ -315,7 +318,7 @@ export function createGame(ui) {
         for (const c of this.companions) {
           if (hypot(c.x - this.player.x, c.z - this.player.z) < 32) {
             const lines = {
-              lyra: 'The Tidekeeper glyphs also warn of the Storm Lighthouse beyond the reef—you can visit Map 2: Last Light anytime from Map [M]!',
+              lyra: 'The Tidekeeper glyphs warn of Kael’s Sunfire Lighthouse north of the reef—sail to Map 2: The Drowned Watch anytime from World Maps [M]!',
               kael: 'I harvest extra timber from every tree! Use [C] Craft & Bag to raise Timber Huts and upgrade The Black Gull.',
               maren: 'Here—wild herb infusion (+20 HP, +20 Warmth)!',
               toma: 'Keep an eye on the Top Compass Star & Minimap! Press [R] to sail once The Black Gull is yours.',
@@ -342,7 +345,7 @@ export function createGame(ui) {
 
     attack() {
       if (this.paused) return;
-      if (this.activeMap === 2) { triggerFlare(this); return; }
+      if (this.activeMap === 2) { toggleWatchView(this); return; }
 
       if (this.mode === 'land') {
         this.player.swing = 0.3;
@@ -388,8 +391,8 @@ export function createGame(ui) {
 
     toggleSail() {
       if (this.activeMap === 2) {
-        this.lastLight.isAbyssView = !this.lastLight.isAbyssView;
-        this.notify(this.lastLight.isAbyssView ? 'Underwater Abyss View' : 'Surface Storm View');
+        toggleWatchView(this);
+        this.notify(this.watch.isSideView ? 'Side Trench View (Underwater)' : 'Aerial Storm View');
         return;
       }
       if (!this.shipOwned) return;
@@ -434,7 +437,7 @@ export function createGame(ui) {
       this.notify(`Rested 4 hours · Day ${this.day}`);
     },
 
-    step(dt, keys, aimX = null, aimY = null) {
+    step(dt, keys, aimNormX = null, aimNormY = null, burnHeld = false) {
       if (this.settings.liveClock) this.hours = getRealHours();
       else {
         const p = this.hours;
@@ -452,7 +455,8 @@ export function createGame(ui) {
       if (!this.started || this.paused) return;
 
       if (this.activeMap === 2) {
-        stepLastLight(dt, this, keys, aimX, aimY);
+        this.watch.touchpadMode = !!this.settings.touchpadMode;
+        stepWatch(dt, this, keys, aimNormX, aimNormY, burnHeld);
         return;
       }
 
@@ -595,7 +599,7 @@ export function createGame(ui) {
           this.stage = 10;
           if (sfx && this.settings.sfx) sfx.quest();
           this.showCutscene('CAPTAIN VANE DEFEATED', STORY_ART.cove,
-            'Captain Vane falls! His black galleon, The Black Gull, is now anchored off the Pier—plus you find charts pointing toward Map 2: Last Light!');
+            'Captain Vane falls! His black galleon, The Black Gull, is now anchored off the Pier—plus you find charts pointing north to Map 2: The Drowned Watch!');
         }
       } else {
         // Sea Mode Sailing (yaw=0 points Up/-Z cleanly; +yaw rotates clockwise)

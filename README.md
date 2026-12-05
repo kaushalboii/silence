@@ -1,62 +1,49 @@
-# TIDEBOUND & LAST LIGHT — Original 16-Bit Pixel Adventure
+# TIDEBOUND: The Drowned Watch — Dual 2D Pixel & 3D Stylized Adventure
 
-**A 100% pure, original 2D 16-bit pixel-art survival adventure, pirate sea saga, and storm-lighthouse defense campaign — rendered natively on a crisp `480×270` pixelated canvas with Bayer-dithered coastlines, hand-crafted pixel sprites, dynamic 24-hour local lighting, zero external dependencies, and two interconnected playable maps.**
+**A dual-view ocean survival & Sunfire Lighthouse defense adventure uniting crisp `480×270` 2D Pixel Art (`Ctrl+2` / `⌘+2`) and smooth stylized Three.js WebGL 3D (`Ctrl+3` / `⌘+3`) across two interconnected maps — zero blocky voxels, zero external CDN dependencies.**
 
-> *Centuries after the Tide-Seals shattered, cartographer Rowan wakes beside a broken astrolabe on a sanctuary island. Build a castaway refuge, capture The Black Gull, claim the Four Tide-Seals, and sail north into Map 2 (**Last Light**) to guard the storm-battered Lighthouse Crag against the Abyssal Kraken.*
+> *After the Four Tide-Seals shattered, cartographer Rowan awakens on Oakhaven Sanctuary, unites Kael, Lyra, Maren, and Toma, seizes The Black Gull from Captain Vane, and sails north to **The Drowned Watch** — guarding Kael's Sunfire Lighthouse against Abyssal Horrors and the Reliquary Leviathan until dawn breaks.*
 
 **Live URL: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
 
-![TIDEBOUND & LAST LIGHT Title Screen](.github/screenshots/tidebound-title.png)
+![TIDEBOUND Title Screen](.github/screenshots/tidebound-title.png)
 
-## Dual-Map Pixel Art Worlds
+## Instant Dual-View Switching (`2D Pixel` ↔ `3D WebGL`)
 
-| Map 1: Morning Sanctuary (`10:05`) | Map 1: Golden Sunset (`17:33`) | Map 2: Last Light Storm & Abyss |
+| Platform | Switch to 2D Pixel View | Switch to 3D Stylized View | HUD Toggle |
+|---|---|---|---|
+| **Windows / Linux** | `Ctrl + 2` | `Ctrl + 3` | Top HUD `[2D]` / `[3D]` bar |
+| **macOS** | `⌘ + 2` | `⌘ + 3` | Top HUD `[2D]` / `[3D]` bar |
+
+## Worlds & Gameplay Mechanics
+
+| Map 1: Sanctuary Island (`10:05`) | Map 1: Golden Sunset (`17:33`) | Map 2: The Drowned Watch (`3D View`) |
 |---|---|---|
-| ![Morning Sanctuary](.github/screenshots/tidebound-world.png) | ![Sunset Sanctuary](.github/screenshots/tidebound-sunset.png) | ![Last Light Lighthouse Defense](.github/screenshots/tidebound-lastlight.png) |
+| ![Morning Sanctuary](.github/screenshots/tidebound-world.png) | ![Sunset Sanctuary](.github/screenshots/tidebound-sunset.png) | ![The Drowned Watch](.github/screenshots/tidebound-lastlight.png) |
 
-## Map 1 — Tidebound Sanctuary & Archipelago Seas
+### Map 1 — Tidebound Sanctuary & Archipelago Seas
+- Gather Driftwood, Stone & Wild Berries (`[E]`), kindle campfires, climb the Sanctuary terraces, recruit **Lyra**, **Kael**, **Maren**, and **Toma**, craft structures & gear (`[C]`), defeat **Captain Vane**, and sail ***The Black Gull*** (`[R]`) across four Tide-Seal regions before choosing an ending leading to Map 2.
 
-1. **Prologue & Act I (*The Lone Shore*):** Follow the golden quest arrow, harvest driftwood, stone & berries (`[E]`), build a flickering **Campfire**, climb the cobblestone **Tidekeeper Sanctuary** to ignite the **Signal Brazier**, and battle **Shadow Crabs** & **Reef Lurkers** (`[Space]`).
-2. **Acts II–III (*A Second Voice & Sanctuary*):** Recruit **Lyra** at the East Waterfall Lagoon, repair the Harbor Pier, welcome **Kael**, **Maren**, and **Toma**, craft **Timber Huts**, **Watchtowers**, and **Blades** (`[C]`), and ignite the **Great Harbor Beacon**.
-3. **Acts IV–VIII (*The Black Gull & Four Tide-Seals*):** Defeat **Captain Vane**, command ***The Black Gull*** (`[R]`) across the **Four Tide-Seals** (*Ashen Crown*, *Greenveil*, *Shiverreach*, *Drowned Expanse*), trigger one of **3 Endings**, and unlock sea passage north to **Last Light**.
-
-## Map 2 — Last Light (Storm Lighthouse Defense)
-
-Playable seamlessly after Map 1 — or directly from the Title Screen (`MAP 2: LAST LIGHT`) or Camp Menu (`World Maps`):
-
-- **360° Searchlight Beam:** Aim with your **mouse cursor** (or `WASD` / Arrow keys) to burn away incoming storm threats inside the beam cone before they reach the crag.
-- **5 Lighthouse Glass Panes & Lamp Oil:** Keep all 5 panes intact while collecting/burning floating **Flotsam Barrels** (`[E]` or Sweep Beam) to replenish Lamp Oil.
-- **Solar Flare (`[Space]`):** Spend Lamp Oil for a wide blinding flare that scorches all nearby abyssal creatures and sears boss weak points.
-- **Surface Storm vs. Underwater Abyss (`[Tab]`):** Toggle between the rain-lashed cliffside watch and the swaying bioluminescent **Abyss View** below the waves.
-- **3 Escalating Night Waves & The Kraken Finale:** Repel **Ember Moths**, **Shadow Eels**, **Lantern Anglers**, **Gloom Rays**, and **Abyssal Maws**, then sever all **4 Kraken Tentacles** and burn the **Kraken Core** to bring Dawn Victory.
-
-## Controls & Camp Menu
-
-| Key / Button | Map 1 (Tidebound) | Map 2 (Last Light) |
-|---|---|---|
-| `W` `A` `S` `D` / Arrows | Walk (`Shift` sprint) / Steer *The Black Gull* | Rotate Searchlight Beam |
-| `Mouse Move` | Hover inspection | Aim Lighthouse Searchlight Beam |
-| `E` (`Act`) | Gather, Talk, Cook, Repair, Beacon | Collect nearest Flotsam Oil Barrel |
-| `Space` (`Attack`) | Sword Slash Arc / Broadside Cannons | Fire Blinding Solar Flare |
-| `C` (`Craft`) | Open Craft & Bag Modal | Open Craft & Bag / Map Status |
-| `R` (`Sail`) | Board / Sail / Land *The Black Gull* | Return South / Open World Maps |
-| `Tab` | — | Toggle Surface Storm / Underwater Abyss View |
-| `ESC` / `M` (`Menu`) | Open **Camp Menu**: Journal, **World Maps**, Resolution (`360p/480p/640p`), Clock & Difficulty | Same |
-| `F` / `N` / `T` / `V` | Eat Berry / Rest `+4H` / Toggle `24H` vs `Fast` / Toggle SFX | Same |
+### Map 2 — The Drowned Watch (Watches I–III & The Reliquary Leviathan)
+- **Mouse Hold Aim & Burn:** Move your cursor to aim the rotating Sunfire Beam across the storm; **Hold Left Mouse** to ignite full **Sunfire Burn** (drains Lamp Oil, refills on release; sputters below `0%` until recharging past `25%`).
+- **`[Space]` Aerial ↔ Underwater Trench View:** Swing the camera smoothly between `55°` storm overview and `0°` cross-section cutaway underwater view to scorch diving **Abyssal Eels** and **Ash-Wing Moths**.
+- **Flotsam Upgrades & Panes:** Break drifting **Tar Casks** (`+OIL`), **Black Gull Crates** (`+RANGE`), **Keeper Rafts** (`+WIDTH`), and **Tidekeeper Chests** (`+POWER`) while defending all **5 Lantern Panes** through Watch I, Watch II, and **Watch III: The Reliquary Leviathan** (`4 Tentacles + Leviathan Crown`).
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html               # Minimal 4-button 16-bit RPG HUD & tabbed Camp Menu modal
-├── assets/story/            # Original pixel-art story scene banners (PNG)
+├── index.html          # Dual 2D/3D switcher bar, Last-Light-inspired Drowned Watch HUD & menus
+├── lib/                # Local Three.js r172 WebGL core & module builds
+├── assets/story/       # Original pixel-art campaign banners (PNG)
 └── src/
-    ├── env24h.js            # Pure 24h local clock sky, dusk, moonlight & color curves
-    ├── audio.js             # Procedural Web Audio surf, sword, cannons, thunder, flare & chimes
-    ├── px_art.js            # Original 16-bit pixel sprites, foliage, galleon, lighthouse & Kraken
-    ├── map1_island.js       # Bayer-dithered island terrain, pier, waterfall & 2.5D Y-sorted renderer
-    ├── map2_lastlight.js    # Map 2 storm lighthouse beam physics, Abyss View, waves & Kraken boss
-    ├── story.js             # Dual-map campaign chapters, quest tracker & 3 endings
-    ├── game.js              # Player/ship state, collision, AI companions, settings & save/load
-    └── main.js              # 480x270 native pixel canvas loop, HUD & tabbed World Maps menu
+    ├── env24h.js       # 24-hour sky & sunset color lighting curves
+    ├── audio.js        # Procedural Web Audio surf, sword, cannon, thunder, crack & flare SFX
+    ├── px_art.js       # Original 2D 16-bit pixel sprites, ships, crags & creatures
+    ├── map1_island.js  # Sanctuary Island terrain generation & 2D pixel renderer
+    ├── map2_watch.js   # The Drowned Watch 3D simulation + 2D pixel projection
+    ├── view3d.js       # Stylized smooth Three.js 3D water shader, beam cone, abyss & boss renderer
+    ├── story.js        # Tidebound chapters, quests, Tide-Seals & Map 2 lore
+    ├── game.js         # Shared progression, save/load, AI, collision & Dual-Map state
+    └── main.js         # Dual 2D/3D loop, Ctrl/Cmd+2 & Ctrl/Cmd+3 shortcuts, HUD & boss modals
 ```
