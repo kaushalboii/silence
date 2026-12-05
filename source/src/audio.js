@@ -71,6 +71,12 @@ function mkSound(ac) {
       const f = { SOUND: 587.33, LOCK: 987.77, STEP: 110, THERMAL: 329.63 }[sense] || 440;
       tone(f, 0.24, 0.045, 'sine');
     },
+    footstep() {
+      tone(78 + Math.random() * 16, 0.055, 0.022, 'triangle');
+    },
+    torch() {
+      tone(1040, 0.035, 0.03, 'sine');
+    },
     solved() {
       [293.66, 369.99, 440, 587.33].forEach((f, i) => setTimeout(() => tone(f, 1.3, 0.07, 'sine'), i * 90));
     },

@@ -42,7 +42,7 @@ const CASES = [
     witnesses: [
       {
         id: 'teacup', name: 'Porcelain Teacup', sense: 'THERMAL',
-        pos: [0.45, 0.86, -0.35], radius: 0.65,
+        pos: [0.45, 0.86, -0.35], radius: 0.65, pips: [4, 18],
         summary: 'Warm hands gripped the cup 03:13:33–36, then violent spill at 03:13:48.',
         events: (t) => ({
           heat: (t >= 3 && t <= 19) ? exp(-max(0, t - 18) * 0.4) : 0,
@@ -52,7 +52,7 @@ const CASES = [
       },
       {
         id: 'clock', name: 'Grandfather Clock', sense: 'SOUND',
-        pos: [2.6, 1.35, -4.45], radius: 1.0,
+        pos: [2.6, 1.35, -4.45], radius: 1.0, pips: [14, 18],
         summary: 'Heard latch click at 03:13:44 and heavy struggle thud at 03:13:48.',
         events: (t) => ({
           ring: t >= 14 && t < 17 ? (t - 14) * 2.2 : (t >= 18 && t < 22 ? (t - 18) * 2.6 : 0),
@@ -60,7 +60,7 @@ const CASES = [
       },
       {
         id: 'safe', name: 'Wall Safe', sense: 'LOCK',
-        pos: [-1.8, 1.45, -4.75], radius: 0.9,
+        pos: [-1.8, 1.45, -4.75], radius: 0.9, pips: [11, 16],
         summary: 'Dial unlocked cleanly at 03:13:41; forced slammed shut at 03:13:46.',
         events: (t) => ({
           pulse: (abs(t - 11) < 0.8 || abs(t - 16) < 0.8) ? 1 : 0,
@@ -69,7 +69,7 @@ const CASES = [
       },
       {
         id: 'lamp', name: 'Brass Desk Lamp', sense: 'SHADOW',
-        pos: [-0.65, 0.92, -0.55], radius: 0.75,
+        pos: [-0.65, 0.92, -0.55], radius: 0.75, pips: [13, 20],
         summary: 'Beam eclipsed on West side at 03:13:43 and again heavily at 03:13:50.',
         events: (t) => ({
           eclipse: (abs(t - 13) < 1.1 || abs(t - 20) < 1.5) ? 1 : 0,
@@ -78,7 +78,7 @@ const CASES = [
       },
       {
         id: 'floor', name: 'West Oak Floorboards', sense: 'STEP',
-        pos: [-2.8, 0.08, 0.4], radius: 1.15,
+        pos: [-2.8, 0.08, 0.4], radius: 1.15, pips: [8, 19, 21, 25],
         summary: 'Single walk to Safe (36–42s), then HEAVY DRAG straight past Mirror (49–55s).',
         steps: [
           [6, 0.0, 0.7], [8, -1.1, -1.6], [10, -1.8, -3.5], [13, -1.8, -3.5], [16, -0.4, -0.8],
@@ -91,7 +91,7 @@ const CASES = [
       },
       {
         id: 'mirror', name: 'Tall Silver Mirror', sense: 'VISUAL',
-        pos: [-4.55, 1.35, 0.2], yaw: 1.57, radius: 1.05,
+        pos: [-4.55, 1.35, 0.2], yaw: 1.57, radius: 1.05, pips: [18, 21],
         summary: 'Shows Curator at Desk (32–47s), shock at 48s — then BLANK EMPTY ROOM 49–60s!',
         events: (t) => ({
           cone: true,
@@ -129,19 +129,19 @@ const CASES = [
     witnesses: [
       {
         id: 'plinth', name: 'Cipher Plinth', sense: 'THERMAL',
-        pos: [0, 1.25, 0], radius: 0.9,
+        pos: [0, 1.25, 0], radius: 0.9, pips: [16],
         summary: 'Warm gloved contact lifted the Cipher Key at 03:13:46.',
         events: (t) => ({ heat: abs(t - 16) < 2.2 ? 1 : 0, ring: t >= 16 && t < 18.5 ? (t - 16) * 1.4 : 0 }),
       },
       {
         id: 'easttile', name: 'East Marble Tiles', sense: 'STEP',
-        pos: [3.2, 0.08, 0.2], radius: 1.1,
+        pos: [3.2, 0.08, 0.2], radius: 1.1, pips: [],
         summary: 'ZERO pressure detected across the entire 30-second window.',
         events: () => ({ ghostPos: null }),
       },
       {
         id: 'westpath', name: 'West Gravel & Ladder', sense: 'STEP',
-        pos: [-4.2, 0.08, 0.4], radius: 1.1,
+        pos: [-4.2, 0.08, 0.4], radius: 1.1, pips: [5, 9, 22, 26],
         summary: 'Light boots approach West Ladder (34–39s), climb UP, and descend at 52–57s.',
         events: (t) => {
           let gp = null;
@@ -152,7 +152,7 @@ const CASES = [
       },
       {
         id: 'skylight', name: 'Skylight Prism', sense: 'SHADOW',
-        pos: [0, 2.6, -0.1], radius: 1.25,
+        pos: [0, 2.6, -0.1], radius: 1.25, pips: [11, 15, 19],
         summary: 'Overhead silhouette swung along ceiling rafters West -> Plinth (40–45s) & back (48–51s).',
         events: (t) => {
           let gp = null;
@@ -163,19 +163,19 @@ const CASES = [
       },
       {
         id: 'belljar', name: 'Shattered Bell Jar', sense: 'SOUND',
-        pos: [0.55, 1.15, -0.45], radius: 0.8,
+        pos: [0.55, 1.15, -0.45], radius: 0.8, pips: [15],
         summary: 'Metallic grapple hook clinked ABOVE the plinth at 03:13:45.',
         events: (t) => ({ ring: t >= 15 && t < 18 ? (t - 15) * 1.9 : 0 }),
       },
       {
         id: 'fountain', name: 'Reflection Basin', sense: 'VISUAL',
-        pos: [-1.4, 0.55, 2.3], yaw: 0.45, radius: 1.0,
+        pos: [-1.4, 0.55, 2.3], yaw: 0.45, radius: 1.0, pips: [16],
         summary: 'Water reflected a figure suspended UPSIDE-DOWN directly over the Plinth at 03:13:46.',
         events: (t) => ({ cone: true, ghostPos: abs(t - 16) < 2.2 ? [0, 2.8, 0] : null }),
       },
       {
         id: 'eastdoor', name: 'East Corridor Lock', sense: 'LOCK',
-        pos: [5.5, 1.45, 0], radius: 1.0,
+        pos: [5.5, 1.45, 0], radius: 1.0, pips: [16],
         summary: 'Claims East Door opened & an intruder walked in at 03:13:46 (frames the East Guard)!',
         events: (t) => ({ pulse: abs(t - 16) < 1.2 ? 1 : 0, ring: t >= 16 && t < 19 ? (t - 16) * 2.2 : 0 }),
       },
@@ -207,25 +207,25 @@ const CASES = [
     witnesses: [
       {
         id: 'chrono', name: 'Master Chronometer', sense: 'SOUND',
-        pos: [3.2, 1.15, -1.8], radius: 0.9,
+        pos: [3.2, 1.15, -1.8], radius: 0.9, pips: [12],
         summary: 'Ticks steadily until 03:13:42 — then a rapid gear-ratchet rewinds 4 seconds backward!',
         events: (t) => ({ ring: t >= 11.5 && t < 15 ? (t - 11.5) * 2.4 : 0, pulse: abs(t - 12) < 1.2 ? 1 : 0 }),
       },
       {
         id: 'vaultdoor', name: 'Vault Seal Log', sense: 'LOCK',
-        pos: [0, 1.6, -4.65], radius: 1.15,
+        pos: [0, 1.6, -4.65], radius: 1.15, pips: [14],
         summary: 'Syncs to Chronometer: logs Vault UNLOCKED at 03:13:44 (4s BEFORE footsteps reach it!).',
         events: (t) => ({ pulse: abs(t - 14) < 1.0 ? 1 : 0, ring: t >= 14 && t < 17 ? (t - 14) * 2.1 : 0 }),
       },
       {
         id: 'hearth', name: 'Ember Hearth', sense: 'THERMAL',
-        pos: [-4.4, 0.85, 0], radius: 1.0,
+        pos: [-4.4, 0.85, 0], radius: 1.0, pips: [7],
         summary: 'True physical burn spike as figure warms hands at 03:13:37 before crossing room.',
         events: (t) => ({ heat: abs(t - 7) < 2.2 ? 1 : 0 }),
       },
       {
         id: 'vaultfloor', name: 'Vault Approach Tiles', sense: 'STEP',
-        pos: [0, 0.08, -2.2], radius: 1.2,
+        pos: [0, 0.08, -2.2], radius: 1.2, pips: [9, 13, 18],
         summary: 'True physical footsteps reach the Vault Door ONLY at 03:13:48!',
         events: (t) => {
           const gp = (t >= 8 && t <= 22) ? lerpPath([[8, -4.0, 0], [12, 2.8, -1.5], [18, 0, -4.2], [22, 0, -4.2]], t) : null;
@@ -234,7 +234,7 @@ const CASES = [
       },
       {
         id: 'cornermirror', name: 'Brass Security Mirror', sense: 'VISUAL',
-        pos: [-3.1, 1.5, -2.5], yaw: 2.35, radius: 1.0,
+        pos: [-3.1, 1.5, -2.5], yaw: 2.35, radius: 1.0, pips: [12, 18],
         summary: 'Saw suspect tampering with Chronometer at 03:13:42, then reaching Vault at 03:13:48.',
         events: (t) => {
           const gp = (t >= 9 && t <= 19) ? lerpPath([[9, -3.0, -0.2], [12, 3.0, -1.7], [18, 0, -4.2]], t) : null;
@@ -242,8 +242,8 @@ const CASES = [
         },
       },
       {
-        id: 'lamp2', name: 'Vault sconce', sense: 'SHADOW',
-        pos: [2.8, 2.0, -4.5], radius: 0.9,
+        id: 'lamp2', name: 'Vault Sconce', sense: 'SHADOW',
+        pos: [2.8, 2.0, -4.5], radius: 0.9, pips: [18],
         summary: 'Shadow fell across Vault threshold at true time 03:13:48.',
         events: (t) => ({ eclipse: abs(t - 18) < 1.3 ? 1 : 0 }),
       },

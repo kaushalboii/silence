@@ -8,82 +8,137 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#05070c;color:#e8eef6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .4s ease}
-body.l #c{filter:blur(10px) brightness(.55)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .35s ease}
+body.l #c{filter:blur(12px) brightness(.45)}
 body.lock #c{cursor:none}
-#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:30;pointer-events:none;opacity:0;transition:opacity .4s}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:40;padding:16px;opacity:0;pointer-events:none;transition:opacity .35s}
 body.l #load{opacity:1;pointer-events:auto}
-#load h1{font-size:20px;letter-spacing:.45em;font-weight:400;text-transform:uppercase;color:#8be9f5}
-#bar{width:260px;height:2px;background:rgba(77,226,232,.18);overflow:hidden;border-radius:2px}
+.boot{width:min(440px,100%);background:rgba(9,14,24,.92);border:1px solid rgba(56,189,248,.28);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.75)}
+.boot-tag{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#f59e0b;letter-spacing:.18em;text-transform:uppercase}
+.boot h1{font-size:20px;letter-spacing:.26em;font-weight:600;color:#e6f7ff;text-transform:uppercase}
+#bar{width:100%;height:4px;background:rgba(56,189,248,.14);border-radius:3px;overflow:hidden}
 #b{width:100%;height:100%;background:linear-gradient(90deg,#38bdf8,#f59e0b);transform-origin:left;transform:scaleX(0)}
-#s{font-size:12px;letter-spacing:.08em;color:#b4c6d8;text-align:center;max-width:440px;line-height:1.5}
+#s{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a5bed6}
 body.e #bar{display:none}
-body.e #s{color:#fca5a5;font-size:14px}
-#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;border:1.5px solid rgba(139,233,245,.75);pointer-events:none;z-index:10;transition:transform .14s,border-color .14s,background .14s;opacity:0}
+body.e #s{color:#fca5a5;font-size:13px}
+#aim{position:fixed;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;pointer-events:none;z-index:12;opacity:0;transition:transform .12s}
 body.g #aim{opacity:1}
-#aim.hot{transform:scale(2.4);border-color:#f59e0b;background:rgba(245,158,11,.22)}
-#hud{position:fixed;top:14px;left:16px;z-index:12;font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(232,238,246,.9);text-shadow:0 1px 6px #000;pointer-events:none;white-space:pre-line;opacity:0;transition:opacity .25s;max-width:420px}
-body.g #hud.on{opacity:1}
-#tip{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:12;padding:7px 14px;border-radius:6px;background:rgba(8,12,20,.82);border:1px solid rgba(139,233,245,.28);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6f6fa;pointer-events:none;opacity:0;transition:opacity .18s;text-align:center;max-width:520px;backdrop-filter:blur(6px)}
+#aim::before,#aim::after{content:"";position:absolute;background:rgba(139,233,245,.8)}
+#aim::before{left:5px;top:0;width:2px;height:12px}
+#aim::after{top:5px;left:0;width:12px;height:2px}
+#aim.hot{transform:scale(1.55) rotate(45deg)}
+#aim.hot::before,#aim.hot::after{background:#f59e0b}
+.topbar{position:fixed;top:14px;left:14px;right:14px;z-index:16;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;opacity:0;transition:opacity .25s}
+body.g .topbar{opacity:1}
+.dock{display:flex;flex-wrap:wrap;align-items:center;gap:6px;pointer-events:auto;background:rgba(8,12,20,.78);border:1px solid rgba(139,233,245,.2);padding:6px 8px;border-radius:10px;backdrop-filter:blur(8px)}
+.pill{background:rgba(255,255,255,.04);color:#b7cde0;border:1px solid rgba(139,233,245,.2);padding:5px 10px;border-radius:7px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:all .14s;display:inline-flex;align-items:center;gap:5px}
+.pill:hover{background:rgba(56,189,248,.16);color:#fff;border-color:rgba(56,189,248,.48)}
+.pill.on{background:rgba(56,189,248,.22);color:#e0f7ff;border-color:#38bdf8}
+.pill.uv{background:rgba(168,85,247,.25);color:#f3e8ff;border-color:#c084fc}
+.pill.warm{background:rgba(245,158,11,.22);color:#fef3c7;border-color:#f59e0b}
+.pill.acc{background:rgba(245,158,11,.2);color:#fde68a;border-color:rgba(245,158,11,.5)}
+.pill.acc:hover{background:rgba(245,158,11,.36)}
+#evbtn{color:#6ee7b7;border-color:rgba(110,231,183,.38)}
+#drawer{position:fixed;top:64px;left:14px;z-index:18;width:min(350px,calc(100vw - 28px));max-height:calc(100vh - 180px);overflow-y:auto;background:rgba(8,12,20,.92);border:1px solid rgba(139,233,245,.26);border-radius:10px;padding:12px;display:none;flex-direction:column;gap:8px;backdrop-filter:blur(10px)}
+#drawer.on{display:flex}
+.wcard{padding:8px 10px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px}
+.whead{display:flex;justify-content:space-between;align-items:center;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
+.wtag{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(56,189,248,.15);color:#7dd3fc}
+.wnote{font-size:11.5px;color:#b8cade;line-height:1.4}
+.wacts{display:flex;gap:6px}
+#helpCard{position:fixed;top:64px;right:14px;z-index:18;width:290px;background:rgba(8,12,20,.92);border:1px solid rgba(139,233,245,.26);border-radius:10px;padding:12px;font:11.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9d9ea;display:none;backdrop-filter:blur(10px)}
+#helpCard.on{display:block}
+#tip{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:15;padding:7px 14px;border-radius:8px;background:rgba(7,11,18,.88);border:1px solid rgba(245,158,11,.4);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fef3c7;pointer-events:none;opacity:0;transition:opacity .15s;text-align:center;max-width:540px}
 #tip.on{opacity:1}
-#tl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;width:min(760px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:rgba(7,11,18,.84);border:1px solid rgba(139,233,245,.22);display:flex;flex-direction:column;gap:7px;backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s}
+#banner{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:15;padding:10px 16px;border-radius:9px;background:rgba(7,12,20,.9);border:1px solid rgba(56,189,248,.42);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e0f7ff;max-width:520px;text-align:center;opacity:0;pointer-events:none;transition:opacity .22s;white-space:pre-line}
+#banner.on{opacity:1}
+#tl{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:16;width:min(820px,calc(100vw - 28px));padding:10px 14px;border-radius:12px;background:rgba(7,11,18,.88);border:1px solid rgba(139,233,245,.24);display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s}
 body.g #tl{opacity:1;pointer-events:auto}
-.tl-row{display:flex;align-items:center;gap:10px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
-#clk{color:#fbbf24;font-weight:700;min-width:86px;letter-spacing:.05em}
-#scrubber{flex:1;accent-color:#38bdf8;cursor:pointer;height:4px}
-.btn{background:rgba(56,189,248,.14);color:#c7f2fc;border:1px solid rgba(56,189,248,.38);padding:4px 10px;border-radius:5px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:background .15s}
-.btn:hover{background:rgba(56,189,248,.28)}
-.btn.acc{background:rgba(245,158,11,.18);color:#fde68a;border-color:rgba(245,158,11,.45)}
-.btn.acc:hover{background:rgba(245,158,11,.34)}
-#marks{position:relative;height:14px;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8aa4bf;display:flex;justify-content:space-between}
-#deduce{position:fixed;inset:0;z-index:25;background:rgba(4,7,12,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px}
+.tl-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#clk{color:#fbbf24;font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;min-width:92px}
+.track{position:relative;flex:1;min-width:200px;height:26px;display:flex;align-items:center}
+#scrubber{width:100%;accent-color:#38bdf8;cursor:pointer;position:relative;z-index:2}
+#pips{position:absolute;inset:0 6px;pointer-events:none;z-index:3}
+.pip{position:absolute;top:1px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;border:1px solid #05070c;box-shadow:0 0 6px currentColor}
+#deduce{position:fixed;inset:0;z-index:30;background:rgba(4,7,12,.82);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px}
 #deduce.on{display:flex}
-.panel{width:min(540px,100%);background:#0b111c;border:1px solid rgba(139,233,245,.32);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
-.panel h2{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:#8be9f5;font-weight:500}
+.panel{width:min(580px,100%);max-height:92vh;overflow-y:auto;background:#0a101b;border:1px solid rgba(139,233,245,.32);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 70px rgba(0,0,0,.8)}
+.panel h2{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:#8be9f5;font-weight:600}
 .panel p{font-size:12.5px;color:#b2c4d8;line-height:1.5}
-.lbl{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7dd3fc;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;display:block}
-.panel select,.panel input[type=range]{width:100%;background:#060a11;color:#e8eef6;border:1px solid rgba(139,233,245,.26);border-radius:6px;padding:8px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.lbl{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7dd3fc;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .hyp{display:flex;flex-direction:column;gap:7px}
-.hyp label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:12.5px;line-height:1.4;cursor:pointer}
-.hyp label:hover{border-color:rgba(139,233,245,.4)}
+.hyp label{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);font-size:12.5px;line-height:1.4;cursor:pointer}
+.hyp label:hover{border-color:rgba(56,189,248,.48)}
 #dmsg{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;min-height:18px;color:#fca5a5}
 #dmsg.ok{color:#6ee7b7}
-.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-#banner{position:fixed;top:16px;right:18px;z-index:16;padding:10px 14px;border-radius:8px;background:rgba(7,12,20,.88);border:1px solid rgba(245,158,11,.45);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#fde68a;max-width:340px;opacity:0;pointer-events:none;transition:opacity .25s}
-#banner.on{opacity:1}
+.acts{display:flex;justify-content:flex-end;gap:8px}
 </style>
 </head>
 <body class="l">
 <canvas id="c"></canvas>
 <div id="load">
-  <h1>Silent Witness</h1>
-  <div id="bar"><div id="b"></div></div>
-  <div id="s">Waking WebGPU…</div>
+  <div class="boot">
+    <div class="boot-tag">FORENSIC ECHO RECONSTRUCTION // 03:13:30–03:14:00</div>
+    <h1>Silent Witness</h1>
+    <div id="bar"><div id="b"></div></div>
+    <div id="s">Initializing WebGPU spatial renderer…</div>
+  </div>
 </div>
 <div id="aim"></div>
-<div id="hud" class="on"></div>
+<div class="topbar">
+  <div class="dock">
+    <button class="pill on" data-case="0">01 STUDY</button>
+    <button class="pill" data-case="1">02 CONSERVATORY</button>
+    <button class="pill" data-case="2">03 VAULT</button>
+    <button class="pill" id="evbtn">EVIDENCE 0/6 [I]</button>
+  </div>
+  <div class="dock">
+    <button class="pill warm" id="torchBtn">TORCH: WARM [V]</button>
+    <button class="pill" id="crouchBtn">STAND [C]</button>
+    <button class="pill" id="muteBtn">AUDIO: ON [M]</button>
+    <button class="pill" id="helpBtn">CONTROLS [H]</button>
+  </div>
+</div>
+<div id="drawer"></div>
+<div id="helpCard">
+  <strong>REAL-WORLD CONTROLS</strong><br>
+  • <strong>W A S D / Arrows</strong> — Walk (solid furniture collision)<br>
+  • <strong>Space</strong> — Jump<br>
+  • <strong>C</strong> — Toggle Crouch (inspect low clues)<br>
+  • <strong>Click / Drag</strong> — Look around room<br>
+  • <strong>E / F / Click</strong> — Scan Witness Object<br>
+  • <strong>V</strong> — Cycle Torch (Warm / UV Latent / Off)<br>
+  • <strong>P</strong> — Play/Pause Timeline &nbsp;|&nbsp; <strong>[ / ]</strong> — Scrub<br>
+  • <strong>I</strong> — Evidence Notebook &nbsp;|&nbsp; <strong>Tab</strong> — Accuse
+</div>
 <div id="tip"></div>
 <div id="banner"></div>
 <div id="tl">
-  <div class="tl-row">
+  <div class="tl-top">
     <span id="clk">03:13:30.0</span>
-    <button class="btn" id="play">PAUSE</button>
-    <input type="range" id="scrubber" min="0" max="30" step="0.05" value="0">
-    <button class="btn acc" id="accuse">ACCUSE [Tab]</button>
+    <button class="pill" id="back1">-1s</button>
+    <button class="pill on" id="play">PAUSE [P]</button>
+    <button class="pill" id="fwd1">+1s</button>
+    <button class="pill" id="spdBtn">1.0x</button>
+    <div class="track">
+      <div id="pips"></div>
+      <input type="range" id="scrubber" min="0" max="30" step="0.05" value="0">
+    </div>
+    <button class="pill acc" id="accuse">ACCUSE [Tab]</button>
   </div>
-  <div id="marks"><span>03:13:30</span><span>03:13:40</span><span>03:13:50</span><span>03:14:00</span></div>
 </div>
 <div id="deduce">
   <div class="panel">
     <h2 id="dtitle">Forensic Deduction</h2>
-    <p id="dsub">Pin the tampered or contradicting witness, the exact timestamp where physical truth broke, and what really happened.</p>
-    <div><span class="lbl">1. Lying / Tampered Witness Object</span><select id="dobj"></select></div>
-    <div><span class="lbl">2. Contradiction Timestamp: <strong id="dtlbl">03:13:45</strong></span><input type="range" id="dtime" min="0" max="30" step="1" value="15"></div>
+    <p>Select the tampered or contradicting witness, snap to the exact timestamp where physical truth broke, and lock the true reconstruction.</p>
+    <div><span class="lbl">1. Lying / Tampered Witness Object</span><div class="chips" id="dchips"></div></div>
+    <div><span class="lbl">2. Contradiction Timestamp: <strong id="dtlbl">03:13:45</strong> <button class="pill" id="dsnap" style="margin-left:8px;padding:2px 7px">Use Timeline Time</button></span><input type="range" id="dtime" min="0" max="30" step="1" value="15" style="width:100%;accent-color:#f59e0b"></div>
     <div><span class="lbl">3. True Reconstruction</span><div class="hyp" id="dhyp"></div></div>
     <div id="dmsg"></div>
     <div class="acts">
-      <button class="btn" id="dclose">Return [Esc]</button>
-      <button class="btn acc" id="dsubmit">Lock Deduction</button>
+      <button class="pill" id="dclose">Return [Esc]</button>
+      <button class="pill acc" id="dsubmit">Lock Deduction</button>
     </div>
   </div>
 </div>

@@ -1,8 +1,8 @@
 # SILENT WITNESS
 
-**A 3D WebGPU forensic echo mystery — compiled into a single ~51 KB HTML file with zero external textures, models, or audio files.**
+**A 3D WebGPU forensic echo mystery — built with solid 3D physics, a dual-mode Warm/UV Forensic Torch, interactive timeline pips, and procedural Web Audio inside one ~65 KB HTML file.**
 
-> *Every inanimate object remembers the last 30 seconds (`03:13:30` – `03:14:00`) of whatever interacted with its senses. Scrub time, overlap their holographic memories in 3D, and catch the one witness whose story breaks physical reality.*
+> *Every inanimate object remembers the last 30 seconds (`03:13:30` – `03:14:00`) of whatever interacted with its senses. Explore solid 3D rooms, reveal latent floor marks under UV light, scrub clickable event pips, and catch the one witness whose testimony breaks reality.*
 
 **▶ Play Live: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
 
@@ -16,48 +16,47 @@
 | **Case 02 — The Glass Conservatory** | ![Case 02 The Glass Conservatory](.github/screenshots/case02-conservatory.jpg) |
 | **Case 03 — The Silent Vault** | ![Case 03 The Silent Vault](.github/screenshots/case03-vault.jpg) |
 
-## How to Play
+## What's Inside
 
-1. Open **[kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)** in desktop **Chrome** or **Edge** (WebGPU required), **or** download [`index.html`](index.html) and open it directly from disk.
-2. Walk the room (`WASD` / Arrows), click to look around, and press `E` (or click) while aiming at glowing Witness Objects to unlock their 30-second sensory channels:
-   - **VISUAL** (Mirrors / Water Basin) — projects translucent 3D sight-cones and silhouettes
-   - **STEP** (Floorboards / Gravel / Tiles) — pulses glowing footstep paths and drag trails
-   - **THERMAL** (Teacup / Plinth / Hearth) — emits rising heat plumes at contact timestamps
-   - **SOUND** (Clock / Bell Jar / Chronometer) — radiates expanding 3D acoustic shockwave rings
-   - **SHADOW** (Desk Lamp / Skylight Prism) — records overhead and directional light eclipses
-   - **LOCK** (Wall Safe / Corridor Lock / Vault Seal) — logs dial turns and forced entry pulses
-3. Drag the bottom **Forensic Timeline** (`Space` play/pause, `[` / `]` scrub) to overlap memories in real time, then press `Tab` (**ACCUSE**) to lock in the lying witness object, contradiction timestamp, and true reconstruction.
+- **Real 3D World & Physics:** Solid AABB furniture collision, jump (`Space`) & crouch (`C`) to inspect low floor marks, and recessed mulioned windows looking out onto a moonlit stormy night sky with falling rain.
+- **Forensic Torch (`V`):** Cycle between **Warm Beam**, **UV Latent Spectrum** (revealing hidden drag trails, chalk marks, and boot prints on the floor shader), and **Off**.
+- **Interactive Evidence Notebook (`I`) & Clickable Timeline Pips:** Scanning a Witness Object unlocks color-coded event pips on the timeline bar (`-1s`, `+1s`, `0.5x/1x/2x` speed) and lets you jump your camera straight toward any scanned object.
+- **6 Sensory Channels:** `VISUAL` sight-cones & silhouettes, `STEP` footstep paths, `THERMAL` heat plumes, `SOUND` expanding shockwaves, `SHADOW` eclipses, and `LOCK` seal pulses.
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | `W` `A` `S` `D` / `Arrows` | Walk (`Shift` to sprint) |
+| `Space` | Jump |
+| `C` | Toggle Crouch (inspect low clues) |
 | `Click` / `Mouse` | Lock camera & look around (or click-drag) |
 | `E` / `F` / `Click` | Scan Witness Object under reticle |
-| `Space` | Play / Pause 30-second timeline |
-| `[` / `]` or Slider | Scrub timeline backward / forward (`03:13:30` – `03:14:00`) |
+| `V` | Cycle Torch (`Warm` / `UV Latent` / `Off`) |
+| `P` | Play / Pause 30-second timeline |
+| `[` / `]` or `-1s` / `+1s` | Scrub timeline (`03:13:30` – `03:14:00`) |
+| `I` | Toggle Evidence Notebook drawer |
 | `Tab` | Open / close Forensic Deduction panel |
 | `M` | Mute / unmute procedural Web Audio |
-| `H` | Toggle minimalist HUD |
+| `H` | Toggle Controls card |
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html           # Standalone compiled game (~51 KB)
+├── index.html           # Standalone compiled game (~65 KB)
 └── source/
     ├── package.json     # esbuild devDependency
     ├── build.mjs        # Minifies & bundles source/src/* into ../index.html
     ├── server.mjs       # Local static dev server
-    ├── template.html    # Inline SVG favicon, canvas & timeline UI
+    ├── template.html    # Inline SVG favicon, custom forensic docks, drawer & timeline UI
     └── src/
-        ├── math.js      # Reversed-Z matrices & procedural MeshBuilder
-        ├── audio.js     # Sample-free Web Audio rain, ticks & witness chimes
-        ├── cases.js     # 3 handcrafted 3D forensic cases & timelines
-        ├── shaders.js   # WGSL PBR room, hologram & acoustic FX shaders
-        ├── scene.js     # Room mesh builder & timeline FX evaluator
-        └── main.js      # WebGPU loop, raycast scanner & deduction logic
+        ├── math.js      # Reversed-Z matrices, AABB collision & MeshBuilder
+        ├── audio.js     # Sample-free Web Audio rain, footsteps, ticks & chimes
+        ├── cases.js     # 3 handcrafted 3D forensic cases & event pips
+        ├── shaders.js   # WGSL exterior sky, PBR room, UV latent reveal & hologram FX
+        ├── scene.js     # Architectural room builder, colliders & timeline FX evaluator
+        └── main.js      # WebGPU loop, jump/crouch physics, scanner & deduction logic
 ```
 
 ## Build Locally

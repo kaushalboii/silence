@@ -1,20 +1,11 @@
 // ============================================================================
-// Math, reversed-Z perspective, camera basis, and procedural 3D MeshBuilder
+// Math, reversed-Z perspective, camera basis, AABB collision & MeshBuilder
 // ============================================================================
 const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan } = Math;
 const TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-
-let _seed = 133742;
-const rnd = () => {
-  _seed = (_seed + 0x6D2B79F5) | 0;
-  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-const rr = (a, b) => a + (b - a) * rnd();
 
 function mat4Mul(a, b) {
   const o = new Float32Array(16);
@@ -56,6 +47,32 @@ function makeCamMatrices(eye, yaw, pitch, fovDeg, aspect, near = 0.08) {
     0, 0, near, 0,
   ]);
   return { vp: mat4Mul(P, V), fwd, right, up, thf };
+}
+
+// Resolve circle-vs-AABB collision in XZ plane so player cannot walk through solid furniture
+function resolveXZ(x, z, r, boxes) {
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const cx = clamp(x, b[0], b[1]);
+    const cz = clamp(z, b[2], b[3]);
+    const dx = x - cx, dz = z - cz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      if (d2 > 1e-6) {
+        const d = sqrt(d2);
+        x = cx + (dx / d) * r;
+        z = cz + (dz / d) * r;
+      } else {
+        const dl = abs(x - b[0]), dr = abs(b[1] - x), dt = abs(z - b[2]), db = abs(b[3] - z);
+        const m = min(dl, dr, dt, db);
+        if (m === dl) x = b[0] - r;
+        else if (m === dr) x = b[1] + r;
+        else if (m === dt) z = b[2] - r;
+        else z = b[3] + r;
+      }
+    }
+  }
+  return [x, z];
 }
 
 // Vertex layout (32 bytes / 8 floats): px, py, pz, nx, ny, nz, matId, meta
@@ -134,9 +151,8 @@ class MeshBuilder {
   }
 
   cone(cx, cy, cz, dirYaw, len, halfAng, mat = 0, meta = 0) {
-    // Open cone projecting outward along dirYaw in XZ for sight-cones
     const tip = this.add(cx, cy, cz, 0, 1, 0, mat, meta);
-    const seg = 20, r = len * tan(halfAng);
+    const seg = 22, r = len * tan(halfAng);
     const fx = sin(dirYaw), fz = -cos(dirYaw), rx = cos(dirYaw), rz = sin(dirYaw);
     const ringBase = this.nv;
     for (let s = 0; s <= seg; s++) {
@@ -150,14 +166,11 @@ class MeshBuilder {
   }
 
   ghost(mat = 8, meta = 0) {
-    // Unit forensic silhouette centered at ground y=0, height ~1.72m
-    this.cyl(0, 0.55, 0, 0.30, 0.20, 1.10, 14, mat, meta, true);
-    this.cyl(0, 1.24, 0, 0.22, 0.14, 0.32, 14, mat, meta, true);
+    this.cyl(0, 0.55, 0, 0.28, 0.19, 1.08, 14, mat, meta, true);
+    this.cyl(0, 1.24, 0, 0.22, 0.14, 0.30, 14, mat, meta, true);
     this.cyl(0, 1.56, 0, 0.12, 0.11, 0.24, 14, mat, meta, true);
-    this.box(0, 1.18, -0.06, 0.52, 0.16, 0.22, mat, meta, 0);
+    this.box(0, 1.18, -0.04, 0.50, 0.16, 0.20, mat, meta, 0);
   }
 
-  pack() {
-    return { vb: new Float32Array(this.v), ib: new Uint32Array(this.i) };
-  }
+  pack() { return { vb: new Float32Array(this.v), ib: new Uint32Array(this.i) }; }
 }
