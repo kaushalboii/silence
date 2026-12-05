@@ -1,0 +1,14 @@
+{
+  "name": "silent-witness",
+  "private": true,
+  "description": "SILENT WITNESS — 3D WebGPU forensic echo mystery bundled into one HTML file",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node build.mjs",
+    "build:readable": "node build.mjs --readable"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

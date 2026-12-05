@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SILENT WITNESS</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b12'/%3E%3Cpath d='M8 32 Q32 10 56 32 Q32 54 8 32 Z' fill='none' stroke='%234de2e8' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%23070b12'/%3E%3C/svg%3E">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070c;color:#e8eef6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .4s ease}
+body.l #c{filter:blur(10px) brightness(.55)}
+body.lock #c{cursor:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:30;pointer-events:none;opacity:0;transition:opacity .4s}
+body.l #load{opacity:1;pointer-events:auto}
+#load h1{font-size:20px;letter-spacing:.45em;font-weight:400;text-transform:uppercase;color:#8be9f5}
+#bar{width:260px;height:2px;background:rgba(77,226,232,.18);overflow:hidden;border-radius:2px}
+#b{width:100%;height:100%;background:linear-gradient(90deg,#38bdf8,#f59e0b);transform-origin:left;transform:scaleX(0)}
+#s{font-size:12px;letter-spacing:.08em;color:#b4c6d8;text-align:center;max-width:440px;line-height:1.5}
+body.e #bar{display:none}
+body.e #s{color:#fca5a5;font-size:14px}
+#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;border:1.5px solid rgba(139,233,245,.75);pointer-events:none;z-index:10;transition:transform .14s,border-color .14s,background .14s;opacity:0}
+body.g #aim{opacity:1}
+#aim.hot{transform:scale(2.4);border-color:#f59e0b;background:rgba(245,158,11,.22)}
+#hud{position:fixed;top:14px;left:16px;z-index:12;font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(232,238,246,.9);text-shadow:0 1px 6px #000;pointer-events:none;white-space:pre-line;opacity:0;transition:opacity .25s;max-width:420px}
+body.g #hud.on{opacity:1}
+#tip{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:12;padding:7px 14px;border-radius:6px;background:rgba(8,12,20,.82);border:1px solid rgba(139,233,245,.28);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6f6fa;pointer-events:none;opacity:0;transition:opacity .18s;text-align:center;max-width:520px;backdrop-filter:blur(6px)}
+#tip.on{opacity:1}
+#tl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;width:min(760px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:rgba(7,11,18,.84);border:1px solid rgba(139,233,245,.22);display:flex;flex-direction:column;gap:7px;backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s}
+body.g #tl{opacity:1;pointer-events:auto}
+.tl-row{display:flex;align-items:center;gap:10px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#clk{color:#fbbf24;font-weight:700;min-width:86px;letter-spacing:.05em}
+#scrubber{flex:1;accent-color:#38bdf8;cursor:pointer;height:4px}
+.btn{background:rgba(56,189,248,.14);color:#c7f2fc;border:1px solid rgba(56,189,248,.38);padding:4px 10px;border-radius:5px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:background .15s}
+.btn:hover{background:rgba(56,189,248,.28)}
+.btn.acc{background:rgba(245,158,11,.18);color:#fde68a;border-color:rgba(245,158,11,.45)}
+.btn.acc:hover{background:rgba(245,158,11,.34)}
+#marks{position:relative;height:14px;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8aa4bf;display:flex;justify-content:space-between}
+#deduce{position:fixed;inset:0;z-index:25;background:rgba(4,7,12,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px}
+#deduce.on{display:flex}
+.panel{width:min(540px,100%);background:#0b111c;border:1px solid rgba(139,233,245,.32);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.panel h2{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:#8be9f5;font-weight:500}
+.panel p{font-size:12.5px;color:#b2c4d8;line-height:1.5}
+.lbl{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7dd3fc;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;display:block}
+.panel select,.panel input[type=range]{width:100%;background:#060a11;color:#e8eef6;border:1px solid rgba(139,233,245,.26);border-radius:6px;padding:8px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.hyp{display:flex;flex-direction:column;gap:7px}
+.hyp label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:12.5px;line-height:1.4;cursor:pointer}
+.hyp label:hover{border-color:rgba(139,233,245,.4)}
+#dmsg{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;min-height:18px;color:#fca5a5}
+#dmsg.ok{color:#6ee7b7}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+#banner{position:fixed;top:16px;right:18px;z-index:16;padding:10px 14px;border-radius:8px;background:rgba(7,12,20,.88);border:1px solid rgba(245,158,11,.45);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#fde68a;max-width:340px;opacity:0;pointer-events:none;transition:opacity .25s}
+#banner.on{opacity:1}
+</style>
+</head>
+<body class="l">
+<canvas id="c"></canvas>
+<div id="load">
+  <h1>Silent Witness</h1>
+  <div id="bar"><div id="b"></div></div>
+  <div id="s">Waking WebGPU…</div>
+</div>
+<div id="aim"></div>
+<div id="hud" class="on"></div>
+<div id="tip"></div>
+<div id="banner"></div>
+<div id="tl">
+  <div class="tl-row">
+    <span id="clk">03:13:30.0</span>
+    <button class="btn" id="play">PAUSE</button>
+    <input type="range" id="scrubber" min="0" max="30" step="0.05" value="0">
+    <button class="btn acc" id="accuse">ACCUSE [Tab]</button>
+  </div>
+  <div id="marks"><span>03:13:30</span><span>03:13:40</span><span>03:13:50</span><span>03:14:00</span></div>
+</div>
+<div id="deduce">
+  <div class="panel">
+    <h2 id="dtitle">Forensic Deduction</h2>
+    <p id="dsub">Pin the tampered or contradicting witness, the exact timestamp where physical truth broke, and what really happened.</p>
+    <div><span class="lbl">1. Lying / Tampered Witness Object</span><select id="dobj"></select></div>
+    <div><span class="lbl">2. Contradiction Timestamp: <strong id="dtlbl">03:13:45</strong></span><input type="range" id="dtime" min="0" max="30" step="1" value="15"></div>
+    <div><span class="lbl">3. True Reconstruction</span><div class="hyp" id="dhyp"></div></div>
+    <div id="dmsg"></div>
+    <div class="acts">
+      <button class="btn" id="dclose">Return [Esc]</button>
+      <button class="btn acc" id="dsubmit">Lock Deduction</button>
+    </div>
+  </div>
+</div>
+<script>(async()=>{const { sin, cos, sqrt, min, max, abs, floor, ceil, PI, atan2, hypot, exp, tan } = Math;
+const TAU = PI * 2;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const mix = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+let _seed = 133742;
+const rnd = () => {
+_seed = (_seed + 0x6D2B79F5) | 0;
+let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const rr = (a, b) => a + (b - a) * rnd();
+function mat4Mul(a, b) {
+const o = new Float32Array(16);
+for (let c = 0; c < 4; c++) {
+const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+o[c * 4]     = a[0] * b0 + a[4] * b1 + a[8]  * b2 + a[12] * b3;
+o[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9]  * b2 + a[13] * b3;
+o[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+o[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+}
+return o;
+}
+function makeCamMatrices(eye, yaw, pitch, fovDeg, aspect, near = 0.08) {
+const cp = cos(pitch), sp = sin(pitch), sy = sin(yaw), cy = cos(yaw);
+const fwd = [sy * cp, sp, -cy * cp];
+const right = [cy, 0, sy];
+const up = [
+right[1] * fwd[2] - right[2] * fwd[1],
+right[2] * fwd[0] - right[0] * fwd[2],
+right[0] * fwd[1] - right[1] * fwd[0],
+];
+const ex = eye[0], ey = eye[1], ez = eye[2];
+const V = new Float32Array([
+right[0], up[0], -fwd[0], 0,
+right[1], up[1], -fwd[1], 0,
+right[2], up[2], -fwd[2], 0,
+-(right[0] * ex + right[1] * ey + right[2] * ez),
+-(up[0] * ex + up[1] * ey + up[2] * ez),
+fwd[0] * ex + fwd[1] * ey + fwd[2] * ez,
+1,
+]);
+const thf = tan((fovDeg * PI) / 360);
+const f = 1 / thf;
+const P = new Float32Array([
+f / aspect, 0, 0, 0,
+0, f, 0, 0,
+0, 0, 0, -1,
+0, 0, near, 0,
+]);
+return { vp: mat4Mul(P, V), fwd, right, up, thf };
+}
+class MeshBuilder {
+constructor() { this.v = []; this.i = []; }
+get nv() { return this.v.length / 8; }
+add(x, y, z, nx, ny, nz, mat = 0, meta = 0) {
+const idx = this.nv;
+this.v.push(x, y, z, nx, ny, nz, mat, meta);
+return idx;
+}
+tri(a, b, c) { this.i.push(a, b, c); }
+quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
+box(cx, cy, cz, sx, sy, sz, mat = 0, meta = 0, yaw = 0) {
+const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+const c = cos(yaw), s = sin(yaw);
+const xf = (x, y, z, dir) => {
+const rx = x * c + z * s, rz = -x * s + z * c;
+return dir ? [rx, y, rz] : [cx + rx, cy + y, cz + rz];
+};
+const faces = [
+[[0, 0, 1], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]],
+[[0, 0, -1], [hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]],
+[[1, 0, 0], [hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]],
+[[-1, 0, 0], [-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]],
+[[0, 1, 0], [-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]],
+[[0, -1, 0], [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]],
+];
+for (const [n, a, b, c2, d] of faces) {
+const wn = xf(n[0], n[1], n[2], true);
+const base = this.nv;
+for (const p of [a, b, c2, d]) {
+const wp = xf(p[0], p[1], p[2], false);
+this.add(wp[0], wp[1], wp[2], wn[0], wn[1], wn[2], mat, meta);
+}
+this.quad(base, base + 1, base + 2, base + 3);
+}
+}
+cyl(cx, cy, cz, r0, r1, h, seg = 16, mat = 0, meta = 0, cap = true) {
+const base = this.nv, dr = r0 - r1, nl = hypot(h, dr) || 1;
+const nr = h / nl, ny = dr / nl;
+for (let yk = 0; yk <= 1; yk++) {
+const y = cy + (yk - 0.5) * h, r = yk ? r1 : r0;
+for (let s = 0; s <= seg; s++) {
+const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
+this.add(cx + r * ca, y, cz + r * sa, nr * ca, ny, nr * sa, mat, meta);
+}
+}
+const row = seg + 1;
+for (let s = 0; s < seg; s++) {
+const a = base + s;
+this.quad(a, a + row, a + row + 1, a + 1);
+}
+if (cap) {
+if (r1 > 1e-4) {
+const tc = this.add(cx, cy + h * 0.5, cz, 0, 1, 0, mat, meta);
+for (let s = 0; s < seg; s++) {
+const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
+const v0 = this.add(cx + r1 * cos(a0), cy + h * 0.5, cz + r1 * sin(a0), 0, 1, 0, mat, meta);
+const v1 = this.add(cx + r1 * cos(a1), cy + h * 0.5, cz + r1 * sin(a1), 0, 1, 0, mat, meta);
+this.tri(tc, v1, v0);
+}
+}
+if (r0 > 1e-4) {
+const bc = this.add(cx, cy - h * 0.5, cz, 0, -1, 0, mat, meta);
+for (let s = 0; s < seg; s++) {
+const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
+const v0 = this.add(cx + r0 * cos(a0), cy - h * 0.5, cz + r0 * sin(a0), 0, -1, 0, mat, meta);
+const v1 = this.add(cx + r0 * cos(a1), cy - h * 0.5, cz + r0 * sin(a1), 0, -1, 0, mat, meta);
+this.tri(bc, v0, v1);
+}
+}
+}
+}
+cone(cx, cy, cz, dirYaw, len, halfAng, mat = 0, meta = 0) {
+const tip = this.add(cx, cy, cz, 0, 1, 0, mat, meta);
+const seg = 20, r = len * tan(halfAng);
+const fx = sin(dirYaw), fz = -cos(dirYaw), rx = cos(dirYaw), rz = sin(dirYaw);
+const ringBase = this.nv;
+for (let s = 0; s <= seg; s++) {
+const a = (s / seg) * TAU, ca = cos(a), sa = sin(a);
+const px = cx + fx * len + rx * r * ca;
+const py = cy + r * sa * 0.55;
+const pz = cz + fz * len + rz * r * ca;
+this.add(px, py, pz, rx * ca, sa * 0.6, rz * ca, mat, meta);
+}
+for (let s = 0; s < seg; s++) this.tri(tip, ringBase + s, ringBase + s + 1);
+}
+ghost(mat = 8, meta = 0) {
+this.cyl(0, 0.55, 0, 0.30, 0.20, 1.10, 14, mat, meta, true);
+this.cyl(0, 1.24, 0, 0.22, 0.14, 0.32, 14, mat, meta, true);
+this.cyl(0, 1.56, 0, 0.12, 0.11, 0.24, 14, mat, meta, true);
+this.box(0, 1.18, -0.06, 0.52, 0.16, 0.22, mat, meta, 0);
+}
+pack() {
+return { vb: new Float32Array(this.v), ib: new Uint32Array(this.i) };
+}
+}
+let AC, OUT, muted = false;
+let sfxNode = null;
+const VOL = 0.7;
+function mkSound(ac) {
+const sr = ac.sampleRate;
+const N = (C, o, ...to) => {
+const n = new C(ac, o);
+for (const d of to) n.connect(d);
+if (n.start) n.start();
+return n;
+};
+const G = (gain, ...to) => N(GainNode, { gain }, ...to);
+const BQ = (type, frequency, Q, ...to) => N(BiquadFilterNode, { type, frequency, Q }, ...to);
+const mkNoise = (secs, f) => {
+const n = (sr * secs) | 0;
+const b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: sr });
+f(b.getChannelData(0), n); f(b.getChannelData(1), n);
+return b;
+};
+const rainBuf = mkNoise(8, (d, n) => {
+for (let i = 0, b = 0; i < n; i++) {
+b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03;
+d[i] = b * 2.8;
+}
+});
+const ir = mkNoise(3.2, (d, n) => {
+for (let i = 0, b = 0; i < n; i++) {
+const t = i / sr;
+b += (Math.random() * 2 - 1 - b) * 0.08;
+d[i] = b * exp(-t * 1.9) * (1 - i / n);
+}
+});
+const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.004, release: 0.3 }, ac.destination);
+const out = OUT = G(0, lim);
+const wet = N(ConvolverNode, { buffer: ir }, out);
+N(AudioBufferSourceNode, { buffer: rainBuf, loop: true }, BQ('bandpass', 720, 0.5, G(0.14, out, G(0.35, wet))));
+[55, 82.41, 110].forEach((f, i) => N(OscillatorNode, { type: i ? 'sine' : 'triangle', frequency: f }, G(0.018 - i * 0.003, out)));
+out.gain.setTargetAtTime(VOL, ac.currentTime, 0.8);
+const tone = (freq, dur, gain = 0.08, type = 'sine', pan = 0) => {
+const t = ac.currentTime;
+const p = N(StereoPannerNode, { pan: clamp(pan, -0.9, 0.9) }, out, G(0.8, wet));
+const g = G(0, p);
+const o = N(OscillatorNode, { type, frequency: freq }, g);
+g.gain.setValueAtTime(0, t);
+g.gain.linearRampToValueAtTime(gain, t + 0.012);
+g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.stop(t + dur + 0.04);
+};
+return {
+tick(scrub = false) {
+tone(scrub ? 1280 : 880, 0.045, scrub ? 0.035 : 0.025, 'triangle');
+},
+scan(sense) {
+const base = { VISUAL: 523.25, STEP: 146.83, THERMAL: 392, SOUND: 659.25, SHADOW: 220, LOCK: 784 }[sense] || 440;
+tone(base, 0.55, 0.075, 'sine');
+tone(base * 1.5, 0.75, 0.04, 'triangle');
+},
+pulse(sense) {
+const f = { SOUND: 587.33, LOCK: 987.77, STEP: 110, THERMAL: 329.63 }[sense] || 440;
+tone(f, 0.24, 0.045, 'sine');
+},
+solved() {
+[293.66, 369.99, 440, 587.33].forEach((f, i) => setTimeout(() => tone(f, 1.3, 0.07, 'sine'), i * 90));
+},
+wrong() {
+tone(138, 0.35, 0.09, 'sawtooth');
+tone(110, 0.45, 0.08, 'triangle');
+},
+};
+}
+function initAudio() {
+if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfxNode = mkSound(AC); }
+if (AC.state === 'suspended' && !document.hidden) AC.resume();
+}
+const muteAudio = () => {
+muted = !muted;
+if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
+};
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+const SENSE_COL = {
+VISUAL:  [0.32, 0.92, 1.00],
+STEP:    [1.00, 0.78, 0.25],
+THERMAL: [1.00, 0.42, 0.16],
+SOUND:   [0.45, 0.85, 1.00],
+SHADOW:  [0.72, 0.48, 1.00],
+LOCK:    [1.00, 0.28, 0.42],
+};
+function lerpPath(pts, t) {
+if (t <= pts[0][0]) return [pts[0][1], pts[0][2], false];
+const last = pts[pts.length - 1];
+if (t >= last[0]) return [last[1], last[2], false];
+for (let i = 0; i < pts.length - 1; i++) {
+const a = pts[i], b = pts[i + 1];
+if (t >= a[0] && t <= b[0]) {
+const k = (t - a[0]) / max(0.001, b[0] - a[0]);
+return [mix(a[1], b[1], k), mix(a[2], b[2], k), true];
+}
+}
+return [last[1], last[2], false];
+}
+const CASES = [
+{
+id: 1,
+title: 'CASE 01 // THE STUDY AT 03:14',
+brief: 'The Curator vanished from his locked study. Inspect every witness object and scrub 03:13:30–03:14:00 to catch the impossible alibi.',
+room: { w: 12, d: 10, h: 4.2, spawn: [0, 1.65, 3.6], yaw: 0 },
+props: [
+{ kind: 'desk', pos: [0, 0, -0.4], size: [2.4, 0.78, 1.1], mat: 2 },
+{ kind: 'rug', pos: [0, 0.015, -0.2], size: [5.4, 0.03, 4.2], mat: 3 },
+{ kind: 'pillar', pos: [-5.6, 0, -4.6], size: [0.6, 4.2, 0.6], mat: 1 },
+{ kind: 'pillar', pos: [5.6, 0, -4.6], size: [0.6, 4.2, 0.6], mat: 1 },
+{ kind: 'shelf', pos: [4.9, 0, -1.2], size: [0.8, 2.7, 3.6], mat: 2 },
+{ kind: 'cabinet', pos: [-5.1, 0, -1.6], size: [0.7, 2.3, 2.2], mat: 2 },
+],
+witnesses: [
+{
+id: 'teacup', name: 'Porcelain Teacup', sense: 'THERMAL',
+pos: [0.45, 0.86, -0.35], radius: 0.65,
+summary: 'Warm hands gripped the cup 03:13:33–36, then violent spill at 03:13:48.',
+events: (t) => ({
+heat: (t >= 3 && t <= 19) ? exp(-max(0, t - 18) * 0.4) : 0,
+pulse: abs(t - 18) < 0.7 ? 1 : 0,
+ring: t >= 18 && t < 21 ? (t - 18) * 0.8 : 0,
+}),
+},
+{
+id: 'clock', name: 'Grandfather Clock', sense: 'SOUND',
+pos: [2.6, 1.35, -4.45], radius: 1.0,
+summary: 'Heard latch click at 03:13:44 and heavy struggle thud at 03:13:48.',
+events: (t) => ({
+ring: t >= 14 && t < 17 ? (t - 14) * 2.2 : (t >= 18 && t < 22 ? (t - 18) * 2.6 : 0),
+}),
+},
+{
+id: 'safe', name: 'Wall Safe', sense: 'LOCK',
+pos: [-1.8, 1.45, -4.75], radius: 0.9,
+summary: 'Dial unlocked cleanly at 03:13:41; forced slammed shut at 03:13:46.',
+events: (t) => ({
+pulse: (abs(t - 11) < 0.8 || abs(t - 16) < 0.8) ? 1 : 0,
+ring: t >= 11 && t < 13 ? (t - 11) * 1.4 : (t >= 16 && t < 18 ? (t - 16) * 1.6 : 0),
+}),
+},
+{
+id: 'lamp', name: 'Brass Desk Lamp', sense: 'SHADOW',
+pos: [-0.65, 0.92, -0.55], radius: 0.75,
+summary: 'Beam eclipsed on West side at 03:13:43 and again heavily at 03:13:50.',
+events: (t) => ({
+eclipse: (abs(t - 13) < 1.1 || abs(t - 20) < 1.5) ? 1 : 0,
+beamDir: -1.3,
+}),
+},
+{
+id: 'floor', name: 'West Oak Floorboards', sense: 'STEP',
+pos: [-2.8, 0.08, 0.4], radius: 1.15,
+summary: 'Single walk to Safe (36–42s), then HEAVY DRAG straight past Mirror (49–55s).',
+steps: [
+[6, 0.0, 0.7], [8, -1.1, -1.6], [10, -1.8, -3.5], [13, -1.8, -3.5], [16, -0.4, -0.8],
+[19, -0.4, -0.4], [21, -2.5, -0.1], [23, -3.6, 0.2], [25, -4.4, -1.2],
+],
+events: (t) => {
+const [x, z, moving] = lerpPath([[6,0,.7],[10,-1.8,-3.5],[16,-.4,-.8],[19,-.4,-.4],[21,-2.5,-.1],[25,-4.4,-1.2]], t);
+return { ghostPos: (t >= 6 && t <= 26) ? [x, 0, z] : null, drag: t >= 19 && t <= 25, moving };
+},
+},
+{
+id: 'mirror', name: 'Tall Silver Mirror', sense: 'VISUAL',
+pos: [-4.55, 1.35, 0.2], yaw: 1.57, radius: 1.05,
+summary: 'Shows Curator at Desk (32–47s), shock at 48s — then BLANK EMPTY ROOM 49–60s!',
+events: (t) => ({
+cone: true,
+ghostPos: t <= 18.2 ? [-0.3, 0, -0.2] : null,
+blankAnomaly: t > 18.5 && t <= 25,
+}),
+},
+],
+solution: {
+witnessId: 'mirror',
+time: 21,
+timeTol: 3,
+hypIdx: 1,
+hypotheses: [
+'The Curator unlocked the Wall Safe at 03:13:41 and climbed out the North chimney.',
+'At 03:13:50–51, a painted false screen covered the Silver Mirror while the intruder dragged the Curator past it into the West cabinet.',
+'The Porcelain Teacup never cooled down, proving the entire study memory is from yesterday.',
+],
+},
+},
+{
+id: 2,
+title: 'CASE 02 // THE GLASS CONSERVATORY',
+brief: 'The Cipher Key vanished off the central marble plinth—yet zero footprints crossed the marble tile floor. Find how the thief lied.',
+room: { w: 13, d: 11, h: 5.0, spawn: [0, 1.65, 4.2], yaw: 0 },
+props: [
+{ kind: 'plinth', pos: [0, 0, 0], size: [1.0, 1.15, 1.0], mat: 1 },
+{ kind: 'rug', pos: [2.8, 0.015, 0], size: [4.2, 0.03, 6.2], mat: 4 },
+{ kind: 'ladder', pos: [-4.9, 0, -0.2], size: [0.55, 4.6, 0.45], mat: 2 },
+{ kind: 'rafter', pos: [0, 4.35, -0.1], size: [10.4, 0.25, 0.35], mat: 2 },
+{ kind: 'basin', pos: [-1.4, 0, 2.3], size: [1.9, 0.42, 1.9], mat: 4 },
+{ kind: 'pillar', pos: [5.9, 0, 0], size: [0.7, 5.0, 2.0], mat: 1 },
+],
+witnesses: [
+{
+id: 'plinth', name: 'Cipher Plinth', sense: 'THERMAL',
+pos: [0, 1.25, 0], radius: 0.9,
+summary: 'Warm gloved contact lifted the Cipher Key at 03:13:46.',
+events: (t) => ({ heat: abs(t - 16) < 2.2 ? 1 : 0, ring: t >= 16 && t < 18.5 ? (t - 16) * 1.4 : 0 }),
+},
+{
+id: 'easttile', name: 'East Marble Tiles', sense: 'STEP',
+pos: [3.2, 0.08, 0.2], radius: 1.1,
+summary: 'ZERO pressure detected across the entire 30-second window.',
+events: () => ({ ghostPos: null }),
+},
+{
+id: 'westpath', name: 'West Gravel & Ladder', sense: 'STEP',
+pos: [-4.2, 0.08, 0.4], radius: 1.1,
+summary: 'Light boots approach West Ladder (34–39s), climb UP, and descend at 52–57s.',
+events: (t) => {
+let gp = null;
+if (t >= 4 && t <= 9) gp = lerpPath([[4, -5.0, 2.5], [9, -4.9, -0.2]], t);
+if (t >= 22 && t <= 27) gp = lerpPath([[22, -4.9, -0.2], [27, -5.0, 2.5]], t);
+return { ghostPos: gp ? [gp[0], 0, gp[1]] : null };
+},
+},
+{
+id: 'skylight', name: 'Skylight Prism', sense: 'SHADOW',
+pos: [0, 2.6, -0.1], radius: 1.25,
+summary: 'Overhead silhouette swung along ceiling rafters West -> Plinth (40–45s) & back (48–51s).',
+events: (t) => {
+let gp = null;
+if (t >= 10 && t <= 16) gp = lerpPath([[10, -4.6, -0.1], [16, 0, 0]], t);
+else if (t > 16 && t <= 21) gp = lerpPath([[16, 0, 0], [21, -4.6, -0.1]], t);
+return { ghostPos: gp ? [gp[0], 3.15, gp[1]] : null, eclipse: gp ? 1 : 0 };
+},
+},
+{
+id: 'belljar', name: 'Shattered Bell Jar', sense: 'SOUND',
+pos: [0.55, 1.15, -0.45], radius: 0.8,
+summary: 'Metallic grapple hook clinked ABOVE the plinth at 03:13:45.',
+events: (t) => ({ ring: t >= 15 && t < 18 ? (t - 15) * 1.9 : 0 }),
+},
+{
+id: 'fountain', name: 'Reflection Basin', sense: 'VISUAL',
+pos: [-1.4, 0.55, 2.3], yaw: 0.45, radius: 1.0,
+summary: 'Water reflected a figure suspended UPSIDE-DOWN directly over the Plinth at 03:13:46.',
+events: (t) => ({ cone: true, ghostPos: abs(t - 16) < 2.2 ? [0, 2.8, 0] : null }),
+},
+{
+id: 'eastdoor', name: 'East Corridor Lock', sense: 'LOCK',
+pos: [5.5, 1.45, 0], radius: 1.0,
+summary: 'Claims East Door opened & an intruder walked in at 03:13:46 (frames the East Guard)!',
+events: (t) => ({ pulse: abs(t - 16) < 1.2 ? 1 : 0, ring: t >= 16 && t < 19 ? (t - 16) * 2.2 : 0 }),
+},
+],
+solution: {
+witnessId: 'eastdoor',
+time: 16,
+timeTol: 3,
+hypIdx: 0,
+hypotheses: [
+'The thief climbed the West Ladder and swung along the ceiling rafters to steal the Key, while remotely spoofing the East Door Lock at 03:13:46.',
+'The East Guard walked across the East Marble Tiles silently using zero-gravity boots.',
+'The Cipher Key dissolved inside the Reflection Basin at 03:13:40.',
+],
+},
+},
+{
+id: 3,
+title: 'CASE 03 // THE SILENT VAULT',
+brief: 'Every lock log looks airtight—yet the physical footprints happen AFTER the Vault opens. Find what bent time itself.',
+room: { w: 12, d: 12, h: 4.5, spawn: [0, 1.65, 4.3], yaw: 0 },
+props: [
+{ kind: 'vault', pos: [0, 0, -5.2], size: [2.8, 3.2, 0.9], mat: 1 },
+{ kind: 'hearth', pos: [-5.1, 0, 0], size: [1.1, 2.4, 2.8], mat: 2 },
+{ kind: 'desk', pos: [3.2, 0, -1.8], size: [1.6, 0.8, 1.0], mat: 2 },
+{ kind: 'pillar', pos: [-3.4, 0, -2.5], size: [0.65, 4.5, 0.65], mat: 1 },
+{ kind: 'pillar', pos: [3.4, 0, 2.2], size: [0.65, 4.5, 0.65], mat: 1 },
+],
+witnesses: [
+{
+id: 'chrono', name: 'Master Chronometer', sense: 'SOUND',
+pos: [3.2, 1.15, -1.8], radius: 0.9,
+summary: 'Ticks steadily until 03:13:42 — then a rapid gear-ratchet rewinds 4 seconds backward!',
+events: (t) => ({ ring: t >= 11.5 && t < 15 ? (t - 11.5) * 2.4 : 0, pulse: abs(t - 12) < 1.2 ? 1 : 0 }),
+},
+{
+id: 'vaultdoor', name: 'Vault Seal Log', sense: 'LOCK',
+pos: [0, 1.6, -4.65], radius: 1.15,
+summary: 'Syncs to Chronometer: logs Vault UNLOCKED at 03:13:44 (4s BEFORE footsteps reach it!).',
+events: (t) => ({ pulse: abs(t - 14) < 1.0 ? 1 : 0, ring: t >= 14 && t < 17 ? (t - 14) * 2.1 : 0 }),
+},
+{
+id: 'hearth', name: 'Ember Hearth', sense: 'THERMAL',
+pos: [-4.4, 0.85, 0], radius: 1.0,
+summary: 'True physical burn spike as figure warms hands at 03:13:37 before crossing room.',
+events: (t) => ({ heat: abs(t - 7) < 2.2 ? 1 : 0 }),
+},
+{
+id: 'vaultfloor', name: 'Vault Approach Tiles', sense: 'STEP',
+pos: [0, 0.08, -2.2], radius: 1.2,
+summary: 'True physical footsteps reach the Vault Door ONLY at 03:13:48!',
+events: (t) => {
+const gp = (t >= 8 && t <= 22) ? lerpPath([[8, -4.0, 0], [12, 2.8, -1.5], [18, 0, -4.2], [22, 0, -4.2]], t) : null;
+return { ghostPos: gp ? [gp[0], 0, gp[1]] : null };
+},
+},
+{
+id: 'cornermirror', name: 'Brass Security Mirror', sense: 'VISUAL',
+pos: [-3.1, 1.5, -2.5], yaw: 2.35, radius: 1.0,
+summary: 'Saw suspect tampering with Chronometer at 03:13:42, then reaching Vault at 03:13:48.',
+events: (t) => {
+const gp = (t >= 9 && t <= 19) ? lerpPath([[9, -3.0, -0.2], [12, 3.0, -1.7], [18, 0, -4.2]], t) : null;
+return { cone: true, ghostPos: gp ? [gp[0], 0, gp[1]] : null };
+},
+},
+{
+id: 'lamp2', name: 'Vault sconce', sense: 'SHADOW',
+pos: [2.8, 2.0, -4.5], radius: 0.9,
+summary: 'Shadow fell across Vault threshold at true time 03:13:48.',
+events: (t) => ({ eclipse: abs(t - 18) < 1.3 ? 1 : 0 }),
+},
+],
+solution: {
+witnessId: 'chrono',
+time: 12,
+timeTol: 3,
+hypIdx: 2,
+hypotheses: [
+'A second invisible accomplice waited inside the Vault since 03:13:00.',
+'The Brass Security Mirror delayed light reflection by 4 seconds.',
+'At 03:13:42, the culprit wound the Master Chronometer back 4 seconds so the Vault Seal Log recorded 03:13:44 instead of the true 03:13:48 opening.',
+],
+},
+},
+];
+const W_COMMON = `struct U{vp:mat4x4f,cam:vec4f,light0:vec4f,light1:vec4f,params:vec4f,};fn h12(p:vec2f)->f32{var q=fract(p*vec2f(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}fn vn2(p:vec2f)->f32{let i=floor(p);let f=fract(p);let u=f*f*(3.0-2.0*f);return mix(mix(h12(i),h12(i+vec2f(1.0,0.0)),u.x),mix(h12(i+vec2f(0.0,1.0)),h12(i+vec2f(1.0,1.0)),u.x),u.y);}`;
+const W_SOLID = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@location(0)pos:vec3f,@location(1)nrm:vec3f,@location(2)mat:vec2f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)wp:vec3f,@location(1)wn:vec3f,@location(2)mat:vec2f,};@vertex fn vs(v:VSIn)->VSOut{var o:VSOut;o.clip=u.vp*vec4f(v.pos,1.0);o.wp=v.pos;o.wn=v.nrm;o.mat=v.mat;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let N=normalize(in.wn);let V=normalize(u.cam.xyz-in.wp);let m=i32(in.mat.x+0.5);let wid=in.mat.y;var base=vec3f(0.09,0.11,0.14);var rough=0.65;var emit=vec3f(0.0);if(m==0){let g=vn2(in.wp.xz*2.2);let plank=smoothstep(0.03,0.06,abs(fract(in.wp.x*1.4)-0.5))*smoothstep(0.02,0.05,abs(fract(in.wp.z*0.5+floor(in.wp.x*1.4)*0.37)-0.5));base=mix(vec3f(0.035,0.042,0.055),vec3f(0.065,0.075,0.095),g)*(0.72+0.28*plank);rough=0.36;}else if(m==1){let st=vn2(in.wp.xy*1.6+in.wp.zy*1.6);base=mix(vec3f(0.055,0.068,0.09),vec3f(0.09,0.11,0.14),st);rough=0.78;}else if(m==2){let wg=vn2(vec2f(in.wp.x*2.0+in.wp.z*2.0,in.wp.y*8.0));base=mix(vec3f(0.08,0.045,0.028),vec3f(0.15,0.085,0.05),wg);rough=0.45;}else if(m==3){let wv=vn2(in.wp.xz*12.0);base=mix(vec3f(0.14,0.03,0.04),vec3f(0.22,0.05,0.07),wv);rough=0.88;}else if(m==4){let mb=vn2(in.wp.xz*1.8);base=mix(vec3f(0.05,0.09,0.12),vec3f(0.12,0.18,0.22),mb);rough=0.16;}else if(m==5){base=vec3f(0.45,0.36,0.20);rough=0.24;}else if(m==6){base=vec3f(0.24,0.34,0.42);rough=0.08;emit=vec3f(0.04,0.11,0.15);}let l0v=u.light0.xyz-in.wp;let d0=length(l0v);let L0=l0v/max(d0,0.001);let att0=u.light0.w/(1.0+0.045*d0*d0);let diff0=max(dot(N,L0),0.0);let H0=normalize(L0+V);let spec0=pow(max(dot(N,H0),0.0),mix(64.0,8.0,rough))*(1.0-rough*0.85);let l1v=u.light1.xyz-in.wp;let d1=length(l1v);let L1=l1v/max(d1,0.001);let att1=u.light1.w/(1.0+0.08*d1*d1);let diff1=max(dot(N,L1),0.0);let H1=normalize(L1+V);let spec1=pow(max(dot(N,H1),0.0),mix(64.0,8.0,rough))*(1.0-rough*0.85);let amb=vec3f(0.028,0.036,0.052)*(0.65+0.35*N.y);var col=base*(amb+vec3f(0.55,0.76,1.0)*diff0*att0+vec3f(1.0,0.68,0.34)*diff1*att1);col+=vec3f(0.65,0.85,1.0)*spec0*att0*0.7+vec3f(1.0,0.74,0.42)*spec1*att1*0.6;if(wid>0.5){let fres=pow(1.0-max(dot(N,V),0.0),2.5);let hover=select(0.35,1.0,abs(wid-u.params.y)<0.25);let pulse=0.65+0.35*sin(u.cam.w*3.2+wid);emit+=vec3f(0.14,0.62,0.78)*fres*hover*pulse;}col+=emit;let dist=length(u.cam.xyz-in.wp);let fog=1.0-exp(-dist*0.042);col=mix(col,vec3f(0.014,0.020,0.032),fog);col=col/(col+vec3f(0.45));col=pow(max(col,vec3f(0.0)),vec3f(1.0/2.1));return vec4f(col,1.0);}`;
+const W_HOLO = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@location(0)pos:vec3f,@location(1)nrm:vec3f,@location(2)mat:vec2f,@location(3)iPosScale:vec4f,@location(4)iColAlpha:vec4f,@location(5)iYawKind:vec4f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)wp:vec3f,@location(1)wn:vec3f,@location(2)col:vec4f,};@vertex fn vs(v:VSIn)->VSOut{let c=cos(v.iYawKind.x);let s=sin(v.iYawKind.x);let p=v.pos*v.iPosScale.w;let wp=v.iPosScale.xyz+vec3f(p.x*c-p.z*s,p.y,p.x*s+p.z*c);let wn=vec3f(v.nrm.x*c-v.nrm.z*s,v.nrm.y,v.nrm.x*s+v.nrm.z*c);var o:VSOut;o.clip=u.vp*vec4f(wp,1.0);o.wp=wp;o.wn=wn;o.col=v.iColAlpha;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let N=normalize(in.wn);let V=normalize(u.cam.xyz-in.wp);let fres=pow(1.0-abs(dot(N,V)),1.6);let scan=0.72+0.28*sin(in.wp.y*28.0-u.cam.w*4.5);let a=clamp((0.28+0.72*fres)*scan*in.col.a,0.0,0.95);return vec4f(in.col.rgb*a,a);}`;
+const W_FX = W_COMMON + `@group(0)@binding(0)var<uniform>u:U;struct VSIn{@builtin(vertex_index)vid:u32,@location(0)iPosRad:vec4f,@location(1)iColMode:vec4f,};struct VSOut{@builtin(position)clip:vec4f,@location(0)uv:vec2f,@location(1)col:vec3f,@location(2)mode:f32,};@vertex fn vs(v:VSIn)->VSOut{let q=vec2f(f32(i32(v.vid&1u)*2-1),f32(i32(v.vid>>1u)*2-1));let mode=floor(v.iColMode.w+0.5);let r=v.iPosRad.w;var wp=v.iPosRad.xyz;if(mode>0.5){wp+=vec3f(q.x*r,0.0,q.y*r);}else{let fwd=normalize(u.cam.xyz-wp);let right=normalize(cross(vec3f(0.0,1.0,0.0),fwd));let up=cross(fwd,right);wp+=(right*q.x+up*q.y)*r;}var o:VSOut;o.clip=u.vp*vec4f(wp,1.0);o.uv=q;o.col=v.iColMode.rgb;o.mode=mode;return o;}@fragment fn fs(in:VSOut)->@location(0)vec4f{let d=length(in.uv);if(d>1.0){discard;}var a=0.0;if(in.mode>0.5){let ring=exp(-pow((d-0.86)/0.075,2.0));a=ring*0.92+(1.0-d)*0.08;}else{a=pow(1.0-d,2.2)*0.85;}return vec4f(in.col*a,a);}`;
+function buildCaseMeshes(c) {
+const m = new MeshBuilder();
+const { w, d, h } = c.room;
+const hw = w * 0.5, hd = d * 0.5;
+m.box(0, -0.05, 0, w, 0.1, d, 0, 0);
+m.box(0, h + 0.05, 0, w, 0.1, d, 1, 0);
+m.box(0, h * 0.5, -hd - 0.1, w + 0.4, h, 0.2, 1, 0);
+m.box(0, h * 0.5, hd + 0.1, w + 0.4, h, 0.2, 1, 0);
+m.box(-hw - 0.1, h * 0.5, 0, 0.2, h, d, 1, 0);
+m.box(hw + 0.1, h * 0.5, 0, 0.2, h, d, 1, 0);
+m.box(0, h * 0.72, -hd + 0.02, 3.2, 1.1, 0.06, 6, 0);
+for (const p of c.props) {
+const [px, py, pz] = p.pos, [sx, sy, sz] = p.size;
+if (p.kind === 'desk') {
+m.box(px, sy - 0.04, pz, sx, 0.08, sz, p.mat, 0);
+m.box(px - sx * 0.42, sy * 0.5, pz, 0.12, sy, sz * 0.85, p.mat, 0);
+m.box(px + sx * 0.42, sy * 0.5, pz, 0.12, sy, sz * 0.85, p.mat, 0);
+} else if (p.kind === 'ladder') {
+m.box(px - 0.22, sy * 0.5, pz, 0.06, sy, 0.06, 5, 0);
+m.box(px + 0.22, sy * 0.5, pz, 0.06, sy, 0.06, 5, 0);
+for (let ry = 0.4; ry < sy; ry += 0.45) m.box(px, ry, pz, 0.44, 0.04, 0.04, 5, 0);
+} else if (p.kind === 'basin') {
+m.cyl(px, 0.22, pz, sx * 0.5, sx * 0.54, 0.44, 20, 1, 0);
+m.cyl(px, 0.40, pz, sx * 0.42, sx * 0.42, 0.04, 20, 6, 0);
+} else {
+m.box(px, py + sy * 0.5, pz, sx, sy, sz, p.mat, 0);
+}
+}
+c.witnesses.forEach((wObj, idx) => {
+const wid = idx + 1;
+const [x, y, z] = wObj.pos;
+if (wObj.sense === 'VISUAL') {
+if (wObj.id === 'fountain') {
+m.cyl(x, 0.46, z, 0.45, 0.45, 0.08, 18, 6, wid);
+} else {
+m.box(x, y, z, 0.12, 1.95, 1.05, 5, wid, (wObj.yaw || 0) - 1.57);
+m.box(x + sin(wObj.yaw || 0) * 0.06, y, z - cos(wObj.yaw || 0) * 0.06, 0.04, 1.75, 0.85, 6, wid, (wObj.yaw || 0) - 1.57);
+}
+} else if (wObj.sense === 'THERMAL') {
+m.cyl(x, y, z, 0.14, 0.18, 0.22, 14, 5, wid);
+} else if (wObj.sense === 'SOUND') {
+m.box(x, y * 0.72, z, 0.55, 2.0, 0.45, 2, wid);
+m.cyl(x, y + 0.25, z + 0.24, 0.20, 0.20, 0.06, 16, 5, wid);
+} else if (wObj.sense === 'LOCK') {
+m.box(x, y, z, 0.75, 0.9, 0.2, 5, wid);
+m.cyl(x, y, z + 0.14, 0.14, 0.14, 0.08, 14, 6, wid);
+} else if (wObj.sense === 'SHADOW') {
+m.cyl(x, y, z, 0.16, 0.24, 0.36, 14, 5, wid);
+} else if (wObj.sense === 'STEP') {
+m.box(x, 0.025, z, 1.5, 0.03, 1.5, 5, wid);
+}
+});
+const gBuilder = new MeshBuilder();
+gBuilder.ghost(8, 0);
+const cBuilder = new MeshBuilder();
+cBuilder.cone(0, 0, 0, 0, 1.0, 0.48, 8, 0);
+return {
+room: m.pack(),
+ghost: gBuilder.pack(),
+cone: cBuilder.pack(),
+};
+}
+function evaluateFX(c, t, scannedSet, hoverIdx, wallTime) {
+const holoGhost = []; // 12 floats/inst: posScale(4), colAlpha(4), yawKind(4)
+const holoCone = [];
+const fx = [];        // 8 floats/inst: posRad(4), colMode(4)
+c.witnesses.forEach((wObj, idx) => {
+const col = SENSE_COL[wObj.sense];
+const isScanned = scannedSet.has(wObj.id);
+const isHover = idx === hoverIdx;
+const [wx, wy, wz] = wObj.pos;
+const beaconPulse = 0.34 + 0.08 * sin(wallTime * 3.0 + idx);
+fx.push(
+wx, max(0.05, wy - 0.15), wz, isHover ? 0.62 : (isScanned ? 0.44 : beaconPulse),
+isScanned ? col[0] : 0.4, isScanned ? col[1] : 0.82, isScanned ? col[2] : 0.96, 1.0
+);
+if (!isScanned) {
+fx.push(wx, wy + 0.35 + 0.08 * sin(wallTime * 2.5 + idx), wz, 0.16, col[0], col[1], col[2], 0.0);
+}
+if (!isScanned) return;
+const ev = wObj.events(t);
+if (ev.cone) {
+const yaw = wObj.yaw || 0;
+const anom = ev.blankAnomaly ? 1 : 0;
+const cCol = anom ? [1.0, 0.22, 0.35] : col;
+holoCone.push(
+wx, wy, wz, 5.2,
+cCol[0], cCol[1], cCol[2], anom ? 0.48 : 0.24,
+yaw, 0, 0, 0
+);
+}
+if (ev.ghostPos) {
+const [gx, gy, gz] = ev.ghostPos;
+holoGhost.push(
+gx, gy, gz, 1.0,
+col[0], col[1], col[2], 0.78,
+0, 0, 0, 0
+);
+if (ev.drag) {
+holoGhost.push(
+gx + 0.45, gy, gz + 0.25, 0.72,
+1.0, 0.35, 0.25, 0.58,
+1.2, 0, 0, 0
+);
+}
+}
+if (ev.ring && ev.ring > 0.01) {
+const rad = 0.4 + ev.ring * 1.3;
+fx.push(wx, max(0.06, wy - 0.1), wz, rad, col[0], col[1], col[2], 1.0);
+fx.push(wx, wy, wz, rad * 0.65, col[0], col[1], col[2], 1.0);
+}
+if (ev.heat && ev.heat > 0.02) {
+for (let k = 0; k < 3; k++) {
+const lift = ((wallTime * 0.9 + k * 0.33) % 1.0) * 0.7;
+fx.push(wx + sin(wallTime * 3 + k) * 0.08, wy + 0.12 + lift, wz, 0.22 * ev.heat, 1.0, 0.45, 0.14, 0.0);
+}
+}
+if (ev.eclipse && ev.eclipse > 0.1) {
+fx.push(wx, wy + 0.35, wz, 0.55, 0.75, 0.35, 1.0, 0.0);
+}
+if (ev.pulse && ev.pulse > 0.1) {
+fx.push(wx, wy, wz, 0.6 + 0.2 * sin(wallTime * 10), 1.0, 0.24, 0.38, 1.0);
+}
+if (wObj.steps) {
+for (const [st, sx, sz] of wObj.steps) {
+if (t >= st && t - st < 4.5) {
+const fade = 1 - (t - st) / 4.5;
+fx.push(sx, 0.04, sz, 0.24 * fade + 0.08, col[0], col[1], col[2], 1.0);
+}
+}
+}
+});
+for (let i = 0; i < 24; i++) {
+const px = sin(i * 7.3 + wallTime * 0.14) * 5.2;
+const pz = cos(i * 4.9 + wallTime * 0.11) * 4.4;
+const py = 0.5 + ((i * 0.37 + wallTime * 0.05) % 3.2);
+fx.push(px, py, pz, 0.055, 0.55, 0.78, 0.95, 0.0);
+}
+return {
+holoGhost: new Float32Array(holoGhost),
+nGhost: holoGhost.length / 12,
+holoCone: new Float32Array(holoCone),
+nCone: holoCone.length / 12,
+fx: new Float32Array(fx),
+nFx: fx.length / 8,
+};
+}
+const $ = (id) => document.getElementById(id);
+const canvas = $('c'), body = document.body;
+const aim = $('aim'), hud = $('hud'), tip = $('tip'), banner = $('banner');
+const clk = $('clk'), playBtn = $('play'), scrubber = $('scrubber');
+const deduce = $('deduce'), dobj = $('dobj'), dtime = $('dtime'), dtlbl = $('dtlbl'), dhyp = $('dhyp'), dmsg = $('dmsg');
+let loaded = 0, dead = false;
+const say = (m, to, ms) => {
+if (!dead) $('s').textContent = m;
+const a = $('b').animate({ transform: [`scaleX(${loaded})`, `scaleX(${to})`] }, { duration: ms, fill: 'forwards' });
+loaded = to;
+return new Promise((r) => { a.ready.then(() => setTimeout(r)); setTimeout(r, document.hidden ? 0 : 280); });
+};
+const fail = (m) => { throw new Error(m, { cause: 1 }); };
+if (!navigator.gpu) fail('SILENT WITNESS requires WebGPU. Open in desktop Chrome or Edge.');
+const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+if (!adapter) fail('No WebGPU adapter found on this device.');
+const device = await adapter.requestDevice();
+device.lost.then((l) => {
+if (l.reason === 'destroyed') return;
+dead = true; body.className = 'l e';
+$('s').textContent = 'WebGPU device lost. Reload the page.';
+});
+const ctx = canvas.getContext('webgpu');
+const FMT = navigator.gpu.getPreferredCanvasFormat();
+const Q = device.queue, TU = GPUTextureUsage, BU = GPUBufferUsage, SS = GPUShaderStage;
+const AA = 4, DEPTH = 'depth32float';
+async function mkMod(code, label) {
+const m = device.createShaderModule({ code, label });
+const ci = await m.getCompilationInfo();
+for (const msg of ci.messages) {
+if (msg.type === 'error') console.error(`[${label}] ${msg.lineNum}:${msg.linePos} ${msg.message}`);
+}
+return m;
+}
+const mkBuf = (data, usage) => {
+const b = device.createBuffer({ size: max(4, (data.byteLength + 3) & ~3), usage: usage | BU.COPY_DST });
+if (data.byteLength) Q.writeBuffer(b, 0, data.buffer || data, data.byteOffset || 0, data.byteLength);
+return b;
+};
+await say('Compiling WebGPU forensic shaders…', 0.35, 200);
+const [mSolid, mHolo, mFx] = await Promise.all([
+mkMod(W_SOLID, 'solid'),
+mkMod(W_HOLO, 'holo'),
+mkMod(W_FX, 'fx'),
+]);
+const U_FLOATS = 32; // 128 bytes
+const UB = new Float32Array(U_FLOATS);
+const ubo = device.createBuffer({ size: U_FLOATS * 4, usage: BU.UNIFORM | BU.COPY_DST });
+const bgl = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: SS.VERTEX | SS.FRAGMENT, buffer: {} }] });
+const bg = device.createBindGroup({ layout: bgl, entries: [{ binding: 0, resource: { buffer: ubo } }] });
+const pl = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+const vbMeshLayout = {
+arrayStride: 32,
+attributes: [
+{ shaderLocation: 0, offset: 0, format: 'float32x3' },
+{ shaderLocation: 1, offset: 12, format: 'float32x3' },
+{ shaderLocation: 2, offset: 24, format: 'float32x2' },
+],
+};
+const pSolid = device.createRenderPipeline({
+layout: pl,
+vertex: { module: mSolid, entryPoint: 'vs', buffers: [vbMeshLayout] },
+fragment: { module: mSolid, entryPoint: 'fs', targets: [{ format: FMT }] },
+primitive: { topology: 'triangle-list', cullMode: 'back' },
+depthStencil: { format: DEPTH, depthWriteEnabled: true, depthCompare: 'greater' },
+multisample: { count: AA },
+});
+const ADD = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
+const ibHoloLayout = {
+arrayStride: 48,
+stepMode: 'instance',
+attributes: [
+{ shaderLocation: 3, offset: 0, format: 'float32x4' },
+{ shaderLocation: 4, offset: 16, format: 'float32x4' },
+{ shaderLocation: 5, offset: 32, format: 'float32x4' },
+],
+};
+const pHolo = device.createRenderPipeline({
+layout: pl,
+vertex: { module: mHolo, entryPoint: 'vs', buffers: [vbMeshLayout, ibHoloLayout] },
+fragment: { module: mHolo, entryPoint: 'fs', targets: [{ format: FMT, blend: ADD }] },
+primitive: { topology: 'triangle-list', cullMode: 'none' },
+depthStencil: { format: DEPTH, depthWriteEnabled: false, depthCompare: 'greater' },
+multisample: { count: AA },
+});
+const ibFxLayout = {
+arrayStride: 32,
+stepMode: 'instance',
+attributes: [
+{ shaderLocation: 0, offset: 0, format: 'float32x4' },
+{ shaderLocation: 1, offset: 16, format: 'float32x4' },
+],
+};
+const pFx = device.createRenderPipeline({
+layout: pl,
+vertex: { module: mFx, entryPoint: 'vs', buffers: [ibFxLayout] },
+fragment: { module: mFx, entryPoint: 'fs', targets: [{ format: FMT, blend: ADD }] },
+primitive: { topology: 'triangle-strip', cullMode: 'none' },
+depthStencil: { format: DEPTH, depthWriteEnabled: false, depthCompare: 'greater' },
+multisample: { count: AA },
+});
+const MAX_HOLO = 128, MAX_FX = 256;
+const ibGhostInst = device.createBuffer({ size: MAX_HOLO * 48, usage: BU.VERTEX | BU.COPY_DST });
+const ibConeInst = device.createBuffer({ size: MAX_HOLO * 48, usage: BU.VERTEX | BU.COPY_DST });
+const ibFxInst = device.createBuffer({ size: MAX_FX * 32, usage: BU.VERTEX | BU.COPY_DST });
+let caseIdx = 0;
+let curCase = CASES[0];
+let vbRoom, ibRoom, nRoomIdx, vbGhost, ibGhost, nGhostIdx, vbCone, ibCone, nConeIdx;
+const scanned = new Set();
+const player = { x: 0, y: 1.65, z: 3.6, yaw: 0, pitch: -0.08, bob: 0 };
+let simT = 0, playing = true, lastSec = -1, wallT = 0, hoverIdx = -1, showHud = true, bannerTimer = 0;
+function showBanner(msg, sec = 5.5) {
+banner.textContent = msg;
+banner.classList.add('on');
+bannerTimer = sec;
+}
+function fmtTS(t) {
+const s = clamp(t, 0, 30);
+const whole = floor(s), tenths = floor((s - whole) * 10);
+const sec = 30 + whole;
+return sec >= 60 ? `03:14:00.${tenths}` : `03:13:${String(sec).padStart(2, '0')}.${tenths}`;
+}
+function loadCase(idx) {
+caseIdx = idx;
+curCase = CASES[idx];
+scanned.clear();
+if (vbRoom) { vbRoom.destroy(); ibRoom.destroy(); vbGhost.destroy(); ibGhost.destroy(); vbCone.destroy(); ibCone.destroy(); }
+const meshes = buildCaseMeshes(curCase);
+vbRoom = mkBuf(meshes.room.vb, BU.VERTEX); ibRoom = mkBuf(meshes.room.ib, BU.INDEX); nRoomIdx = meshes.room.ib.length;
+vbGhost = mkBuf(meshes.ghost.vb, BU.VERTEX); ibGhost = mkBuf(meshes.ghost.ib, BU.INDEX); nGhostIdx = meshes.ghost.ib.length;
+vbCone = mkBuf(meshes.cone.vb, BU.VERTEX); ibCone = mkBuf(meshes.cone.ib, BU.INDEX); nConeIdx = meshes.cone.ib.length;
+const sp = curCase.room.spawn;
+player.x = sp[0]; player.y = sp[1]; player.z = sp[2];
+player.yaw = curCase.room.yaw; player.pitch = -0.10;
+simT = 0; playing = true; lastSec = -1;
+playBtn.textContent = 'PAUSE';
+scrubber.value = '0';
+clk.textContent = fmtTS(0);
+showBanner(`${curCase.title}\n${curCase.brief}`, 7.5);
+refreshDeduceModal();
+}
+await say('Reconstructing 03:13:30 echo chamber…', 0.78, 220);
+loadCase(0);
+let W = 1, H = 1, tMsaa, vMsaa, tDepth, vDepth;
+function resize() {
+const dpr = min(devicePixelRatio || 1, 2);
+W = max(64, Math.round(innerWidth * dpr));
+H = max(64, Math.round(innerHeight * dpr));
+canvas.width = W; canvas.height = H;
+ctx.configure({ device, format: FMT, alphaMode: 'opaque' });
+if (tMsaa) { tMsaa.destroy(); tDepth.destroy(); }
+tMsaa = device.createTexture({ size: [W, H, 1], format: FMT, usage: TU.RENDER_ATTACHMENT, sampleCount: AA });
+vMsaa = tMsaa.createView();
+tDepth = device.createTexture({ size: [W, H, 1], format: DEPTH, usage: TU.RENDER_ATTACHMENT, sampleCount: AA });
+vDepth = tDepth.createView();
+}
+resize();
+addEventListener('resize', resize);
+const keys = Object.create(null);
+let dragging = false, lx = 0, ly = 0;
+function toggleDeduce(open) {
+const on = open === undefined ? !deduce.classList.contains('on') : open;
+if (on) {
+if (document.pointerLockElement) document.exitPointerLock();
+refreshDeduceModal();
+deduce.classList.add('on');
+} else {
+deduce.classList.remove('on');
+}
+}
+function refreshDeduceModal() {
+$('dtitle').textContent = `DEDUCTION // ${curCase.title}`;
+const prevVal = dobj.value;
+dobj.innerHTML = '';
+const list = curCase.witnesses.filter((w) => scanned.has(w.id));
+if (!list.length) {
+const o = document.createElement('option');
+o.value = ''; o.textContent = '— Scan at least 1 witness object first [E] —';
+dobj.appendChild(o);
+} else {
+for (const w of list) {
+const o = document.createElement('option');
+o.value = w.id; o.textContent = `${w.name} (${w.sense})`;
+dobj.appendChild(o);
+}
+if (list.some((w) => w.id === prevVal)) dobj.value = prevVal;
+}
+dtime.value = String(Math.round(simT));
+dtlbl.textContent = fmtTS(Number(dtime.value)).slice(0, 8);
+dhyp.innerHTML = '';
+curCase.solution.hypotheses.forEach((txt, i) => {
+const lb = document.createElement('label');
+lb.innerHTML = `<input type="radio" name="hyp" value="${i}" ${i === 0 ? 'checked' : ''}><span>${txt}</span>`;
+dhyp.appendChild(lb);
+});
+dmsg.textContent = ''; dmsg.className = '';
+}
+function scanHovered() {
+if (hoverIdx < 0) return;
+const w = curCase.witnesses[hoverIdx];
+initAudio();
+if (!scanned.has(w.id)) {
+scanned.add(w.id);
+if (sfxNode) sfxNode.scan(w.sense);
+showBanner(`UNLOCKED [${w.sense}]: ${w.name}\n${w.summary}`, 5.0);
+} else {
+if (sfxNode) sfxNode.pulse(w.sense);
+showBanner(`${w.name}: ${w.summary}`, 4.0);
+}
+}
+addEventListener('keydown', (e) => {
+if (e.code === 'Tab') { e.preventDefault(); toggleDeduce(); return; }
+if (e.code === 'Escape' && deduce.classList.contains('on')) { toggleDeduce(false); return; }
+if (deduce.classList.contains('on')) return;
+keys[e.code] = true;
+if (e.code === 'KeyE' || e.code === 'KeyF') scanHovered();
+if (e.code === 'Space') { e.preventDefault(); playing = !playing; playBtn.textContent = playing ? 'PAUSE' : 'PLAY'; initAudio(); }
+if (e.code === 'KeyH') { showHud = !showHud; hud.classList.toggle('on', showHud); }
+if (e.code === 'KeyM') { initAudio(); muteAudio(); }
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+canvas.addEventListener('mousedown', (e) => {
+initAudio();
+if (deduce.classList.contains('on')) return;
+if (document.pointerLockElement === canvas) {
+if (hoverIdx >= 0) scanHovered();
+} else {
+dragging = true; lx = e.clientX; ly = e.clientY;
+canvas.requestPointerLock?.();
+}
+});
+addEventListener('mouseup', () => { dragging = false; });
+addEventListener('mousemove', (e) => {
+if (deduce.classList.contains('on')) return;
+if (document.pointerLockElement === canvas) {
+player.yaw += e.movementX * 0.0022;
+player.pitch = clamp(player.pitch - e.movementY * 0.0022, -1.25, 1.25);
+} else if (dragging) {
+player.yaw += (e.clientX - lx) * 0.004;
+player.pitch = clamp(player.pitch - (e.clientY - ly) * 0.004, -1.25, 1.25);
+lx = e.clientX; ly = e.clientY;
+}
+});
+document.addEventListener('pointerlockchange', () => {
+body.classList.toggle('lock', document.pointerLockElement === canvas);
+});
+playBtn.onclick = () => { initAudio(); playing = !playing; playBtn.textContent = playing ? 'PAUSE' : 'PLAY'; };
+scrubber.oninput = () => {
+initAudio();
+playing = false; playBtn.textContent = 'PLAY';
+simT = Number(scrubber.value);
+clk.textContent = fmtTS(simT);
+const s = floor(simT);
+if (s !== lastSec) { lastSec = s; if (sfxNode) sfxNode.tick(true); }
+};
+$('accuse').onclick = () => toggleDeduce(true);
+$('dclose').onclick = () => toggleDeduce(false);
+dtime.oninput = () => { dtlbl.textContent = fmtTS(Number(dtime.value)).slice(0, 8); };
+$('dsubmit').onclick = () => {
+initAudio();
+const wid = dobj.value;
+if (!wid) { dmsg.textContent = 'Scan witness objects in the room first [E].'; return; }
+const tVal = Number(dtime.value);
+const hEl = document.querySelector('input[name="hyp"]:checked');
+const hIdx = hEl ? Number(hEl.value) : -1;
+const sol = curCase.solution;
+if (wid !== sol.witnessId) {
+if (sfxNode) sfxNode.wrong();
+dmsg.textContent = 'That witness recorded physical truth. Look for the object whose memory contradicts the others.';
+return;
+}
+if (abs(tVal - sol.time) > sol.timeTol) {
+if (sfxNode) sfxNode.wrong();
+dmsg.textContent = 'Right witness! Scrub the timeline closer to the exact second the contradiction happens.';
+return;
+}
+if (hIdx !== sol.hypIdx) {
+if (sfxNode) sfxNode.wrong();
+dmsg.textContent = 'Witness & timestamp match — re-check which reconstruction fits all physical traces.';
+return;
+}
+if (sfxNode) sfxNode.solved();
+dmsg.className = 'ok';
+dmsg.textContent = 'CASE CRACKED! Truth locked onto the forensic record.';
+setTimeout(() => {
+toggleDeduce(false);
+if (caseIdx + 1 < CASES.length) {
+loadCase(caseIdx + 1);
+} else {
+showBanner('ALL 3 CASES SOLVED — YOU ARE THE SILENT WITNESS.\nPress Tab anytime to replay or inspect.', 14);
+loadCase(0);
+}
+}, 1450);
+};
+await say('Entering the frozen room…', 1.0, 160);
+body.className = 'g';
+let lastNow = performance.now();
+function frame(now) {
+requestAnimationFrame(frame);
+const dt = min((now - lastNow) / 1000, 0.08);
+lastNow = now;
+wallT += dt;
+if (bannerTimer > 0) {
+bannerTimer -= dt;
+if (bannerTimer <= 0) banner.classList.remove('on');
+}
+if (!deduce.classList.contains('on')) {
+const mf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+const mr = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+const sp = (keys.ShiftLeft || keys.ShiftRight) ? 5.2 : 3.0;
+let dx = sin(player.yaw) * mf + cos(player.yaw) * mr;
+let dz = -cos(player.yaw) * mf + sin(player.yaw) * mr;
+const mag = hypot(dx, dz);
+if (mag > 0.01) {
+dx /= mag; dz /= mag;
+const hw = curCase.room.w * 0.5 - 0.55, hd = curCase.room.d * 0.5 - 0.55;
+player.x = clamp(player.x + dx * sp * dt, -hw, hw);
+player.z = clamp(player.z + dz * sp * dt, -hd, hd);
+player.bob += dt * sp * 2.4;
+}
+const scrub = (keys.BracketRight ? 1 : 0) - (keys.BracketLeft ? 1 : 0);
+if (scrub !== 0) {
+playing = false; playBtn.textContent = 'PLAY';
+simT = clamp(simT + scrub * 6.5 * dt, 0, 30);
+scrubber.value = String(simT);
+clk.textContent = fmtTS(simT);
+const s = floor(simT);
+if (s !== lastSec) { lastSec = s; if (sfxNode) sfxNode.tick(true); }
+}
+}
+if (playing) {
+simT += dt;
+if (simT > 30) simT = 0;
+scrubber.value = String(simT);
+clk.textContent = fmtTS(simT);
+const s = floor(simT);
+if (s !== lastSec) { lastSec = s; if (sfxNode) sfxNode.tick(false); }
+}
+const eye = [player.x, player.y + sin(player.bob) * 0.025, player.z];
+const cam = makeCamMatrices(eye, player.yaw, player.pitch, 58, W / H, 0.08);
+hoverIdx = -1;
+let bestDist = 7.5;
+curCase.witnesses.forEach((wObj, idx) => {
+const ocx = wObj.pos[0] - eye[0], ocy = wObj.pos[1] - eye[1], ocz = wObj.pos[2] - eye[2];
+const proj = ocx * cam.fwd[0] + ocy * cam.fwd[1] + ocz * cam.fwd[2];
+if (proj <= 0.1 || proj > bestDist) return;
+const d2 = (ocx * ocx + ocy * ocy + ocz * ocz) - proj * proj;
+const r = wObj.radius * 1.15;
+if (d2 <= r * r) { bestDist = proj; hoverIdx = idx; }
+});
+aim.classList.toggle('hot', hoverIdx >= 0);
+if (hoverIdx >= 0) {
+const wObj = curCase.witnesses[hoverIdx];
+tip.textContent = scanned.has(wObj.id)
+? `${wObj.name} [${wObj.sense}] — ${wObj.summary}`
+: `[E] SCAN WITNESS: ${wObj.name} (${wObj.sense})`;
+tip.classList.add('on');
+} else {
+tip.classList.remove('on');
+}
+hud.textContent =
+`${curCase.title}\n` +
+`WITNESSES SCANNED: ${scanned.size} / ${curCase.witnesses.length}\n` +
+`WASD Move  |  Click Look  |  E Scan  |  Space Play/Pause\n` +
+`[ / ] Scrub Time  |  Tab Accuse  |  M Mute  |  H Hide HUD`;
+UB.set(cam.vp, 0);
+UB[16] = eye[0]; UB[17] = eye[1]; UB[18] = eye[2]; UB[19] = wallT;
+UB[20] = 0; UB[21] = curCase.room.h - 0.35; UB[22] = -2.2; UB[23] = 14.0;
+UB[24] = -0.6; UB[25] = 1.65; UB[26] = -0.4; UB[27] = 6.5;
+UB[28] = simT; UB[29] = hoverIdx >= 0 ? hoverIdx + 1 : 0; UB[30] = 0; UB[31] = W / H;
+Q.writeBuffer(ubo, 0, UB);
+const fxData = evaluateFX(curCase, simT, scanned, hoverIdx, wallT);
+const nG = min(fxData.nGhost, MAX_HOLO), nC = min(fxData.nCone, MAX_HOLO), nF = min(fxData.nFx, MAX_FX);
+if (nG) Q.writeBuffer(ibGhostInst, 0, fxData.holoGhost.subarray(0, nG * 12));
+if (nC) Q.writeBuffer(ibConeInst, 0, fxData.holoCone.subarray(0, nC * 12));
+if (nF) Q.writeBuffer(ibFxInst, 0, fxData.fx.subarray(0, nF * 8));
+const enc = device.createCommandEncoder();
+const rp = enc.beginRenderPass({
+colorAttachments: [{
+view: vMsaa,
+resolveTarget: ctx.getCurrentTexture().createView(),
+loadOp: 'clear', storeOp: 'store',
+clearValue: [0.012, 0.018, 0.030, 1],
+}],
+depthStencilAttachment: { view: vDepth, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 },
+});
+rp.setBindGroup(0, bg);
+rp.setPipeline(pSolid);
+rp.setVertexBuffer(0, vbRoom);
+rp.setIndexBuffer(ibRoom, 'uint32');
+rp.drawIndexed(nRoomIdx);
+if (nC) {
+rp.setPipeline(pHolo);
+rp.setVertexBuffer(0, vbCone);
+rp.setVertexBuffer(1, ibConeInst);
+rp.setIndexBuffer(ibCone, 'uint32');
+rp.drawIndexed(nConeIdx, nC);
+}
+if (nG) {
+rp.setPipeline(pHolo);
+rp.setVertexBuffer(0, vbGhost);
+rp.setVertexBuffer(1, ibGhostInst);
+rp.setIndexBuffer(ibGhost, 'uint32');
+rp.drawIndexed(nGhostIdx, nG);
+}
+if (nF) {
+rp.setPipeline(pFx);
+rp.setVertexBuffer(0, ibFxInst);
+rp.draw(4, nF);
+}
+rp.end();
+Q.submit([enc.finish()]);
+}
+requestAnimationFrame(frame);
+})().catch(e=>{console.error(e);document.body.className='l e';document.getElementById('s').textContent=(e.cause?'':'Failed to start: ')+e.message});</script>
+</body>
+</html>
