@@ -1,10 +1,10 @@
 // ============================================================================
-// TIDEBOUND: The Silent Reliquary (16-Bit HD-2D Pixel Renderer & RPG HUD)
+// TIDEBOUND: The Silent Reliquary (16-Bit HD-2D Pixel Engine & Tabbed RPG UI)
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { eval24hEnv, fmtClock } from './env24h.js';
 import { createGame, RECIPES } from './game.js';
-import { getActiveQuest, SEAL_REGIONS, STORY_ART } from './story.js';
+import { getActiveQuest, SEAL_REGIONS, STORY_ART, STORY_CHAPTERS } from './story.js';
 import { getCharacterAtlas } from './sprites.js';
 import { SHARED_U, createSkyDome } from './materials.js';
 import { initAudio, toggleMute } from './audio.js';
@@ -13,20 +13,10 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-friendly shadows
+renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.toneMapping = THREE.NoToneMapping;
 
 const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.25, 260);
-const PIX_W = 360;
-function resizePixelBuffer() {
-  const h = Math.max(240, Math.round(PIX_W * (innerHeight / Math.max(1, innerWidth))));
-  renderer.setPixelRatio(1);
-  renderer.setSize(PIX_W, h, false);
-  camera.aspect = PIX_W / h;
-  camera.updateProjectionMatrix();
-}
-resizePixelBuffer();
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1420);
 scene.fog = new THREE.FogExp2(0x8cc8ec, 0.011);
@@ -44,22 +34,18 @@ scene.add(ambLight);
 const skyDome = createSkyDome();
 scene.add(skyDome);
 
-// Draw animated crisp castaway sprites onto Title emblem canvas
 const tCtx = $('titleSprites').getContext('2d');
 tCtx.imageSmoothingEnabled = false;
 const rowanSheet = getCharacterAtlas('rowan').canvas;
 const lyraSheet = getCharacterAtlas('lyra').canvas;
 function drawTitleBadge(now) {
-  tCtx.fillStyle = '#091422';
-  tCtx.fillRect(0, 0, 96, 64);
-  tCtx.fillStyle = '#152940';
-  tCtx.fillRect(0, 48, 96, 16);
+  tCtx.fillStyle = '#091422'; tCtx.fillRect(0, 0, 96, 64);
+  tCtx.fillStyle = '#152940'; tCtx.fillRect(0, 48, 96, 16);
   const f = Math.floor(now * 0.005) % 4;
   tCtx.drawImage(rowanSheet, f * 32, 0, 32, 32, 8, 12, 40, 40);
   tCtx.drawImage(lyraSheet, ((f + 2) % 4) * 32, 0, 32, 32, 48, 12, 40, 40);
 }
 
-// UI Controller Hooks
 const overlay = $('overlay'), ovCard = $('ovCard'), popLayer = $('popLayer');
 let toastTmr = 0;
 
@@ -122,20 +108,93 @@ const ui = {
 };
 
 const g = createGame(scene, ui);
+function resizePixelBuffer() {
+  const pw = g.settings.pixelWidth || 360;
+  const h = Math.max(160, Math.round(pw * (innerHeight / Math.max(1, innerWidth))));
+  renderer.setPixelRatio(1);
+  renderer.setSize(pw, h, false);
+  camera.aspect = pw / h;
+  camera.updateProjectionMatrix();
+}
+resizePixelBuffer();
 g.initWorld(1, 0);
 
 if (g.hasSave()) $('contBtn').style.display = 'inline-flex';
 
+// Story-shot & quick-preview params (?hour=...&play=1&shot=...)
 const qs = new URLSearchParams(location.search);
-if (qs.has('hour')) { g.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
+let fixedCam = null;
+if (qs.has('hour')) { g.settings.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
 if (qs.get('play') === '1') {
   g.started = true; g.introDone = true;
   document.body.classList.add('play');
   $('title').classList.add('off');
 }
 
+const shot = qs.get('shot');
+if (shot) {
+  g.started = true; g.introDone = true;
+  g.settings.liveClock = false;
+  $('title').style.display = 'none';
+  $('hud').style.display = 'none';
+  const stageShot = () => {
+    if (shot === 'prologue-wreck') {
+      g.hours = 6.4; g.camYaw = -0.32;
+      g.player.x = -11.0; g.player.z = 16.5; g.player.yaw = -0.45;
+      fixedCam = { pos: [-7.5, 4.6, 22.5], look: [-14.2, 1.8, 13.5] };
+    } else if (shot === 'first-shore') {
+      g.hours = 18.2; g.buildStruct('fire', 0, 7); g.camYaw = 0.15;
+      g.player.x = -2.2; g.player.z = 8.4; g.player.yaw = 0.6;
+      fixedCam = { pos: [-3.5, 3.4, 13.5], look: [0, 1.4, 6.2] };
+    } else if (shot === 'waterfall-ruins') {
+      g.hours = 10.6; g.camYaw = -0.25;
+      g.recruitCompanion('lyra', 'Lyra', { x: 9.2, z: -8.6 });
+      g.player.x = 6.5; g.player.z = -7.8;
+      fixedCam = { pos: [4.2, 4.4, -1.5], look: [9.2, 3.6, -12.5] };
+    } else if (shot === 'sanctuary-arrival') {
+      g.hours = 11.4; g.camYaw = 0.08;
+      g.buildStruct('fire', 0, 7); g.buildStruct('hut', -4.2, 5.5); g.buildStruct('tower', 5.8, 8.8);
+      g.recruitCompanion('lyra', 'Lyra', { x: 1.6, z: 7.4 });
+      g.recruitCompanion('kael', 'Kael', { x: -2.5, z: 8.6 });
+      g.recruitCompanion('maren', 'Maren', { x: 3.5, z: 6.2 });
+      g.player.x = -0.3; g.player.z = 9.0;
+      fixedCam = { pos: [1.5, 5.2, 17.5], look: [0, 2.2, 3] };
+    } else if (shot === 'black-sails') {
+      g.hours = 17.4; g.camYaw = -0.3;
+      g.recruitCompanion('lyra', 'Lyra', { x: 4.5, z: 10 });
+      g.spawnCaptainVaneRaid();
+      g.player.x = 2.0; g.player.z = 11;
+      fixedCam = { pos: [-3.5, 5.0, 18], look: [12, 3.0, 17] };
+    } else if (shot === 'pirate-cove') {
+      g.hours = 16.5; g.boardShip(); g.ship.x = 6; g.ship.z = 26; g.ship.yaw = -0.8;
+      g.camYaw = -0.5;
+      fixedCam = { pos: [-9, 6.2, 35], look: [6, 3.5, 22] };
+    } else if (shot === 'wreck-treasure') {
+      g.hours = 13.8; g.camYaw = 0.4;
+      g.player.x = -12.2; g.player.z = 14.5;
+      fixedCam = { pos: [-8.5, 4.2, 20.5], look: [-15, 1.5, 13.5] };
+    } else if (shot === 'silent-reliquary') {
+      g.hours = 21.6; g.camYaw = 0.0;
+      g.buildStruct('brazier', 0, -14.5);
+      g.player.x = 0; g.player.z = -9.5;
+      fixedCam = { pos: [0, 5.2, -1.5], look: [0, 6.5, -16] };
+    } else if (shot === 'heart-of-tide') {
+      g.hours = 22.8; g.camYaw = 0.12;
+      g.buildStruct('brazier', 0, -14.5);
+      g.player.x = -1.6; g.player.z = -12.0;
+      fixedCam = { pos: [2.8, 7.6, -7.2], look: [0, 7.5, -16.5] };
+    } else if (shot === 'drowned-expanse') {
+      g.travelToIsland(4, 0);
+      g.hours = 19.2; g.boardShip(); g.ship.x = 4; g.ship.z = 28; g.ship.yaw = -0.6;
+      g.camYaw = -0.2;
+      fixedCam = { pos: [-11, 6.8, 38], look: [2, 3.0, 12] };
+    }
+  };
+  stageShot();
+}
+
 const env0 = eval24hEnv(g.hours);
-$('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic pixel sun, lantern glow & shadows sync live.`;
+$('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic sun, lagoon glow & shadows sync live.`;
 
 $('contBtn').onclick = () => {
   initAudio();
@@ -159,38 +218,41 @@ $('startBtn').onclick = () => {
   }
 };
 
-function openCraft() {
+// ============================================================================
+// Unified Tabbed Camp Menu (Craft & Eat | Story Journal | Tide-Seal Map | Settings)
+// ============================================================================
+function openCampMenu(activeTab = 'craft') {
   g.paused = true;
-  ovCard.innerHTML = `
-    <div class="cardBody">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2>CRAFTING, SETTLEMENT &amp; SHIP</h2>
-        <button class="btn" id="mClose">Close [Esc]</button>
-      </div>
-      <div class="grid" id="cGrid"></div>
-    </div>`;
-  const grid = $('cGrid');
-  RECIPES.forEach((r) => {
-    const ok = Object.entries(r.cost).every(([k, v]) => (g.res[k] || 0) >= v);
-    const cost = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' · ');
-    const d = document.createElement('div');
-    d.className = 'icard';
-    d.innerHTML = `<strong>${r.name}</strong><span style="color:#9fb4ca">${r.desc}</span><span style="color:#f4b942">Cost: ${cost}</span><button class="btn ${ok ? 'prim' : ''}" ${ok ? '' : 'disabled'}>${ok ? 'Craft / Build' : 'Need Materials'}</button>`;
-    d.querySelector('button').onclick = () => { if (g.craft(r.id)) openCraft(); };
-    grid.appendChild(d);
-  });
-  $('mClose').onclick = () => { overlay.classList.remove('on'); g.paused = false; };
-  overlay.classList.add('on');
-}
+  const tabs = [
+    ['craft', 'Craft & Bag'],
+    ['journal', 'Story Journal'],
+    ['map', 'Seal Map'],
+    ['settings', 'Settings'],
+  ];
 
-function openWorldMap() {
-  g.paused = true;
-  ovCard.innerHTML = `
-    <div class="cardBody">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2>ARCHIPELAGO CHART // TIDE-SEALS (${g.seals}/4)</h2>
-        <button class="btn" id="mClose">Close [Esc]</button>
+  let bodyHtml = '';
+  if (activeTab === 'craft') {
+    bodyHtml = `
+      <div class="setRow">
+        <span><strong>Camp Rations</strong> — Berries: <b style="color:#f4b942">${g.res.food}</b> · HP: <b>${Math.round(g.hp)}</b> · Sword Dmg: <b>${g.swordDmg}</b></span>
+        <button class="btn ${g.res.food > 0 ? 'prim' : ''}" id="eatBtn" ${g.res.food > 0 ? '' : 'disabled'}>Eat Berry (+15 HP) [F]</button>
       </div>
+      <div class="grid" id="cGrid"></div>`;
+  } else if (activeTab === 'journal') {
+    const crew = ['Rowan (You)'].concat(g.companions.map((c) => c.name)).join(' · ');
+    bodyHtml = `
+      <div class="setRow"><span><strong>Active Crew:</strong> ${crew}</span><span><strong>Seals:</strong> ${g.seals}/4</span></div>
+      <div class="choices">
+        ${STORY_CHAPTERS.map((ch) => {
+          const unlocked = g.stage >= ch.minStage;
+          return `<div class="icard" style="opacity:${unlocked ? 1 : 0.45}">
+            <div style="display:flex;justify-content:space-between"><strong style="color:#f4b942">${ch.act} · ${ch.title}</strong><span style="color:${unlocked ? '#52b788' : '#9fb4ca'}">${unlocked ? 'ACTIVE / UNLOCKED' : 'LOCKED'}</span></div>
+            <span style="color:#dbe6f2;line-height:1.45">${unlocked ? ch.summary : 'Continue the adventure to unlock this chapter.'}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  } else if (activeTab === 'map') {
+    bodyHtml = `
       <div class="grid">
         ${SEAL_REGIONS.map((s, idx) => `
           <div class="icard">
@@ -199,9 +261,88 @@ function openWorldMap() {
             <span style="color:${idx < g.seals ? '#52b788' : '#f4b942'}">${idx < g.seals ? 'SEAL RECOVERED' : idx === g.seals ? 'ACTIVE TARGET' : 'LOCKED'}</span>
           </div>`).join('')}
       </div>
-      <p style="font-size:12px;color:#9fb4ca">Once you capture The Black Gull in Act IV, press [R] to sail between islands and explore infinite seeded shores.</p>
+      <p style="font-size:12px;color:#9fb4ca">Once you defeat Captain Vane in Act IV and command The Black Gull, press [R] to sail between islands and explore infinite seeded shores.</p>`;
+  } else {
+    const s = g.settings;
+    bodyHtml = `
+      <div class="setRow">
+        <span><strong>Pixel Art Density</strong> (Piskel Grid Width)</span>
+        <div style="display:flex;gap:6px">
+          ${[[280, '280p Hard'], [360, '360p Piskel'], [480, '480p Crisp']].map(([w, lbl]) =>
+            `<button class="btn ${s.pixelWidth === w ? 'on' : ''}" data-px="${w}">${lbl}</button>`
+          ).join('')}
+        </div>
+      </div>
+      <div class="setRow">
+        <span><strong>24H Clock & Time of Day</strong> (${fmtClock(g.hours)})</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn ${s.liveClock ? 'on' : ''}" id="setLive">Live 24H</button>
+          <button class="btn" id="setRest">Rest +4H</button>
+          <button class="btn" data-hr="10.5">Morning</button>
+          <button class="btn" data-hr="17.6">Sunset</button>
+          <button class="btn" data-hr="22.0">Night</button>
+        </div>
+      </div>
+      <div class="setRow">
+        <span><strong>Gameplay Difficulty</strong></span>
+        <div style="display:flex;gap:6px">
+          ${[['story', 'Story'], ['normal', 'Normal'], ['hard', 'Pirate Legend']].map(([d, lbl]) =>
+            `<button class="btn ${s.difficulty === d ? 'on' : ''}" data-diff="${d}">${lbl}</button>`
+          ).join('')}
+        </div>
+      </div>
+      <div class="setRow">
+        <span><strong>Sound Effects & Save Data</strong></span>
+        <div style="display:flex;gap:6px">
+          <button class="btn ${s.sfx ? 'on' : ''}" id="setSfx">${s.sfx ? 'SFX: ON' : 'SFX: MUTED'}</button>
+          <button class="btn" id="setReset" style="border-color:#e63946;color:#ff8fa3">Reset Voyage</button>
+        </div>
+      </div>`;
+  }
+
+  ovCard.innerHTML = `
+    <div class="cardBody">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>TIDEBOUND CAMP MENU</h2>
+        <button class="btn" id="mClose">Resume [Esc]</button>
+      </div>
+      <div class="tabBar">
+        ${tabs.map(([id, lbl]) => `<button class="btn ${activeTab === id ? 'prim' : ''}" data-tab="${id}">${lbl}</button>`).join('')}
+      </div>
+      ${bodyHtml}
     </div>`;
+
+  ovCard.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => openCampMenu(b.dataset.tab); });
   $('mClose').onclick = () => { overlay.classList.remove('on'); g.paused = false; };
+
+  if (activeTab === 'craft') {
+    $('eatBtn').onclick = () => { if (g.eat()) openCampMenu('craft'); };
+    const grid = $('cGrid');
+    RECIPES.forEach((r) => {
+      const ok = Object.entries(r.cost).every(([k, v]) => (g.res[k] || 0) >= v);
+      const cost = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' · ');
+      const d = document.createElement('div');
+      d.className = 'icard';
+      d.innerHTML = `<strong>${r.name}</strong><span style="color:#9fb4ca">${r.desc}</span><span style="color:#f4b942">Cost: ${cost}</span><button class="btn ${ok ? 'prim' : ''}" ${ok ? '' : 'disabled'}>${ok ? 'Craft / Build' : 'Need Materials'}</button>`;
+      d.querySelector('button').onclick = () => { if (g.craft(r.id)) openCampMenu('craft'); };
+      grid.appendChild(d);
+    });
+  } else if (activeTab === 'settings') {
+    ovCard.querySelectorAll('[data-px]').forEach((b) => {
+      b.onclick = () => { g.settings.pixelWidth = Number(b.dataset.px); g.saveSettings(); resizePixelBuffer(); openCampMenu('settings'); };
+    });
+    $('setLive').onclick = () => { g.settings.liveClock = !g.settings.liveClock; g.saveSettings(); openCampMenu('settings'); };
+    $('setRest').onclick = () => { g.restWatch(); openCampMenu('settings'); };
+    ovCard.querySelectorAll('[data-hr]').forEach((b) => {
+      b.onclick = () => { g.settings.liveClock = false; g.hours = Number(b.dataset.hr); g.saveSettings(); openCampMenu('settings'); };
+    });
+    ovCard.querySelectorAll('[data-diff]').forEach((b) => {
+      b.onclick = () => { g.settings.difficulty = b.dataset.diff; g.saveSettings(); openCampMenu('settings'); };
+    });
+    $('setSfx').onclick = () => { g.settings.sfx = !toggleMute(); g.saveSettings(); openCampMenu('settings'); };
+    $('setReset').onclick = () => { g.resetSave(); location.reload(); };
+  }
+
   overlay.classList.add('on');
 }
 
@@ -213,40 +354,43 @@ canvas.addEventListener('mousedown', (e) => { initAudio(); dragging = true; lx =
 addEventListener('mouseup', () => { dragging = false; });
 addEventListener('mousemove', (e) => {
   if (!dragging) return;
-  g.camYaw -= (e.clientX - lx) * 0.007;
-  g.camPit = Math.max(0.14, Math.min(1.15, g.camPit + (e.clientY - ly) * 0.005));
+  const sens = g.settings.camSens || 1.0;
+  g.camYaw -= (e.clientX - lx) * 0.007 * sens;
+  g.camPit = Math.max(0.14, Math.min(1.15, g.camPit + (e.clientY - ly) * 0.005 * sens));
   lx = e.clientX; ly = e.clientY;
 });
 canvas.addEventListener('wheel', (e) => { g.camDist = Math.max(7, Math.min(36, g.camDist + e.deltaY * 0.015)); }, { passive: true });
 
 $('bInteract').onclick = () => { initAudio(); g.interact(); };
 $('bAttack').onclick = () => { initAudio(); g.attack(); };
-$('bEat').onclick = () => { initAudio(); g.eat(); };
-$('bCraft').onclick = () => { initAudio(); openCraft(); };
-$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').innerHTML = '<kbd>T</kbd> FAST'; };
-$('bTime').onclick = () => { g.liveClock = !g.liveClock; $('bTime').innerHTML = g.liveClock ? '<kbd>T</kbd> 24H' : '<kbd>T</kbd> FAST'; };
+$('bCraft').onclick = () => { initAudio(); openCampMenu('craft'); };
 $('bSail').onclick = () => { initAudio(); g.toggleSail(); };
-$('bMap').onclick = () => { initAudio(); openWorldMap(); };
-$('bSound').onclick = () => { const m = toggleMute(); $('bSound').innerHTML = m ? '<kbd>V</kbd> MUTE' : '<kbd>V</kbd> SFX'; };
+$('bMenu').onclick = () => { initAudio(); openCampMenu('journal'); };
+$('questBox').onclick = () => { initAudio(); openCampMenu('journal'); };
+$('mapBox').onclick = () => { initAudio(); openCampMenu('map'); };
 
 addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && overlay.classList.contains('on')) { overlay.classList.remove('on'); g.paused = false; return; }
+  if (e.code === 'Escape') {
+    if (overlay.classList.contains('on')) { overlay.classList.remove('on'); g.paused = false; }
+    else if (g.started) openCampMenu('settings');
+    return;
+  }
   if (!g.started) { if (e.code === 'Enter') $('startBtn').click(); return; }
   keys[e.code] = true;
   if (e.code === 'KeyE') g.interact();
   if (e.code === 'Space') { e.preventDefault(); g.attack(); }
   if (e.code === 'KeyF') g.eat();
-  if (e.code === 'KeyC') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCraft();
-  if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openWorldMap();
-  if (e.code === 'KeyN') $('bRest').click();
-  if (e.code === 'KeyT') $('bTime').click();
+  if (e.code === 'KeyC') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('craft');
+  if (e.code === 'KeyJ') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('journal');
+  if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('map');
+  if (e.code === 'KeyN') g.restWatch();
+  if (e.code === 'KeyT') { g.settings.liveClock = !g.settings.liveClock; g.saveSettings(); ui.toast(g.settings.liveClock ? 'Live 24H Clock Enabled' : 'Fast Time Enabled'); }
   if (e.code === 'KeyR') g.toggleSail();
-  if (e.code === 'KeyV') $('bSound').click();
+  if (e.code === 'KeyV') { g.settings.sfx = !toggleMute(); g.saveSettings(); ui.toast(g.settings.sfx ? 'Audio ON' : 'Audio MUTED'); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('resize', resizePixelBuffer);
 
-// Pixel Compass & Crisp 68x68 Minimap
 const mmCtx = $('minimap').getContext('2d');
 mmCtx.imageSmoothingEnabled = false;
 const COMP_DIRS = [['N', 0], ['NE', 0.785], ['E', 1.57], ['SE', 2.356], ['S', 3.1416], ['SW', -2.356], ['W', -1.57], ['NW', -0.785]];
@@ -260,7 +404,7 @@ function updateHUD(env, q) {
   $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)}`;
   const px = g.mode === 'sea' ? g.ship.x : g.player.x;
   const pz = g.mode === 'sea' ? g.ship.z : g.player.z;
-  const dist = Math.round(hypot(q.target.x - px, q.target.z - pz));
+  const dist = Math.round(Math.hypot(q.target.x - px, q.target.z - pz));
   $('qDist').textContent = `► ${dist} m`;
 
   $('sHp').style.width = `${g.hp}%`;
@@ -285,7 +429,6 @@ function updateHUD(env, q) {
     pEl.classList.remove('on');
   }
 
-  // Compass strip
   const lookYaw = wrapA(g.camYaw);
   const strip = $('compStrip');
   let html = '';
@@ -302,11 +445,9 @@ function updateHUD(env, q) {
   html += `<span id="compStar" style="left:${tPct}%">★</span>`;
   strip.innerHTML = html;
 
-  // Pixelated 68x68 Minimap
   mmCtx.fillStyle = '#092234';
   mmCtx.fillRect(0, 0, 68, 68);
   const toM = (x, z) => [Math.round(34 + x), Math.round(34 + z)];
-  // Sand rim & lush green island disc drawn in pixel blocks
   for (let y = -28; y <= 28; y++) {
     for (let x = -28; x <= 28; x++) {
       const r2 = x * x + y * y;
@@ -333,7 +474,6 @@ function updateHUD(env, q) {
   const [pmx, pmz] = toM(px, pz);
   mmCtx.fillStyle = '#ffffff'; mmCtx.fillRect(pmx - 1, pmz - 1, 3, 3);
 
-  // Floating pixel damage / loot popups
   let pHtml = '';
   for (const p of g.popups) {
     projV.set(p.x, p.y, p.z).project(camera);
@@ -346,9 +486,6 @@ function updateHUD(env, q) {
   popLayer.innerHTML = pHtml;
 }
 
-function hypot(a, b) { return Math.hypot(a, b); }
-
-// Render Loop
 let lastNow = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
@@ -382,43 +519,50 @@ function animate(now) {
     ? (env.isNight ? 6.5 : 2.5) + Math.sin(now * 0.014) * 0.7
     : 0;
 
-  g.step(dt, keys, g.camYaw);
-
-  const q = getActiveQuest(g);
-  g.world.beaconGroup.position.set(q.target.x, g.mode === 'land' ? Math.max(0, g.world.ringPos.y) : 0, q.target.z);
-  g.world.beaconGroup.rotation.y += dt * 1.5;
-
-  if (!g.started) {
-    const a = now * 0.00018;
-    camera.position.set(Math.sin(a) * 28, 12, Math.cos(a) * 28);
-    camera.lookAt(0, 2.5, -4);
-  } else if (!g.introDone) {
-    g.introT += dt;
-    const p = Math.min(1, g.introT / 5.0);
-    const s = p * p * (3 - 2 * p);
-    camera.position.set(
-      14 * (1 - s) + (g.player.x + Math.sin(g.camYaw) * 14) * s,
-      11 * (1 - s) + (g.player.y + 6.5) * s,
-      -20 * (1 - s) + (g.player.z + Math.cos(g.camYaw) * 14) * s
-    );
-    camera.lookAt(g.player.x * s, 2.5 * (1 - s) + (g.player.y + 1.2) * s, -10 * (1 - s) + g.player.z * s);
-    if (p >= 1) {
-      g.introDone = true;
-      ui.showCutscene('PROLOGUE // THE ASTROLABE WRECK', STORY_ART.prologue,
-        'Rowan: "Where... am I?" A broken compass lies beside you—spinning before pointing straight toward the glowing ancient temple. Follow the Golden Beacon and gather supplies.');
-    }
+  if (fixedCam) {
+    g.step(0.016, Object.create(null), g.camYaw);
+    g.world.beaconGroup.visible = false;
+    camera.position.set(fixedCam.pos[0], fixedCam.pos[1], fixedCam.pos[2]);
+    camera.lookAt(fixedCam.look[0], fixedCam.look[1], fixedCam.look[2]);
   } else {
-    const fx = g.mode === 'sea' ? g.ship.x : g.player.x;
-    const fy = g.mode === 'sea' ? 1.5 : g.player.y + 1.2;
-    const fz = g.mode === 'sea' ? g.ship.z : g.player.z;
-    const d = g.mode === 'sea' ? 24 : g.camDist;
-    camera.position.set(
-      fx + Math.sin(g.camYaw) * Math.cos(g.camPit) * d,
-      fy + Math.sin(g.camPit) * d,
-      fz + Math.cos(g.camYaw) * Math.cos(g.camPit) * d
-    );
-    camera.lookAt(fx, fy, fz);
-    updateHUD(env, q);
+    g.step(dt, keys, g.camYaw);
+    const q = getActiveQuest(g);
+    g.world.beaconGroup.visible = true;
+    g.world.beaconGroup.position.set(q.target.x, g.mode === 'land' ? Math.max(0, g.world.ringPos.y) : 0, q.target.z);
+    g.world.beaconGroup.rotation.y += dt * 1.5;
+
+    if (!g.started) {
+      const a = now * 0.00018;
+      camera.position.set(Math.sin(a) * 28, 12, Math.cos(a) * 28);
+      camera.lookAt(0, 2.5, -4);
+    } else if (!g.introDone) {
+      g.introT += dt;
+      const p = Math.min(1, g.introT / 5.0);
+      const s = p * p * (3 - 2 * p);
+      camera.position.set(
+        14 * (1 - s) + (g.player.x + Math.sin(g.camYaw) * 14) * s,
+        11 * (1 - s) + (g.player.y + 6.5) * s,
+        -20 * (1 - s) + (g.player.z + Math.cos(g.camYaw) * 14) * s
+      );
+      camera.lookAt(g.player.x * s, 2.5 * (1 - s) + (g.player.y + 1.2) * s, -10 * (1 - s) + g.player.z * s);
+      if (p >= 1) {
+        g.introDone = true;
+        ui.showCutscene('PROLOGUE // THE ASTROLABE WRECK', STORY_ART.prologue,
+          'Rowan: "Where... am I?" A broken compass lies beside you—spinning before pointing straight toward the glowing ancient temple. Follow the Golden Beacon and gather supplies.');
+      }
+    } else {
+      const fx = g.mode === 'sea' ? g.ship.x : g.player.x;
+      const fy = g.mode === 'sea' ? 1.5 : g.player.y + 1.2;
+      const fz = g.mode === 'sea' ? g.ship.z : g.player.z;
+      const d = g.mode === 'sea' ? 24 : g.camDist;
+      camera.position.set(
+        fx + Math.sin(g.camYaw) * Math.cos(g.camPit) * d,
+        fy + Math.sin(g.camPit) * d,
+        fz + Math.cos(g.camYaw) * Math.cos(g.camPit) * d
+      );
+      camera.lookAt(fx, fy, fz);
+      updateHUD(env, q);
+    }
   }
 
   renderer.render(scene, camera);

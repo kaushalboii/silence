@@ -1,5 +1,5 @@
 // ============================================================================
-// Game State, Survival, Companion AI, Pixel FX Combat, Naval Battles & Save
+// Game State, Persistent Settings, Survival, Particles, Combat & Save/Load
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { buildIslandScene, buildGalleonMesh, islandHeight } from './world.js';
@@ -12,6 +12,7 @@ import { sfx } from './audio.js';
 
 const { sin, cos, atan2, hypot, max, min, floor, random, PI } = Math;
 const SAVE_KEY = 'tidebound_px_save_v1';
+const SETTINGS_KEY = 'tidebound_px_settings_v1';
 
 export const RECIPES = [
   { id: 'hut',    name: 'Timber Hut',     cost: { wood: 5, stone: 2 }, desc: 'Shelter that boosts camp warmth & healing.' },
@@ -23,10 +24,14 @@ export const RECIPES = [
 ];
 
 export function createGame(scene, ui) {
+  const defaultSettings = { pixelWidth: 360, liveClock: true, difficulty: 'normal', camSens: 1.0, sfx: true };
+  let loadedSettings = {};
+  try { loadedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch {}
+
   const g = {
     started: false,
     paused: false,
-    liveClock: true,
+    settings: Object.assign({}, defaultSettings, loadedSettings),
     hours: getRealHours(),
     day: 1,
     stage: 0,
@@ -44,6 +49,7 @@ export function createGame(scene, ui) {
     enemyShips: [],
     cannonballs: [],
     fxList: [],
+    particles: [],
     popups: [],
     shipOwned: false,
     ship: { x: 16, z: 22, yaw: 0.7, hp: 100, maxHp: 100, dmg: 1, cd: 0, mesh: null },
@@ -57,33 +63,35 @@ export function createGame(scene, ui) {
     introT: 0,
     introDone: false,
 
+    saveSettings() {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch {}
+    },
     hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } },
     save() {
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-          day: this.day, hours: this.hours, liveClock: this.liveClock,
-          stage: this.stage, seals: this.seals, islandNum: this.islandNum, regionIdx: this.regionIdx,
-          pathChoice: this.pathChoice, hp: this.hp, hunger: this.hunger, warmth: this.warmth,
-          swordDmg: this.swordDmg, res: this.res, shipOwned: this.shipOwned, shipDmg: this.ship.dmg,
+          day: this.day, hours: this.hours, stage: this.stage, seals: this.seals,
+          islandNum: this.islandNum, regionIdx: this.regionIdx, pathChoice: this.pathChoice,
+          hp: this.hp, hunger: this.hunger, warmth: this.warmth, swordDmg: this.swordDmg,
+          res: this.res, shipOwned: this.shipOwned, shipDmg: this.ship.dmg,
           compKeys: this.companions.map((c) => c.key),
         }));
-      } catch { /* ignore storage quota */ }
+      } catch {}
     },
     load() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const d = JSON.parse(raw);
-        this.day = d.day || 1; this.liveClock = d.liveClock !== false;
-        if (!this.liveClock && typeof d.hours === 'number') this.hours = d.hours;
+        this.day = d.day || 1;
+        if (!this.settings.liveClock && typeof d.hours === 'number') this.hours = d.hours;
         this.stage = d.stage || 0; this.seals = d.seals || 0;
         this.islandNum = d.islandNum || 1; this.regionIdx = d.regionIdx || 0;
         this.pathChoice = d.pathChoice || '';
         this.hp = d.hp ?? 100; this.hunger = d.hunger ?? 90; this.warmth = d.warmth ?? 92;
         this.swordDmg = d.swordDmg || 1; this.res = Object.assign({ wood: 0, stone: 0, food: 0, gold: 0 }, d.res);
         this.shipOwned = !!d.shipOwned; this.ship.dmg = d.shipDmg || 1;
-        this.companions = [];
-        this.enemies = []; this.structs = [];
+        this.companions = []; this.enemies = []; this.structs = [];
         this.initWorld(this.islandNum * 17 + 3, this.regionIdx);
         if (this.stage >= 2 && this.regionIdx === 0) this.buildStruct('fire', 0, 7);
         if (this.stage >= 3 && this.regionIdx === 0) this.buildStruct('brazier', 0, -14.5);
@@ -110,17 +118,25 @@ export function createGame(scene, ui) {
       this.fxList.push({ mesh, vx, vz, life });
     },
 
+    spawnAmbientPixel(x, y, z, color, vy = 0.8, life = 1.4) {
+      if (this.particles.length > 48) return;
+      const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.18), mat);
+      mesh.position.set(x, y, z);
+      this.dynGroup.add(mesh);
+      this.particles.push({ mesh, vx: (random() - 0.5) * 0.6, vy, vz: (random() - 0.5) * 0.6, life });
+    },
+
     initWorld(seed = 1, regionIdx = 0) {
       if (this.world) this.world.dispose();
       this.dynGroup.clear();
       this.fxList = [];
+      this.particles = [];
       this.world = buildIslandScene(scene, seed, regionIdx);
       scene.add(this.dynGroup);
       scene.add(this.fireLight);
 
-      if (!this.player.entity) {
-        this.player.entity = createCharacter3D('rowan');
-      }
+      if (!this.player.entity) this.player.entity = createCharacter3D('rowan');
       this.dynGroup.add(this.player.entity.group);
       this.player.y = max(0.1, islandHeight(this.player.x, this.player.z, seed));
       this.player.entity.group.position.set(this.player.x, this.player.y, this.player.z);
@@ -248,9 +264,7 @@ export function createGame(scene, ui) {
       this.islandNum++;
       this.regionIdx = regionIdx;
       this.mode = 'land';
-      this.enemies = [];
-      this.enemyShips = [];
-      this.structs = [];
+      this.enemies = []; this.enemyShips = []; this.structs = [];
       this.player.x = 0; this.player.z = 13;
       this.initWorld(this.islandNum * 17 + 3, regionIdx);
       this.buildStruct('fire', 0, 7);
@@ -276,8 +290,7 @@ export function createGame(scene, ui) {
         }
       }
       if (this.mode === 'land') {
-        // Gather nearest resource node
-        let best = null, bd = 3.6;
+        let best = null, bd = 3.8;
         for (const nd of this.world.nodes) {
           if (!nd.alive) continue;
           const d = hypot(nd.x - this.player.x, nd.z - this.player.z);
@@ -286,7 +299,7 @@ export function createGame(scene, ui) {
         if (best) {
           this.player.swing = 1.0;
           best.hp--;
-          if (sfx) sfx.chop();
+          if (sfx && this.settings.sfx) sfx.chop();
           this.spawnFX('slash', best.x, best.y, best.z, 0, 0, 0.2, 1.3);
           if (best.hp <= 0) {
             best.alive = false;
@@ -305,7 +318,7 @@ export function createGame(scene, ui) {
             }
             if (this.stage === 0 && this.res.wood >= 3 && this.res.food >= 2) {
               this.stage = 1;
-              if (sfx) sfx.quest();
+              if (sfx && this.settings.sfx) sfx.quest();
               this.notify('Supplies gathered! Follow the Golden Beacon to the Ancient Stone Ring.');
             }
             this.save();
@@ -313,21 +326,33 @@ export function createGame(scene, ui) {
           return;
         }
 
-        // Chat with nearby companion for hints & healing
+        // Chat with companion
         for (const c of this.companions) {
-          if (hypot(c.x - this.player.x, c.z - this.player.z) < 3.2) {
+          if (hypot(c.x - this.player.x, c.z - this.player.z) < 3.4) {
             const lines = {
-              lyra: 'The four Tide-Seals pulse across the compass. Use [M] to inspect the Archipelago Chart!',
-              kael: 'Press [C] to craft Timber Huts, Watchtowers, and upgrade The Black Gull\'s cannons.',
-              maren: 'Here—drink some wild herb infusion! (+15 HP, +15 Warmth).',
-              toma: 'Keep an eye on the Horizon and Compass Strip. Press [R] at the Pier once our ship is ready!',
+              lyra: 'Tidekeeper carvings link all four Tide-Seals to Oakhaven Sanctuary. Open Menu [ESC] to review your Story Journal & Archipelago Map!',
+              kael: 'I harvest extra timber from every tree felled. Open [C] Craft & Bag to raise Timber Huts and upgrade The Black Gull!',
+              maren: 'Drink this wild herbal infusion! (+20 HP, +20 Warmth). Stay near our campfires whenever night Creatures prowl.',
+              toma: 'Keep an eye on the Top Compass Star and Minimap! When The Black Gull is ready, press [R] to set sail.',
             };
-            if (c.key === 'maren') { this.hp = min(100, this.hp + 15); this.warmth = min(100, this.warmth + 15); }
-            this.openDialogue(c.key, c.name, 'Castaway Crew', lines[c.key] || 'Stay close to the fire at night!', [
-              { label: 'Thanks! Let\'s keep moving.', fn: () => {} },
+            if (c.key === 'maren') { this.hp = min(100, this.hp + 20); this.warmth = min(100, this.warmth + 20); }
+            this.openDialogue(c.key, c.name, 'Castaway Crew', lines[c.key] || 'Stay close to the campfire at night!', [
+              { label: 'Got it—let\'s keep pushing forward!', fn: () => {} },
             ]);
             return;
           }
+        }
+
+        // Cook berries / warm up at Campfire if standing right beside it
+        const fire = this.structs.find((s) => (s.kind === 'fire' || s.kind === 'brazier') && hypot(s.x - this.player.x, s.z - this.player.z) < 3.2);
+        if (fire && this.res.food > 0 && (this.hp < 95 || this.hunger < 90)) {
+          this.res.food--;
+          this.hp = min(100, this.hp + 28);
+          this.hunger = min(100, this.hunger + 40);
+          this.warmth = min(100, this.warmth + 30);
+          this.addPopup('+28 HP COOKED!', this.player.x, this.player.y, this.player.z, '#52b788');
+          if (sfx && this.settings.sfx) sfx.talk();
+          this.save();
         }
       }
     },
@@ -336,7 +361,7 @@ export function createGame(scene, ui) {
       if (this.paused) return;
       if (this.mode === 'land') {
         this.player.swing = 1.0;
-        if (sfx) sfx.hit();
+        if (sfx && this.settings.sfx) sfx.hit();
         const fxX = this.player.x + sin(this.player.yaw) * 1.4;
         const fxZ = this.player.z - cos(this.player.yaw) * 1.4;
         this.spawnFX('slash', fxX, this.player.y, fxZ, 0, 0, 0.22, 1.8);
@@ -344,11 +369,10 @@ export function createGame(scene, ui) {
         for (let i = this.enemies.length - 1; i >= 0; i--) {
           const e = this.enemies[i];
           const d = hypot(e.x - this.player.x, e.z - this.player.z);
-          if (d < 3.6) {
+          if (d < 3.8) {
             e.hp -= this.swordDmg;
             e.entity.flash();
             e.entity.setHP(e.hp, e.maxHp);
-            // Pixel knockback
             const nx = (e.x - this.player.x) / (d || 1), nz = (e.z - this.player.z) / (d || 1);
             e.x += nx * 1.2; e.z += nz * 1.2;
             this.addPopup(`-${this.swordDmg}`, e.x, e.y, e.z, '#ff4d6d');
@@ -364,7 +388,7 @@ export function createGame(scene, ui) {
         }
       } else if (this.ship.cd <= 0) {
         this.ship.cd = 0.6;
-        if (sfx) sfx.cannon();
+        if (sfx && this.settings.sfx) sfx.cannon();
         const rx = cos(this.ship.yaw), rz = sin(this.ship.yaw);
         for (const side of [-1, 1]) {
           const ball = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffb703 }));
@@ -380,11 +404,8 @@ export function createGame(scene, ui) {
       if (this.mode === 'land') {
         this.boardShip();
       } else {
-        if (this.stage === 11 && this.seals < 4) {
-          this.travelToIsland(SEAL_REGIONS[this.seals].regionIdx, 1);
-        } else {
-          this.travelToIsland((this.islandNum % 4) + 1, 0);
-        }
+        if (this.stage === 11 && this.seals < 4) this.travelToIsland(SEAL_REGIONS[this.seals].regionIdx, 1);
+        else this.travelToIsland((this.islandNum % 4) + 1, 0);
       }
     },
 
@@ -398,22 +419,24 @@ export function createGame(scene, ui) {
       else if (id === 'hull') this.ship.hp = min(this.ship.maxHp, this.ship.hp + 40);
       else if (id === 'cannon') this.ship.dmg++;
       else this.buildStruct(id, this.player.x + sin(this.player.yaw) * 2.5, this.player.z - cos(this.player.yaw) * 2.5);
-      if (sfx) sfx.quest();
+      if (sfx && this.settings.sfx) sfx.quest();
       this.save();
       return true;
     },
 
     eat() {
-      if (this.res.food <= 0) return;
+      if (this.res.food <= 0) { this.notify('No Berries/Food! Gather berry bushes [E].'); return false; }
       this.res.food--;
       this.hunger = min(100, this.hunger + 35);
       this.hp = min(100, this.hp + 15);
       this.addPopup('+15 HP', this.player.x, this.player.y, this.player.z, '#52b788');
-      if (sfx) sfx.talk();
+      if (sfx && this.settings.sfx) sfx.talk();
+      return true;
     },
 
     restWatch() {
-      this.liveClock = false;
+      this.settings.liveClock = false;
+      this.saveSettings();
       const prev = this.hours;
       this.hours = (this.hours + 4) % 24;
       if (this.hours < prev) this.day++;
@@ -423,56 +446,63 @@ export function createGame(scene, ui) {
     },
 
     step(dt, keys, camYaw) {
-      if (this.liveClock) this.hours = getRealHours();
+      if (this.settings.liveClock) this.hours = getRealHours();
       else {
         const p = this.hours;
         this.hours = (this.hours + dt * 0.25) % 24;
         if (this.hours < p) this.day++;
       }
 
-      if (!this.started || this.paused) return;
-
-      // Update pixel world billboards & structure flame animations
       const nowSec = performance.now() * 0.001;
       if (this.world && this.world.updateBillboards) this.world.updateBillboards(camYaw, nowSec);
+
+      // Ambient waterfall mist & night fireflies even on title screen!
+      if (random() < dt * 7) this.spawnAmbientPixel(10.5 + (random() - 0.5) * 3, 0.8 + random() * 0.8, -11.8 + (random() - 0.5) * 2, 0xcaf0f8, 1.1, 0.8);
+      if ((this.hours >= 18 || this.hours < 6) && random() < dt * 5) {
+        this.spawnAmbientPixel((random() - 0.5) * 28, 1.4 + random() * 2, (random() - 0.5) * 28, 0xd8f36b, 0.2, 1.6);
+      }
+
       const fireFrame = floor(nowSec * 7) % 4;
       for (const st of this.structs) {
         if (st.animSprite) {
           st.animSprite.rotation.y = camYaw;
-          const texName = (st.kind === 'beacon' ? 'fire_beacon_' : 'fire_') + fireFrame;
-          st.animSprite.material.map = getPropTexture(texName);
+          st.animSprite.material.map = getPropTexture((st.kind === 'beacon' ? 'fire_beacon_' : 'fire_') + fireFrame);
+          if (random() < dt * 8) this.spawnAmbientPixel(st.x, st.y + 0.8, st.z, st.kind === 'beacon' ? 0x48cae4 : 0xff9f1c, 1.6, 0.9);
         }
       }
 
-      // Update slash / arrow FX & popups
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life -= dt;
+        p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.y = camYaw;
+        if (p.life <= 0) { this.dynGroup.remove(p.mesh); this.particles.splice(i, 1); }
+      }
+
+      if (!this.started || this.paused) return;
+
       for (let i = this.fxList.length - 1; i >= 0; i--) {
         const f = this.fxList[i];
         f.life -= dt;
-        f.mesh.position.x += f.vx * dt;
-        f.mesh.position.z += f.vz * dt;
+        f.mesh.position.x += f.vx * dt; f.mesh.position.z += f.vz * dt;
         f.mesh.rotation.y = camYaw;
         if (f.life <= 0) { this.dynGroup.remove(f.mesh); this.fxList.splice(i, 1); }
       }
       for (let i = this.popups.length - 1; i >= 0; i--) {
-        this.popups[i].life -= dt;
-        this.popups[i].y += dt * 1.4;
+        this.popups[i].life -= dt; this.popups[i].y += dt * 1.4;
         if (this.popups[i].life <= 0) this.popups.splice(i, 1);
       }
 
-      // Resource regrowth timer
       if (this.world) {
         for (const nd of this.world.nodes) {
-          if (!nd.alive) {
-            nd.respawnT -= dt;
-            if (nd.respawnT <= 0) { nd.alive = true; nd.hp = nd.maxHp; nd.group.visible = true; }
-          }
+          if (!nd.alive) { nd.respawnT -= dt; if (nd.respawnT <= 0) { nd.alive = true; nd.hp = nd.maxHp; nd.group.visible = true; } }
         }
       }
 
-      // Survival tick
-      this.hunger = max(0, this.hunger - dt * 0.14);
+      const diffMult = this.settings.difficulty === 'story' ? 0.5 : this.settings.difficulty === 'hard' ? 1.45 : 1.0;
+      this.hunger = max(0, this.hunger - dt * 0.14 * diffMult);
       const nearFire = this.structs.some((s) => (s.kind === 'fire' || s.kind === 'brazier' || s.kind === 'beacon' || s.kind === 'hut') && hypot(s.x - this.player.x, s.z - this.player.z) < 7);
-      this.warmth = nearFire ? min(100, this.warmth + dt * 6) : max(10, this.warmth - dt * 0.35);
+      this.warmth = nearFire ? min(100, this.warmth + dt * 6) : max(10, this.warmth - dt * 0.35 * diffMult);
       if (nearFire && this.hp < 100) this.hp = min(100, this.hp + dt * 2.2);
 
       const mf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
@@ -484,7 +514,8 @@ export function createGame(scene, ui) {
         let dx = -sin(camYaw) * mf + cos(camYaw) * mr;
         let dz = -cos(camYaw) * mf - sin(camYaw) * mr;
         const mag = hypot(dx, dz);
-        const sp = (keys.ShiftLeft || keys.ShiftRight) ? 10.5 : 6.8;
+        const sprinting = keys.ShiftLeft || keys.ShiftRight;
+        const sp = sprinting ? 10.5 : 6.8;
         if (mag > 0.01) {
           dx /= mag; dz /= mag;
           const nx = max(-27, min(27, this.player.x + dx * sp * dt));
@@ -492,6 +523,7 @@ export function createGame(scene, ui) {
           if (islandHeight(nx, nz, this.islandNum) > -0.3) { this.player.x = nx; this.player.z = nz; }
           this.player.yaw = atan2(dx, -dz);
           this.player.animT += dt * 9;
+          if (sprinting && random() < dt * 10) this.spawnAmbientPixel(this.player.x, this.player.y + 0.15, this.player.z, 0xd4b475, 0.4, 0.4);
         } else {
           this.player.animT += dt * 3;
         }
@@ -500,17 +532,14 @@ export function createGame(scene, ui) {
         const pRow = this.player.swing > 0 ? 3 : mag > 0.01 ? 1 : 0;
         this.player.entity.setState(pRow, this.player.animT, camYaw, this.player.yaw, dt);
 
-        // Companion AI
         this.companions.forEach((c, idx) => {
           let tx = this.player.x + cos(idx * 2.1) * 2.6, tz = this.player.z + sin(idx * 2.1) * 2.6;
           if (this.enemies.length) { tx = this.enemies[0].x; tz = this.enemies[0].z; }
           const d = hypot(tx - c.x, tz - c.z);
           const atkRange = c.key === 'lyra' ? 8.5 : 3.0;
           if (d > (this.enemies.length ? atkRange * 0.85 : 2.0)) {
-            c.x += ((tx - c.x) / d) * 4.6 * dt;
-            c.z += ((tz - c.z) / d) * 4.6 * dt;
-            c.yaw = atan2(tx - c.x, -(tz - c.z));
-            c.animT += dt * 8;
+            c.x += ((tx - c.x) / d) * 4.6 * dt; c.z += ((tz - c.z) / d) * 4.6 * dt;
+            c.yaw = atan2(tx - c.x, -(tz - c.z)); c.animT += dt * 8;
           } else c.animT += dt * 3;
 
           if (this.enemies.length && d <= atkRange) {
@@ -519,13 +548,9 @@ export function createGame(scene, ui) {
               c.cd = 1.15;
               const tgt = this.enemies[0];
               if (c.key === 'lyra') this.spawnFX('arrow', c.x, c.y, c.z, (tgt.x - c.x) * 4, (tgt.z - c.z) * 4, 0.25, 1.0);
-              tgt.hp--;
-              tgt.entity.flash();
-              tgt.entity.setHP(tgt.hp, tgt.maxHp);
+              tgt.hp--; tgt.entity.flash(); tgt.entity.setHP(tgt.hp, tgt.maxHp);
               if (tgt.hp <= 0) {
-                this.dynGroup.remove(tgt.entity.group);
-                this.enemies.shift();
-                this.res.gold += 10;
+                this.dynGroup.remove(tgt.entity.group); this.enemies.shift(); this.res.gold += 10;
                 this.addPopup('+10 GOLD', tgt.x, tgt.y, tgt.z, '#f4b942');
               }
             }
@@ -535,22 +560,20 @@ export function createGame(scene, ui) {
           c.entity.setState(this.enemies.length && d <= atkRange ? 3 : d > 2.0 ? 1 : 0, c.animT, camYaw, c.yaw, dt);
         });
 
-        // Enemies AI
         for (const e of this.enemies) {
           const d = hypot(this.player.x - e.x, this.player.z - e.z);
           if (d > 1.8) {
-            e.x += ((this.player.x - e.x) / d) * 3.4 * dt;
-            e.z += ((this.player.z - e.z) / d) * 3.4 * dt;
-            e.yaw = atan2(this.player.x - e.x, -(this.player.z - e.z));
-            e.animT += dt * 8;
+            e.x += ((this.player.x - e.x) / d) * 3.4 * dt; e.z += ((this.player.z - e.z) / d) * 3.4 * dt;
+            e.yaw = atan2(this.player.x - e.x, -(this.player.z - e.z)); e.animT += dt * 8;
           } else {
             e.cd -= dt;
             if (e.cd <= 0) {
               e.cd = 1.4;
-              this.hp = max(5, this.hp - e.dmg);
+              const hurt = max(1, Math.round(e.dmg * diffMult));
+              this.hp = max(5, this.hp - hurt);
               this.player.entity.flash();
-              this.addPopup(`-${e.dmg}`, this.player.x, this.player.y, this.player.z, '#ff4d6d');
-              if (sfx) sfx.hit();
+              this.addPopup(`-${hurt}`, this.player.x, this.player.y, this.player.z, '#ff4d6d');
+              if (sfx && this.settings.sfx) sfx.hit();
             }
           }
           e.y = max(0, islandHeight(e.x, e.z, this.islandNum));
@@ -560,13 +583,13 @@ export function createGame(scene, ui) {
 
         if (this.stage === 3 && this.enemies.length === 0) {
           this.stage = 4;
-          if (sfx) sfx.quest();
+          if (sfx && this.settings.sfx) sfx.quest();
           this.showCutscene('DAWN AFTER THE STORM', STORY_ART.ruins,
             'Sunlight breaks over the sanctuary. Near the waterfall lagoon, fresh footprints cross the wet sand. Someone else survived.');
         }
         if (this.stage === 9 && this.enemies.length === 0) {
           this.stage = 10;
-          if (sfx) sfx.quest();
+          if (sfx && this.settings.sfx) sfx.quest();
           this.showCutscene('CAPTAIN VANE DEFEATED', STORY_ART.cove,
             'Captain Vane drops his cutlass: "You think those Tide-Seals are treasure? They\'re the only things keeping the deep asleep!" His black galleon, The Black Gull, is yours. Head to the Pier to hoist your flag!');
         }
@@ -600,19 +623,16 @@ export function createGame(scene, ui) {
         const b = this.cannonballs[i];
         b.life -= dt; b.vy -= 4.5 * dt;
         b.mesh.position.x += b.vx * dt; b.mesh.position.y += b.vy * dt; b.mesh.position.z += b.vz * dt;
-        if (b.life <= 0 || b.mesh.position.y < -0.5) {
-          this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1); continue;
-        }
+        if (b.life <= 0 || b.mesh.position.y < -0.5) { this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1); continue; }
         if (b.fromPlayer) {
           for (let j = this.enemyShips.length - 1; j >= 0; j--) {
             const es = this.enemyShips[j];
             if (hypot(es.x - b.mesh.position.x, es.z - b.mesh.position.z) < 4.5) {
-              es.hp -= this.ship.dmg;
-              this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1);
+              es.hp -= this.ship.dmg; this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1);
               if (es.hp <= 0) {
                 this.dynGroup.remove(es.mesh); this.enemyShips.splice(j, 1);
                 this.res.gold += 35; this.res.wood += 6;
-                if (sfx) sfx.quest();
+                if (sfx && this.settings.sfx) sfx.quest();
                 this.notify('Sunk enemy pirate vessel! (+35 Gold, +6 Wood) Press [R] to land!');
                 this.save();
               }
@@ -620,9 +640,9 @@ export function createGame(scene, ui) {
             }
           }
         } else if (hypot(this.ship.x - b.mesh.position.x, this.ship.z - b.mesh.position.z) < 4.0) {
-          this.ship.hp = max(15, this.ship.hp - 8);
+          this.ship.hp = max(15, this.ship.hp - Math.round(8 * diffMult));
           this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1);
-          if (sfx) sfx.hit();
+          if (sfx && this.settings.sfx) sfx.hit();
         }
       }
     },

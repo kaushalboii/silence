@@ -13,7 +13,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 
 /* Title Screen */
-#title{position:fixed;inset:0;z-index:40;background:linear-gradient(96deg,rgba(8,14,24,.94) 0%,rgba(8,14,24,.74) 46%,rgba(8,14,24,.18) 100%);display:flex;align-items:center;padding:clamp(20px,6vw,68px);transition:opacity .4s}
+#title{position:fixed;inset:0;z-index:40;background:linear-gradient(96deg,rgba(8,14,24,.94) 0%,rgba(8,14,24,.72) 45%,rgba(8,14,24,.18) 100%);display:flex;align-items:center;padding:clamp(20px,6vw,68px);transition:opacity .4s}
 #title.off{opacity:0;pointer-events:none}
 .tcol{max-width:520px;display:flex;flex-direction:column;gap:14px;background:rgba(12,21,34,.94);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070c14,8px 8px 0 #04070d;padding:24px}
 .teye{font:700 11px monospace;letter-spacing:.18em;color:var(--cy);text-transform:uppercase}
@@ -22,26 +22,27 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .tcol h1{font-size:clamp(24px,3.8vw,38px);font-weight:900;letter-spacing:.04em;line-height:1.05;color:var(--gold);text-shadow:3px 3px 0 #05080f}
 .tcol p{font-size:13px;line-height:1.55;color:#dbe6f0}
 .tmeta{font:700 11.5px/1.45 monospace;color:#8be9fd;border-left:4px solid var(--gold);padding-left:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid #527094;padding:10px 16px;font:700 12px monospace;background:var(--pan2);color:var(--ink);cursor:pointer;box-shadow:inset 2px 2px 0 rgba(255,255,255,.15),inset -2px -2px 0 rgba(0,0,0,.4),0 4px 0 #050910;text-transform:uppercase;letter-spacing:.06em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid #527094;padding:9px 14px;font:700 12px monospace;background:var(--pan2);color:var(--ink);cursor:pointer;box-shadow:inset 2px 2px 0 rgba(255,255,255,.15),inset -2px -2px 0 rgba(0,0,0,.4),0 3px 0 #050910;text-transform:uppercase;letter-spacing:.05em}
 .btn:hover{border-color:var(--cy);background:#1f3452;transform:translateY(-1px)}
 .btn:active{transform:translateY(2px);box-shadow:none}
-.btn.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 2px 2px 0 rgba(255,255,255,.32),inset -2px -2px 0 rgba(0,0,0,.35),0 4px 0 #5e2d00}
+.btn.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 2px 2px 0 rgba(255,255,255,.32),inset -2px -2px 0 rgba(0,0,0,.35),0 3px 0 #5e2d00}
 .btn.prim:hover{background:#ea8c15}
+.btn.on{border-color:var(--gold);background:#254063;color:#fde68a}
 
-/* Guided Pixel RPG HUD */
+/* Streamlined Pixel RPG HUD */
 #hud{position:fixed;inset:0;z-index:12;pointer-events:none;display:none}
 body.play #hud{display:block}
 #popLayer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .popTxt{position:absolute;transform:translate(-50%,-50%);font:900 13px monospace;text-shadow:2px 2px 0 #090d14,-1px -1px 0 #090d14,1px -1px 0 #090d14,-1px 1px 0 #090d14;white-space:nowrap}
 
-/* TOP-LEFT: Clean Quest Scroll Card */
-.quest{position:fixed;top:14px;left:14px;width:min(300px,calc(100vw - 28px));background:var(--pan);border:2px solid var(--gold);border-left:5px solid var(--gold);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:9px 12px;pointer-events:auto}
+/* TOP-LEFT: Quest Banner */
+.quest{position:fixed;top:14px;left:14px;width:min(308px,calc(100vw - 28px));background:var(--pan);border:2px solid var(--gold);border-left:5px solid var(--gold);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:9px 12px;pointer-events:auto;cursor:pointer}
 .qtop{display:flex;justify-content:space-between;align-items:center;font:700 10px monospace;color:var(--gold);letter-spacing:.08em;gap:6px}
 .qdist{background:#0b1829;border:1px solid #355b80;color:var(--cy);padding:1px 6px;font:700 10px monospace}
 .qtitle{font-size:13.5px;font-weight:900;color:#fff;margin:4px 0 3px;text-shadow:2px 2px 0 #05080d}
 .qhint{font-size:11.5px;color:#cde0f2;line-height:1.35}
 
-/* TOP-CENTER: Compact Pixel Compass */
+/* TOP-CENTER: Pixel Compass */
 .compassWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(280px,36vw);height:30px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,4px 4px 0 #04070c;overflow:hidden;display:flex;align-items:center}
 #compStrip{position:relative;width:100%;height:100%;font:700 11px monospace;color:var(--mut)}
 .cmk{position:absolute;top:6px;transform:translateX(-50%);letter-spacing:.06em}
@@ -49,18 +50,18 @@ body.play #hud{display:block}
 #compStar{position:absolute;top:3px;width:20px;height:20px;transform:translateX(-50%);background:var(--gold);border:2px solid #fff3c4;color:#1a1004;display:grid;place-items:center;font-size:12px;font-weight:900;box-shadow:2px 2px 0 #05080f}
 
 /* TOP-RIGHT: World Clock + Minimap Radar */
-.mapBox{position:fixed;top:14px;right:14px;width:152px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:5px}
+.mapBox{position:fixed;top:14px;right:14px;width:152px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
 .mclk{width:100%;text-align:center;background:#0a1524;border-bottom:2px solid #263b54;padding:3px 4px;font:700 10px monospace;color:#fde68a}
 #minimap{width:132px;height:132px;border:2px solid #354e6b;background:#091d2c;image-rendering:pixelated;image-rendering:crisp-edges}
 .mmeta{width:100%;font:700 10px monospace;color:#cfe2f4;display:flex;justify-content:space-between;gap:4px}
 
 /* Center-Bottom Floating [E] Prompt & Toast */
-#prompt{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);padding:7px 14px;background:#111c2b;border:2px solid var(--gold);box-shadow:4px 4px 0 #04070c;color:#fde68a;font:700 12px monospace;opacity:0;transition:opacity .12s}
+#prompt{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);padding:7px 14px;background:#111c2b;border:2px solid var(--gold);box-shadow:4px 4px 0 #04070c;color:#fde68a;font:700 12px monospace;opacity:0;transition:opacity .12s}
 #prompt.on{opacity:1}
 #toast{position:fixed;left:50%;top:54px;transform:translateX(-50%);padding:8px 14px;background:#0e1928;border:2px solid var(--cy);box-shadow:4px 4px 0 #04070c;color:#e6f7ff;font:700 12px monospace;opacity:0;transition:opacity .18s;max-width:500px;text-align:center}
 #toast.on{opacity:1}
 
-/* BOTTOM-LEFT: Hero Vital Bars & Pixel Satchel Counters */
+/* BOTTOM-LEFT: Vitals & Satchel */
 .stats{position:fixed;left:14px;bottom:14px;width:248px;pointer-events:auto;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
 .srow{display:flex;align-items:center;gap:7px;font:700 10px monospace}
 .slbl{display:inline-flex;align-items:center;gap:4px;min-width:56px}
@@ -70,9 +71,9 @@ body.play #hud{display:block}
 .rTile{background:#0a1421;border:1px solid #2b4059;padding:3px 2px;display:flex;flex-direction:column;align-items:center;font:700 9px monospace;color:#9fb4ca}
 .rTile b{font-size:11px;color:var(--gold)}
 
-/* BOTTOM-CENTER: Balanced Action Hotbar */
-.hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
-.slot{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px;background:#182a42;border:2px solid #496a91;box-shadow:inset 2px 2px 0 rgba(255,255,255,.16),inset -2px -2px 0 rgba(0,0,0,.42),0 3px 0 #050910;color:var(--ink);font:700 11px monospace;cursor:pointer;white-space:nowrap}
+/* BOTTOM-CENTER: Minimal 4-Button RPG Action Dock (+Sail when unlocked) */
+.hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:7px}
+.slot{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;background:#182a42;border:2px solid #496a91;box-shadow:inset 2px 2px 0 rgba(255,255,255,.16),inset -2px -2px 0 rgba(0,0,0,.42),0 3px 0 #050910;color:var(--ink);font:700 11.5px monospace;cursor:pointer;white-space:nowrap}
 .slot kbd{background:#09121e;border:1px solid var(--gold);color:var(--gold);padding:1px 5px;font-weight:900}
 .slot:hover{border-color:var(--cy);background:#223a59;transform:translateY(-1px)}
 .slot:active{transform:translateY(2px);box-shadow:none}
@@ -80,25 +81,24 @@ body.play #hud{display:block}
 .slot.prim kbd{background:#7c3a03;border-color:#fde68a;color:#fff}
 .slot.teal{border-color:#38bdf8}
 
-/* BOTTOM-RIGHT: Time & Audio Utility Cluster */
-.utilBar{position:fixed;right:14px;bottom:14px;pointer-events:auto;display:flex;gap:6px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
-
-/* Cutscene, Dialogue & Crafting Modals */
+/* Unified Camp Menu / Cutscene / Dialogue Modal */
 #overlay{position:fixed;inset:0;z-index:30;background:rgba(4,8,14,.86);display:none;align-items:center;justify-content:center;padding:18px}
 #overlay.on{display:flex}
-.cardModal{width:min(640px,100%);max-height:90vh;overflow-y:auto;background:#0d1726;border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070d16,10px 10px 0 #03060b;display:flex;flex-direction:column}
-.cutArt{width:100%;height:260px;object-fit:cover;border-bottom:3px solid var(--gold);image-rendering:pixelated;image-rendering:crisp-edges}
+.cardModal{width:min(680px,100%);max-height:90vh;overflow-y:auto;background:#0d1726;border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070d16,10px 10px 0 #03060b;display:flex;flex-direction:column}
+.cutArt{width:100%;height:280px;object-fit:cover;border-bottom:3px solid var(--gold);image-rendering:pixelated;image-rendering:crisp-edges}
 .cardBody{padding:18px;display:flex;flex-direction:column;gap:12px}
 .cardBody h2{font:900 15px monospace;color:var(--gold);letter-spacing:.1em;text-shadow:2px 2px 0 #05080f}
 .cardBody p{font-size:13.5px;line-height:1.55;color:#dbe6f2}
+.tabBar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid #263c59;padding-bottom:10px}
 .dlgHead{display:flex;gap:14px;align-items:center}
 .dlgHead img{width:80px;height:80px;border:3px solid var(--gold);box-shadow:4px 4px 0 #05080f;image-rendering:pixelated}
 .choices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .icard{background:#132134;border:2px solid #355070;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#132134;border:2px solid #355070;padding:10px;font-size:12px;flex-wrap:wrap}
 
-@media(max-width:980px){
-  .hotbar{bottom:78px;flex-wrap:wrap;max-width:92vw;justify-content:center}
+@media(max-width:940px){
+  .hotbar{bottom:100px}
   .stats{width:210px}
 }
 </style>
@@ -125,7 +125,7 @@ body.play #hud{display:block}
 <div id="hud">
   <div id="popLayer"></div>
 
-  <div class="quest">
+  <div class="quest" id="questBox" title="Click to open Story Journal">
     <div class="qtop"><span id="qAct">PROLOGUE</span><span class="qdist" id="qDist">► 8 m</span></div>
     <div class="qtitle" id="qTitle">Find Shelter</div>
     <div class="qhint" id="qHint">Follow the Golden Beacon to gather supplies.</div>
@@ -133,7 +133,7 @@ body.play #hud{display:block}
 
   <div class="compassWrap"><div id="compStrip"></div></div>
 
-  <div class="mapBox">
+  <div class="mapBox" id="mapBox" title="Click to open Tide-Seal Chart">
     <div class="mclk" id="qClock">DAY 01 · 12:00</div>
     <canvas id="minimap" width="68" height="68"></canvas>
     <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">0/4 ★</span></div>
@@ -161,16 +161,9 @@ body.play #hud{display:block}
   <div class="hotbar">
     <button class="slot teal" id="bInteract"><kbd>E</kbd> Act</button>
     <button class="slot prim" id="bAttack"><kbd>SPC</kbd> Attack</button>
-    <button class="slot" id="bEat"><kbd>F</kbd> Eat</button>
     <button class="slot" id="bCraft"><kbd>C</kbd> Craft</button>
     <button class="slot" id="bSail" style="display:none"><kbd>R</kbd> Sail</button>
-    <button class="slot" id="bMap"><kbd>M</kbd> Map</button>
-  </div>
-
-  <div class="utilBar">
-    <button class="slot" id="bRest"><kbd>N</kbd> +4H</button>
-    <button class="slot teal" id="bTime"><kbd>T</kbd> 24H</button>
-    <button class="slot" id="bSound"><kbd>V</kbd> SFX</button>
+    <button class="slot" id="bMenu"><kbd>ESC</kbd> Menu</button>
   </div>
 </div>
 

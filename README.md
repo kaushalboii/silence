@@ -26,27 +26,26 @@
 8. **Act VII — *The Silent Reliquary*:** Choose from **3 Endings** (*Restore the Tide*, *Rule the Seven Seas*, or *The Silent Choice*).
 9. **Act VIII — *Infinite Archipelago*:** Keep sailing forever across procedurally seeded pixel-art islands with auto-save (`Continue Voyage`).
 
-## Controls
+## Controls & Camp Menu
 
-| Key | Action |
+| Key / Button | Action |
 |---|---|
-| `W` `A` `S` `D` / Arrows | Move (`Shift` to sprint) / Steer *The Black Gull* at sea |
+| `W` `A` `S` `D` / Arrows | Move (`Shift` sprint + dust puffs) / Steer *The Black Gull* at sea |
 | `Mouse Drag` / `Scroll` | Orbit 3D pixel camera & zoom |
-| `E` | Gather resources (with regrowth) / Talk to crew / Interact & Light Beacons |
-| `Space` | Melee slash attack on land / Fire Broadside Cannons at sea |
-| `F` | Eat rations & heal |
-| `C` | Open Crafting, Settlement & Ship Upgrade menu |
-| `N` / `T` | Rest `+4H` / Toggle **Live 24H Clock** vs **Fast Time** |
-| `R` | Board / Sail *The Black Gull* / Land on next island |
-| `M` / `V` | Open Archipelago Tide-Seal Chart / Mute Web Audio |
+| `E` (`Act`) | Gather resources (regrows over time), talk to crew, cook at fires, or trigger story objectives |
+| `Space` (`Attack`) | Melee slash arc on land / Fire Broadside Cannons at sea |
+| `C` (`Craft`) | Open **Craft & Bag** (Eat rations, Timber Huts, Watchtowers, Blades & Ship Upgrades) |
+| `ESC` / `J` / `M` (`Menu`) | Open **Camp Menu**: Story Journal, Tide-Seal Map, Pixel Density (`280p/360p/480p`), Clock & Difficulty Settings |
+| `R` (`Sail`) | Board / Sail *The Black Gull* / Land on next island *(unlocked in Act IV)* |
+| `F` / `N` / `T` / `V` | Quick hotkeys: Eat Berry, Rest `+4H`, Toggle `24H / Fast`, Toggle SFX |
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html             # 16-bit pixel RPG HUD, importmap & crisp pixelated WebGL canvas
+├── index.html             # Minimal 4-button 16-bit RPG HUD & tabbed Camp Menu modal
 ├── lib/                   # Three.js r172 core & module builds
-├── assets/story/          # 28-color Bayer 4x4 Piskel pixel-art story cutscene banners (PNG)
+├── assets/story/          # 10 in-game 360px Bayer-dithered pixel-art story scenes (PNG)
 └── src/
     ├── env24h.js          # Real-time 24h local clock sky, moonlight & sunset curves
     ├── audio.js           # Procedural Web Audio surf, chops, sword, cannon & chimes
@@ -54,7 +53,7 @@ silence/
     ├── sprites.js         # Piskel-depth 32x32 sprite sheets, clustered trees & props
     ├── characters3d.js    # Camera-facing HD-2D sprite billboards, shadows & enemy HP bars
     ├── world.js           # Pixel-tiled island terrain, carved stone sanctuary & galleons
-    ├── story.js           # 8-act campaign quests, Tide-Seal regions & 3 endings
-    ├── game.js            # Survival, crafting, companion AI, pixel FX, regrowth & localStorage save
-    └── main.js            # 360px nearest-neighbor renderer, 68x68 minimap, compass & HUD
+    ├── story.js           # 8-act campaign quests, STORY_CHAPTERS journal & 3 endings
+    ├── game.js            # Settings persistence, survival, fireflies/embers, FX & save/load
+    └── main.js            # 360px nearest-neighbor renderer, tabbed Camp Menu & 68x68 minimap
 ```
