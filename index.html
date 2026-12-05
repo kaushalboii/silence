@@ -4,247 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>TIDEBOUND: The Drowned Watch</title>
+<title>SILENCE</title>
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js"}}
 </script>
 <style>
 :root{
   --ink:#0e1620;
-  --panel:rgba(12,20,30,.90);
   --brass:#b88a4a;
   --gold:#f2b33d;
   --verdigris:#4f8c84;
   --parchment:#e9dfc8;
   --magenta:#c2185b;
-  --cyan:#48cae4;
 }
 *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--parchment);font:500 13px/1.4 'Georgia','Times New Roman',serif}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--parchment);font:500 14px/1.4 'Georgia','Times New Roman',serif}
 
-/* Unified Single Canvas: Sharp Full-Res in 3D, Pixelated Bayer Shader in 2D */
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
-body.v2d #c{image-rendering:pixelated;image-rendering:crisp-edges}
 
-/* Sleek Corner 2D / 3D Switcher Pill stacked cleanly above Minimap */
-.viewChip{position:fixed;top:14px;right:14px;z-index:45;display:flex;align-items:center;gap:4px;background:rgba(10,16,24,.90);border:1.5px solid var(--brass);padding:3px 5px;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
-.vbtn{appearance:none;background:#162233;color:#c9bfa8;border:1px solid #354c68;padding:4px 8px;border-radius:3px;font:700 10.5px/1 monospace;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:.12s}
-.vbtn kbd{background:#09111b;border:1px solid var(--brass);padding:1px 4px;border-radius:2px;font-size:9.5px;color:var(--gold)}
-.vbtn.on{background:var(--gold);border-color:#fde68a;color:#0e1620;font-weight:900}
-.vbtn.on kbd{background:#784208;border-color:#fff;color:#fff}
-.vbtn:hover:not(.on){background:#22344c;color:#fff}
-
-/* Clean Full-Bleed Last-Light Opening Screen (Just Play Only) */
-#title{position:fixed;inset:0;z-index:25;background:#0e1620;overflow:hidden}
-#title.off{display:none}
+/* Fullscreen SILENCE Menu Overlay */
+#title{position:fixed;inset:0;z-index:30;background:var(--ink);display:flex;align-items:center;justify-content:center;transition:opacity .7s ease}
+#title.off{opacity:0;pointer-events:none}
 .llBackdrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .llArt{width:min(100vw,1220px);max-height:84vh;object-fit:contain;margin-top:-7vh;-webkit-mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 58%,transparent 100%);animation:llBreathe 5.5s ease-in-out infinite}
-@keyframes llBreathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.015);filter:brightness(1.06)}}
+@keyframes llBreathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.014);filter:brightness(1.05)}}
 .llCta{position:absolute;left:24px;right:24px;bottom:7%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .tSub{font-style:italic;font-size:19px;color:rgba(233,223,200,.94);text-shadow:0 2px 8px #05080d,0 0 18px rgba(14,22,32,.95);max-width:640px}
-.llPlayBtn{appearance:none;min-width:220px;padding:13px 38px;border:2px solid var(--brass);border-radius:4px;background:rgba(14,22,32,.92);color:var(--parchment);font:700 18px/1 'Georgia',serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.72),inset 0 0 18px rgba(242,179,61,.12);transition:.18s}
+.llPlayBtn{appearance:none;min-width:220px;padding:13px 40px;border:2px solid var(--brass);border-radius:4px;background:rgba(14,22,32,.92);color:var(--parchment);font:700 18px/1 'Georgia',serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.72),inset 0 0 18px rgba(242,179,61,.12);transition:.18s}
 .llPlayBtn:hover{border-color:var(--gold);color:var(--gold);background:rgba(20,31,46,.96);box-shadow:0 8px 34px rgba(242,179,61,.28),inset 0 0 22px rgba(242,179,61,.22);transform:translateY(-1px)}
-.tmeta{font:600 11px/1.3 monospace;color:rgba(233,223,200,.58);letter-spacing:.08em}
+.llLinks{display:flex;gap:28px;margin-top:4px}
+.llLink{font:600 12px/1 'Georgia',serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(233,223,200,.62);cursor:pointer;transition:.14s}
+.llLink:hover{color:var(--gold)}
 
-.btn{appearance:none;border:2px solid #48617f;background:#152233;color:var(--parchment);padding:9px 15px;font:700 11.5px/1.1 'Georgia',serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;border-radius:4px;transition:.14s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:hover:not(:disabled){background:#223650;border-color:var(--gold);color:#fff}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.prim{background:var(--gold);border-color:#fde68a;color:#0e1620;font-weight:900}
-.btn.prim:hover:not(:disabled){background:#ffd066}
-.btn.teal{background:#184a54;border-color:var(--verdigris);color:#e6fffb}
-.btn.on{background:#1e3a5f;border-color:var(--gold);color:#fde68a}
-
-/* HUD Layers */
+/* Gameplay HUD (minimal faithful layout from hud.gd) */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:12;display:none}
 body.play #hud{display:block}
 #popLayer{position:fixed;inset:0;pointer-events:none;z-index:16}
-.popTxt{position:fixed;font:900 14px/1 'Georgia',serif;text-shadow:2px 2px 0 #04070d;transform:translate(-50%,-100%);white-space:nowrap}
+.popTxt{position:fixed;font:900 15px/1 'Georgia',serif;text-shadow:2px 2px 0 #04070d;transform:translate(-50%,-100%);white-space:nowrap}
 
-/* Level I Only: Quest Card, Compass, Minimap, Stats & 4-Button Bar */
-.quest{position:fixed;top:14px;left:14px;width:min(285px,calc(100% - 32px));background:var(--panel);border:2px solid var(--brass);border-radius:4px;padding:10px 12px;pointer-events:auto;cursor:pointer}
-.qtop{display:flex;justify-content:space-between;font:700 10px/1 monospace;letter-spacing:.12em;color:var(--gold);margin-bottom:4px}
-.qdist{color:#0e1620;background:var(--cyan);padding:2px 5px;border-radius:2px;font-weight:900}
-.qtitle{font:700 14px/1.2 'Georgia',serif;color:#fff;margin-bottom:3px}
-.qhint{font-size:11.5px;color:#b8c7d9;line-height:1.35}
+#dangerVignette{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(205,28,45,.7);opacity:0;transition:opacity .12s}
+.edgeWarn{position:fixed;pointer-events:none;opacity:0;transition:opacity .12s}
+#edgeL{left:0;top:0;bottom:0;width:48px;background:linear-gradient(90deg,rgba(200,32,54,.68),transparent)}
+#edgeR{right:0;top:0;bottom:0;width:48px;background:linear-gradient(270deg,rgba(200,32,54,.68),transparent)}
+#edgeT{left:0;right:0;top:0;height:44px;background:linear-gradient(180deg,rgba(200,32,54,.68),transparent)}
+#edgeB{left:0;right:0;bottom:0;height:44px;background:linear-gradient(0deg,rgba(200,32,54,.68),transparent)}
+#crackFlash{position:fixed;inset:0;pointer-events:none;background:#fff8ec;opacity:0}
 
-.compassWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(250px,42vw);height:26px;background:var(--panel);border:2px solid var(--brass);border-radius:4px;overflow:hidden}
-#compStrip{position:relative;width:100%;height:100%;display:flex;align-items:center}
-.cmk{position:absolute;transform:translateX(-50%);font:700 10px/1 monospace;color:#9fb4ca}
-.cmk.card{color:var(--gold)}
-#compStar{position:absolute;transform:translateX(-50%);font:900 13px/1 monospace;color:#ffd166;text-shadow:0 0 6px #f4b942}
+/* Top Center Dawn Progress + Night Banner */
+.topBox{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(460px,78vw)}
+.dawnBg{width:260px;height:6px;background:rgba(14,22,32,.78);border:1px solid rgba(184,138,74,.72);border-radius:3px;overflow:hidden}
+#dawnFill{height:100%;width:0%;background:linear-gradient(90deg,#f2b33d,#e9dfc8)}
+#nightBanner{font:700 21px/1.15 'Georgia',serif;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;text-shadow:0 2px 6px rgba(14,22,32,.92);padding-bottom:5px;border-bottom:1px solid rgba(184,138,74,.45);opacity:0;transition:opacity .35s}
+#nightBanner.on{opacity:1}
 
-.mapBox{position:fixed;top:48px;right:14px;width:96px;background:var(--panel);border:2px solid var(--brass);border-radius:4px;padding:5px;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
-.mclk{font:700 9.5px/1 monospace;color:var(--gold);text-align:center}
-#minimap{width:70px;height:70px;border:1px solid #354c68;image-rendering:pixelated;background:#071724}
-.mmeta{display:flex;justify-content:space-between;width:100%;font:700 9.5px/1 monospace;color:var(--cyan)}
+#skipTutBtn{position:fixed;top:18px;right:22px;font:700 12px/1 'Georgia',serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(233,223,200,.7);cursor:pointer;pointer-events:auto;display:none;text-shadow:0 1px 4px #0e1620}
+#skipTutBtn:hover{color:var(--gold)}
 
-.stats{position:fixed;left:14px;bottom:14px;width:230px;background:var(--panel);border:2px solid var(--brass);border-radius:4px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}
-.srow{display:flex;align-items:center;gap:7px;font:700 10px/1 monospace}
-.slbl{width:34px;color:var(--gold)}
-.sbar{flex:1;height:10px;background:#09111a;border:1px solid #354c68;overflow:hidden;border-radius:2px}
-.sbar>i{display:block;height:100%;transition:width .16s}
-.resRow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:3px}
-.rTile{background:#121e2e;border:1px solid #354c68;padding:3px 2px;text-align:center;font:700 9px/1.15 monospace;color:#9fb4ca;border-radius:2px}
-.rTile b{display:block;color:var(--gold);font-size:11px}
-
-.hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:7px;background:var(--panel);border:2px solid var(--brass);padding:6px 8px;border-radius:5px;pointer-events:auto}
-.slot{appearance:none;background:#162436;color:var(--parchment);border:1px solid #3c5472;padding:7px 10px;border-radius:3px;font:700 11px/1 monospace;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.slot kbd{background:#09111a;border:1px solid var(--brass);padding:2px 4px;border-radius:2px;font-size:10px;color:var(--gold)}
-.slot:hover{background:#223752;border-color:var(--gold)}
-.slot.prim{border-color:var(--gold);background:#3a2709;color:#ffe69b}
-.slot.teal{border-color:var(--verdigris);background:#123840;color:#b8f7f0}
-
-/* Swap Level-specific middle-center & bottom-left panels cleanly in the SAME slots */
-body.lvl2plus .compassWrap,
-body.lvl2plus .stats{display:none}
-body.lvl2plus #dwHud{display:block}
-#dwHud{position:fixed;inset:0;pointer-events:none;display:none}
-.dwDawnWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(330px,42vw);text-align:center}
-.dwDawnBg{width:100%;height:7px;background:rgba(14,22,32,.88);border:1px solid var(--brass);border-radius:3px;overflow:hidden;margin:0 auto}
-.dwDawnFill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--parchment));transition:width .15s}
-.dwBanner{margin-top:8px;font:700 17px/1.2 'Georgia',serif;letter-spacing:.14em;color:var(--gold);text-shadow:0 2px 8px #05080d;border-bottom:1px solid rgba(184,138,74,.45);padding-bottom:4px;opacity:0;transition:opacity .45s}
-.dwBanner.on{opacity:1}
-
-.dwBL{position:fixed;left:14px;bottom:14px;width:258px;background:var(--panel);border:2px solid var(--brass);border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 22px rgba(0,0,0,.6)}
-.panesRow{display:flex;gap:7px;align-items:center}
-.paneIcon{width:22px;height:28px;border:2px solid var(--brass);border-radius:3px;background:radial-gradient(circle at 50% 45%,#fff4b8 0%,var(--gold) 58%,#784208 100%);box-shadow:0 0 8px rgba(242,179,61,.5);transition:.2s}
-.paneIcon.cracked{background:#121a24;border-color:#3a4a5e;box-shadow:none;opacity:.45}
-.upRow{display:flex;gap:8px;font:700 10.5px/1 monospace;color:#c9bfa8;flex-wrap:wrap}
-.upBadge{background:#132030;border:1px solid #3c5472;padding:3px 6px;border-radius:3px;color:var(--gold)}
+/* Bottom Left: 5 Panes + RNG/WDT/PWR + Brass Oil Tank */
+.blBox{position:fixed;left:22px;bottom:18px;display:flex;flex-direction:column;gap:8px}
+.panesRow{display:flex;gap:7px}
+.paneIcon{width:22px;height:28px;border:1.5px solid var(--brass);border-radius:3px;background:radial-gradient(circle at 50% 45%,#fff6c8 0%,#f2b33d 65%,#8c5618 100%);box-shadow:0 0 12px rgba(242,179,61,.65);transition:.2s}
+.paneIcon.cracked{background:#121821;border-color:#3a4454;box-shadow:none;opacity:.55}
+.upRow{font:600 11.5px/1 'Georgia',serif;letter-spacing:.1em;color:rgba(233,223,200,.82);text-shadow:0 1px 4px #04070d;display:flex;gap:12px}
+.upRow span b{color:var(--gold)}
 .oilRow{display:flex;align-items:center;gap:8px}
-.oilLbl{font:700 12px/1 'Georgia',serif;color:var(--parchment);letter-spacing:.08em}
-.oilTank{flex:1;height:18px;background:#081018;border:2px solid var(--brass);border-radius:4px;overflow:hidden}
-.oilFill{height:100%;width:100%;background:linear-gradient(180deg,#ffd56b 0%,#e09624 65%,#94530b 100%);transition:width .08s}
-.oilTank.sputter .oilFill{background:linear-gradient(180deg,#ff7b47,#9e2a2b);animation:sput .2s infinite alternate}
-@keyframes sput{from{opacity:.4}to{opacity:1}}
+.oilLbl{font:700 13px/1 'Georgia',serif;letter-spacing:.1em;color:#cfb07a;text-shadow:0 1px 3px #0e1620}
+.oilTank{width:184px;height:18px;border:2px solid var(--brass);border-radius:3px;background:rgba(14,22,32,.88);padding:2px}
+#oilFill{height:100%;width:100%;background:linear-gradient(90deg,#b86b1a,#f2b33d 65%,#ffe28a);transition:width .06s linear}
+.oilTank.sputter{border-color:#e63946}
+.oilTank.sputter #oilFill{background:#e63946}
 
-.dwBossBox{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);width:min(420px,86vw);display:none;flex-direction:column;gap:5px;background:rgba(14,22,32,.90);border:2px solid var(--brass);padding:7px 11px;border-radius:5px}
-.dwBossBox.on{display:flex}
-.dwBossTitle{font:700 13px/1 'Georgia',serif;letter-spacing:.12em;color:var(--parchment);text-align:center}
-.dwRopeBg{height:14px;background:#090d14;border:1px solid var(--brass);border-radius:3px;overflow:hidden}
-.dwRopeFill{height:100%;width:100%;background:linear-gradient(90deg,#9b1448,var(--magenta),#ff4d94);transition:width .12s}
-.dwSlamBg{height:5px;background:#090d14;border:1px solid var(--brass);border-radius:2px;overflow:hidden}
-.dwSlamFill{height:100%;width:0%;background:var(--gold)}
+/* Bottom Center: Kraken Health & Slam Bar (Night 3) + Tutorial Caption */
+#krakenBox{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,84vw);display:none;flex-direction:column;gap:5px;align-items:center}
+#krakenBox.on{display:flex}
+.kTitle{font:700 12px/1 'Georgia',serif;letter-spacing:.2em;color:var(--gold);text-shadow:0 2px 4px #0e1620}
+.kRopeBg{width:100%;height:14px;background:rgba(14,22,32,.88);border:1.5px solid var(--brass);border-radius:3px;padding:1.5px}
+#kRopeFill{height:100%;width:100%;background:linear-gradient(90deg,#9b1448,var(--magenta),#ff4081)}
+.kSlamBg{width:100%;height:6px;background:rgba(14,22,32,.88);border:1px solid rgba(184,138,74,.72);border-radius:2px;overflow:hidden}
+#kSlamFill{height:100%;width:0%;background:#d8a346}
 
-#dwDangerVignette{position:fixed;inset:0;pointer-events:none;z-index:11;box-shadow:inset 0 0 110px rgba(0,0,0,.85);opacity:0;transition:opacity .25s}
-#dwCrackFlash{position:fixed;inset:0;pointer-events:none;z-index:20;background:rgba(255,248,232,.85);opacity:0;transition:opacity .1s}
-.dwEdge{position:fixed;pointer-events:none;z-index:11;opacity:0;transition:opacity .16s}
-#dwEdgeL{left:0;top:15%;bottom:15%;width:95px;background:radial-gradient(ellipse at 0% 50%,rgba(242,179,61,.42),transparent 72%)}
-#dwEdgeR{right:0;top:15%;bottom:15%;width:95px;background:radial-gradient(ellipse at 100% 50%,rgba(242,179,61,.42),transparent 72%)}
-#dwEdgeT{top:0;left:18%;right:18%;height:80px;background:radial-gradient(ellipse at 50% 0%,rgba(242,179,61,.42),transparent 72%)}
-#dwEdgeB{bottom:0;left:18%;right:18%;height:80px;background:radial-gradient(ellipse at 50% 100%,rgba(242,179,61,.48),transparent 72%)}
+#captionBox{position:fixed;left:50%;bottom:13%;transform:translateX(-50%);background:rgba(14,22,32,.86);border:1px solid rgba(184,138,74,.6);border-radius:4px;padding:8px 16px;font:italic 16px/1.3 'Georgia',serif;color:var(--parchment);text-shadow:0 1px 4px #05080d;opacity:0;transition:opacity .25s;white-space:nowrap}
+#captionBox.on{opacity:1}
+#captionBox.sky{bottom:auto;top:15%}
+.keyBadge{display:inline-block;padding:2px 7px;margin-right:6px;border:1px solid var(--gold);border-radius:3px;font:700 11px/1 monospace;color:var(--gold);font-style:normal;text-transform:uppercase}
 
-#toast{position:fixed;top:92px;left:50%;transform:translateX(-50%);background:var(--panel);border:2px solid var(--gold);padding:8px 16px;border-radius:4px;font:700 12px/1.3 'Georgia',serif;color:#ffe69b;display:none;max-width:90vw;text-align:center;z-index:22}
-#toast.on{display:block}
-#prompt{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:rgba(14,22,32,.95);border:2px solid var(--gold);padding:6px 14px;border-radius:4px;font:700 11.5px/1 monospace;color:var(--gold);display:none;white-space:nowrap;z-index:18}
-#prompt.on{display:block}
-
-/* Modals */
-#overlay{position:fixed;inset:0;z-index:35;background:rgba(6,10,16,.86);display:none;align-items:center;justify-content:center;padding:18px}
-#overlay.on{display:flex}
-.cardModal{width:min(680px,100%);max-height:90vh;overflow-y:auto;background:#0e1620;border:2px solid var(--brass);border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.85);display:flex;flex-direction:column}
-.cutArt{width:100%;height:260px;object-fit:cover;border-bottom:2px solid var(--brass);image-rendering:pixelated}
-.cardBody{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
-.cardBody h2{font:900 18px/1.2 'Georgia',serif;color:var(--gold);letter-spacing:.08em}
-.cardBody p{font-size:14px;line-height:1.55;color:#e4dac2}
-.tabBar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #2c4059;padding-bottom:10px}
-.dlgHead{display:flex;gap:14px;align-items:center}
-.dlgHead img{width:80px;height:80px;border:2px solid var(--brass);border-radius:4px;image-rendering:pixelated}
-.choices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
-.icard{background:#142131;border:1px solid #354c68;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
-.setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#142131;border:1px solid #354c68;border-radius:4px;padding:10px;font-size:12px;flex-wrap:wrap}
-
-@media(max-width:960px){
-  .hotbar{bottom:12px}
-  .dwBL,.stats{bottom:72px}
-}
+/* Dawn Card & End Outcome Overlay */
+#endOverlay{position:fixed;inset:0;z-index:26;background:rgba(10,16,24,.72);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;cursor:pointer;padding:24px}
+#endOverlay.on{display:flex}
+.endArt{width:min(540px,82vw);-webkit-mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 55%,transparent 100%);display:none}
+.endTitle{font:700 clamp(26px,4vw,38px)/1.1 'Georgia',serif;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;text-shadow:0 3px 10px #04070d}
+.endSub{font-style:italic;font-size:21px;color:var(--parchment)}
+.endStats{font:500 17px/1.5 'Georgia',serif;color:#cdd7e2}
+.endPrompt{font:700 13px/1 'Georgia',serif;letter-spacing:.16em;text-transform:uppercase;color:#f7d58b;margin-top:8px}
 </style>
 </head>
-<body class="lvl1">
+<body>
 <canvas id="c"></canvas>
-
-<!-- Common Corner View Switcher Pill -->
-<div class="viewChip">
-  <button class="vbtn" id="btnView2D" title="2D Pixel View">2D <kbd id="kbd2D">Ctrl+2</kbd></button>
-  <button class="vbtn on" id="btnView3D" title="3D View">3D <kbd id="kbd3D">Ctrl+3</kbd></button>
-</div>
 
 <div id="title">
   <div class="llBackdrop">
-    <img class="llArt" src="./assets/godot/textures/title_artwork.jpeg" alt="The Drowned Watch">
+    <img class="llArt" src="./assets/silence_title.jpg" alt="SILENCE">
   </div>
   <div class="llCta">
     <p class="tSub">Things are coming for the light. Keep it burning until dawn.</p>
     <button class="llPlayBtn" id="playBtn">Play</button>
-    <div class="tmeta" id="tMeta">Checking local time…</div>
+    <div class="llLinks">
+      <span class="llLink" id="skipTutLink">Skip the tutorial</span>
+      <span class="llLink" id="skipKrakenLink">Skip to the kraken</span>
+    </div>
   </div>
 </div>
 
 <div id="hud">
-  <div id="dwDangerVignette"></div>
-  <div id="dwEdgeL" class="dwEdge"></div>
-  <div id="dwEdgeR" class="dwEdge"></div>
-  <div id="dwEdgeT" class="dwEdge"></div>
-  <div id="dwEdgeB" class="dwEdge"></div>
-  <div id="dwCrackFlash"></div>
+  <div id="dangerVignette"></div>
+  <div id="edgeL" class="edgeWarn"></div>
+  <div id="edgeR" class="edgeWarn"></div>
+  <div id="edgeT" class="edgeWarn"></div>
+  <div id="edgeB" class="edgeWarn"></div>
+  <div id="crackFlash"></div>
   <div id="popLayer"></div>
 
-  <!-- Level 1 Only HUD -->
-  <div class="quest" id="questBox" title="Story Journal [J]">
-    <div class="qtop"><span id="qAct">PROLOGUE</span><span class="qdist" id="qDist">► 12 m</span></div>
-    <div class="qtitle" id="qTitle">Find Shelter</div>
-    <div class="qhint" id="qHint">Follow the Golden Beacon to gather supplies.</div>
+  <div class="topBox">
+    <div class="dawnBg"><div id="dawnFill"></div></div>
+    <div id="nightBanner">NIGHT I</div>
   </div>
-  <div class="compassWrap"><div id="compStrip"></div></div>
-  <div class="mapBox" id="mapBox" title="Levels &amp; World Chart [M]">
-    <div class="mclk" id="qClock">DAY 01 · 12:00</div>
-    <canvas id="minimap" width="70" height="70"></canvas>
-    <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">0/4 ★</span></div>
-  </div>
-  <div class="stats">
-    <div class="srow"><span class="slbl">HP</span><div class="sbar"><i id="sHp" style="background:#e63946;width:100%"></i></div></div>
-    <div class="srow"><span class="slbl">FOOD</span><div class="sbar"><i id="sHun" style="background:#f4b942;width:90%"></i></div></div>
-    <div class="srow"><span class="slbl" id="sWrmTxt">WARM</span><div class="sbar"><i id="sWrm" style="background:#48cae4;width:92%"></i></div></div>
-    <div class="resRow" id="resRow"></div>
-  </div>
+  <div id="skipTutBtn">Skip</div>
 
-  <!-- Levels II & III Minimal Last-Light-Styled Drowned Watch HUD -->
-  <div id="dwHud">
-    <div class="dwDawnWrap">
-      <div class="dwDawnBg"><div class="dwDawnFill" id="dwDawnFill"></div></div>
-      <div class="dwBanner" id="dwBanner">WATCH I · VANE'S TRENCH WAKES</div>
+  <div class="blBox">
+    <div class="panesRow" id="panesRow"></div>
+    <div class="upRow" id="upRow">
+      <span>RNG <b>Lv.0</b></span>
+      <span>WDT <b>Lv.0</b></span>
+      <span>PWR <b>Lv.0</b></span>
     </div>
-    <div class="dwBL">
-      <div class="panesRow" id="dwPanesRow"></div>
-      <div class="upRow" id="dwUpRow"></div>
-      <div class="oilRow">
-        <span class="oilLbl">OIL</span>
-        <div class="oilTank" id="dwOilTank"><div class="oilFill" id="dwOilFill"></div></div>
-      </div>
-    </div>
-    <div class="dwBossBox" id="dwBossBox">
-      <div class="dwBossTitle">THE RELIQUARY LEVIATHAN</div>
-      <div class="dwRopeBg"><div class="dwRopeFill" id="dwRopeFill"></div></div>
-      <div class="dwSlamBg"><div class="dwSlamFill" id="dwSlamFill"></div></div>
+    <div class="oilRow">
+      <span class="oilLbl">OIL</span>
+      <div class="oilTank" id="oilTank"><div id="oilFill"></div></div>
     </div>
   </div>
 
-  <div id="toast"></div>
-  <div id="prompt"></div>
-
-  <!-- Level 1 Clean 4-Button Minimal RPG Bar -->
-  <div class="hotbar">
-    <button class="slot teal" id="bInteract"><kbd>E</kbd> Act</button>
-    <button class="slot prim" id="bAttack"><kbd>SPC</kbd> Attack</button>
-    <button class="slot" id="bCraft"><kbd>C</kbd> Craft</button>
-    <button class="slot" id="bSail" style="display:none"><kbd>R</kbd> Sail</button>
-    <button class="slot" id="bMenu"><kbd>ESC</kbd> Menu</button>
+  <div id="krakenBox">
+    <div class="kTitle">THE KRAKEN</div>
+    <div class="kRopeBg"><div id="kRopeFill"></div></div>
+    <div class="kSlamBg"><div id="kSlamFill"></div></div>
   </div>
+
+  <div id="captionBox"></div>
 </div>
 
-<div id="overlay">
-  <div class="cardModal" id="ovCard"></div>
+<div id="endOverlay">
+  <img class="endArt" id="endArt" src="./assets/silence_title.jpg" alt="SILENCE">
+  <div class="endTitle" id="endTitle"></div>
+  <div class="endSub" id="endSub"></div>
+  <div class="endStats" id="endStats"></div>
+  <div class="endPrompt" id="endPrompt">Click to continue</div>
 </div>
 
 <script type="module" src="./src/main.js"></script>

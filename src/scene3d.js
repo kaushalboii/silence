@@ -1,12 +1,11 @@
 // ============================================================================
-// LEVELS II & III // THE DROWNED WATCH — Three.js 3D Lighthouse, Ocean,
-// Volumetric Sunfire Beam, Underwater Abyss Cutaway & Reliquary Leviathan
+// SILENCE // 3D Ocean, Lighthouse Crag, Sunfire Beam, Abyss & Godot GLB Entities
 // ============================================================================
-import * as THREE from '../lib/three.module.min.js';
-import { LAMP_POS } from './map2_watch.js';
+import * as THREE from 'three';
+import { CFG } from './sim.js';
 import { preloadAllGodotModels, attachGodotModel, updateGodotMixers, disposeGodotObject } from './godotAssets.js';
 
-const { sin, cos, atan2, max, min, PI } = Math;
+const { sin, cos, max, min, PI } = Math;
 
 const SEA_VS = `
 uniform float uTime;
@@ -136,11 +135,8 @@ void main() {
 }
 `;
 
-export function createWatchScene(scene) {
+export function createSilenceScene(scene) {
   preloadAllGodotModels();
-  const group = new THREE.Group();
-  group.visible = false;
-  scene.add(group);
 
   const seaUniforms = {
     uTime: { value: 0 },
@@ -150,10 +146,10 @@ export function createWatchScene(scene) {
     uLightning: { value: 0 },
     uThreat: { value: 0 },
     uIslandRadius: { value: 4.35 },
-    uBeamOrigin: { value: new THREE.Vector3(0, LAMP_POS.y, 0) },
+    uBeamOrigin: { value: new THREE.Vector3(0, CFG.LAMP_Y, 0) },
     uBeamDir: { value: new THREE.Vector3(1, -0.2, 0) },
-    uBeamReach: { value: 19 },
-    uBeamHalfAng: { value: 0.2 },
+    uBeamReach: { value: CFG.BASE_REACH_ABOVE },
+    uBeamHalfAng: { value: 0.18 },
     uBeamStrength: { value: 0.4 },
     uBeamBurn: { value: 0 },
     uSunVis: { value: 0 },
@@ -163,24 +159,23 @@ export function createWatchScene(scene) {
     new THREE.ShaderMaterial({ vertexShader: SEA_VS, fragmentShader: SEA_FS, uniforms: seaUniforms, transparent: true, side: THREE.DoubleSide })
   );
   seaMesh.rotation.x = -PI / 2;
-  group.add(seaMesh);
+  scene.add(seaMesh);
 
   const moonMesh = new THREE.Mesh(
     new THREE.SphereGeometry(2.6, 18, 14),
     new THREE.MeshBasicMaterial({ color: 0xc2d8ec, fog: false, transparent: true, opacity: 0.92 })
   );
   moonMesh.position.set(-16, 18, -76);
-  group.add(moonMesh);
+  scene.add(moonMesh);
 
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x26323d, roughness: 0.88, flatShading: true });
-  const mossMat = new THREE.MeshStandardMaterial({ color: 0x2d543e, roughness: 0.85, flatShading: true });
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9e998a, roughness: 0.86 });
   const bandMat = new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.82 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x171a1f, roughness: 0.48, metalness: 0.55 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1f3d36, roughness: 0.52, metalness: 0.35 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.84 });
 
-  // Sculpted Vertex-Colored Island Crag & Plateau (ported from lighthouse.gd)
+  // Vertex-colored Craggy Island Plateau (ported from lighthouse.gd)
   const rings = 14, segs = 36;
   const cragGeo = new THREE.PlaneGeometry(1, 1, segs, rings);
   const posAttr = cragGeo.attributes.position;
@@ -209,8 +204,7 @@ export function createWatchScene(scene) {
   }
   cragGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   cragGeo.computeVertexNormals();
-  const cragMesh = new THREE.Mesh(cragGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true }));
-  group.add(cragMesh);
+  scene.add(new THREE.Mesh(cragGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true })));
 
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * PI * 2;
@@ -218,29 +212,29 @@ export function createWatchScene(scene) {
     b.position.set(cos(a) * (4.1 + (i % 2) * 0.45), 0.15, sin(a) * (4.1 + (i % 2) * 0.45));
     b.scale.set(1.2, 0.75, 1.1);
     b.rotation.set(i * 0.5, i * 0.9, 0);
-    group.add(b);
+    scene.add(b);
   }
 
-  // Tapered Stone Lighthouse Tower + 3 Charcoal Bands + Iron Gallery + 5 Mullion Panes (lighthouse.gd)
+  // Tapered Stone Tower + Charcoal Bands + Iron Gallery + 5 Lantern Panes + Cottage + Jetty
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.42, 0.65, 14), stoneMat);
   plinth.position.y = 1.35;
-  const towerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.22, 3.9, 14), stoneMat);
-  towerShaft.position.y = 3.6;
-  group.add(plinth, towerShaft);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.22, 3.9, 14), stoneMat);
+  shaft.position.y = 3.6;
+  scene.add(plinth, shaft);
   for (const [br, by] of [[1.19, 2.35], [1.09, 3.65], [0.99, 4.95]]) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(br, br, 0.2, 14), bandMat);
     b.position.y = by;
-    group.add(b);
+    scene.add(b);
   }
   const tDoor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, 0.22), woodMat);
   tDoor.position.set(0, 1.85, 1.15);
-  group.add(tDoor);
+  scene.add(tDoor);
   const towerWinMat = new THREE.MeshBasicMaterial({ color: 0xffd675 });
   for (const [wx, wy, wz] of [[-0.38, 2.95, 1.02], [0.35, 3.95, 0.93], [-0.15, 4.65, 0.93]]) {
     const tw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.14), towerWinMat);
     tw.position.set(wx, wy, wz);
     tw.lookAt(0, wy, 0);
-    group.add(tw);
+    scene.add(tw);
   }
   const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.38, 0.18, 16), ironMat);
   gallery.position.y = 5.58;
@@ -256,24 +250,24 @@ export function createWatchScene(scene) {
   const roofFlag = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 4), new THREE.MeshBasicMaterial({ color: 0xe63946 }));
   roofFlag.rotation.z = -PI / 2;
   roofFlag.position.set(0.38, 8.65, 0);
-  group.add(gallery, railRing, lampBase, lampCap, domeRoof, roofFlag);
+  scene.add(gallery, railRing, lampBase, lampCap, domeRoof, roofFlag);
 
   const lampCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
   const lampCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), lampCoreMat);
-  lampCore.position.y = LAMP_POS.y + 0.18;
+  lampCore.position.y = CFG.LAMP_Y;
   const lampHaloInner = new THREE.Mesh(
     new THREE.SphereGeometry(1.35, 12, 10),
     new THREE.MeshBasicMaterial({ color: 0xffeb9e, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false })
   );
-  lampHaloInner.position.y = LAMP_POS.y + 0.18;
+  lampHaloInner.position.y = CFG.LAMP_Y;
   const lampHaloOuter = new THREE.Mesh(
     new THREE.SphereGeometry(2.7, 14, 10),
     new THREE.MeshBasicMaterial({ color: 0xffc660, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })
   );
-  lampHaloOuter.position.y = LAMP_POS.y + 0.18;
+  lampHaloOuter.position.y = CFG.LAMP_Y;
   const lampPoint = new THREE.PointLight(0xffc95e, 5.5, 24, 1.5);
-  lampPoint.position.set(0, LAMP_POS.y + 0.2, 0);
-  group.add(lampCore, lampHaloInner, lampHaloOuter, lampPoint);
+  lampPoint.position.set(0, CFG.LAMP_Y, 0);
+  scene.add(lampCore, lampHaloInner, lampHaloOuter, lampPoint);
 
   const paneMeshes = [];
   for (let i = 0; i < 5; i++) {
@@ -282,26 +276,25 @@ export function createWatchScene(scene) {
       new THREE.PlaneGeometry(0.68, 0.82),
       new THREE.MeshBasicMaterial({ color: 0xf2b33d, transparent: true, opacity: 0.86, side: THREE.DoubleSide })
     );
-    pm.position.set(cos(a) * 0.72, LAMP_POS.y + 0.18, sin(a) * 0.72);
-    pm.lookAt(cos(a) * 4, LAMP_POS.y + 0.18, sin(a) * 4);
-    group.add(pm);
+    pm.position.set(cos(a) * 0.72, CFG.LAMP_Y, sin(a) * 0.72);
+    pm.lookAt(cos(a) * 4, CFG.LAMP_Y, sin(a) * 4);
+    scene.add(pm);
     paneMeshes.push(pm);
   }
 
-  // Keeper's Cottage + Chimney Smoke + Jetty
   const cottage = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.2, 1.35, 8), stoneMat);
   cottage.position.set(1.55, 1.85, 0.75); cottage.rotation.y = PI / 8;
   const cotRoof = new THREE.Mesh(new THREE.ConeGeometry(1.38, 0.95, 8), roofMat);
   cotRoof.position.set(1.55, 2.95, 0.75); cotRoof.rotation.y = PI / 8;
   const cotWin = new THREE.Mesh(new THREE.CircleGeometry(0.24, 10), new THREE.MeshBasicMaterial({ color: 0xffb347 }));
   cotWin.position.set(1.55, 1.9, 1.86);
-  group.add(cottage, cotRoof, cotWin);
+  scene.add(cottage, cotRoof, cotWin);
 
   const smokePuffs = [];
   const smokeMat = new THREE.MeshBasicMaterial({ color: 0x8ea4b8, transparent: true, opacity: 0.36 });
   for (let i = 0; i < 6; i++) {
     const sp = new THREE.Mesh(new THREE.SphereGeometry(0.22 + i * 0.04, 8, 6), smokeMat);
-    group.add(sp);
+    scene.add(sp);
     smokePuffs.push(sp);
   }
 
@@ -311,7 +304,7 @@ export function createWatchScene(scene) {
   jettyPost.position.set(4.55, 0.75, 1.65);
   const jettyOrb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffcc55 }));
   jettyOrb.position.set(4.55, 1.38, 1.65);
-  group.add(jettyDeck, jettyPost, jettyOrb);
+  scene.add(jettyDeck, jettyPost, jettyOrb);
 
   // Volumetric Additive Beam Wedge Cone + Motes + Rain
   const outerBeamMat = new THREE.ShaderMaterial({
@@ -328,17 +321,17 @@ export function createWatchScene(scene) {
   beamGeo.translate(0, -0.5, 0);
   beamGeo.rotateX(-PI / 2);
   const beamOuter = new THREE.Mesh(beamGeo, outerBeamMat);
-  beamOuter.position.set(0, LAMP_POS.y + 0.18, 0);
+  beamOuter.position.set(0, CFG.LAMP_Y, 0);
   const beamCore = new THREE.Mesh(beamGeo, coreBeamMat);
-  beamCore.position.set(0, LAMP_POS.y + 0.18, 0);
-  group.add(beamOuter, beamCore);
+  beamCore.position.set(0, CFG.LAMP_Y, 0);
+  scene.add(beamOuter, beamCore);
 
   const beamMotes = [];
   const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8 });
   for (let i = 0; i < 24; i++) {
     const bm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), moteMat);
     bm.userData = { frac: 0.15 + (i / 24) * 0.78, ang: i * 1.9, rad: (i % 5) * 0.16 };
-    group.add(bm);
+    scene.add(bm);
     beamMotes.push(bm);
   }
 
@@ -352,12 +345,12 @@ export function createWatchScene(scene) {
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
   const rainMat = new THREE.LineBasicMaterial({ color: 0x9ac4e2, transparent: true, opacity: 0.34 });
   const rainLines = new THREE.LineSegments(rainGeo, rainMat);
-  group.add(rainLines);
+  scene.add(rainLines);
 
   // Underwater Abyss Cutaway Group
   const abyssGroup = new THREE.Group();
   abyssGroup.visible = false;
-  group.add(abyssGroup);
+  scene.add(abyssGroup);
   const underRock = new THREE.Mesh(
     new THREE.CylinderGeometry(4.4, 8.6, 28, 18),
     new THREE.MeshStandardMaterial({ color: 0x10222d, roughness: 0.92, flatShading: true })
@@ -375,20 +368,18 @@ export function createWatchScene(scene) {
     kelpMeshes.push(km);
   }
 
-  // Boss Tentacles + Leviathan Head (Real Godot kraken_tentacle.glb & kraken_head.glb with fallback)
+  // Kraken Boss (Real GLB models + fallback)
   const bossGroup = new THREE.Group();
-  group.add(bossGroup);
+  scene.add(bossGroup);
   const tentMeshes = [];
   const tentMat = new THREE.MeshStandardMaterial({ color: 0x2a142d, roughness: 0.68 });
   for (let i = 0; i < 4; i++) {
     const tg = new THREE.Group();
     const fallbackGroup = new THREE.Group();
-    const segs = [];
-    for (let s = 0; s < 5; s++) {
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - s * 0.08, 0.72 - s * 0.08, 1.5, 10), tentMat);
-      seg.position.y = 0.7 + s * 1.3;
+    for (let sIdx = 0; sIdx < 5; sIdx++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - sIdx * 0.08, 0.72 - sIdx * 0.08, 1.5, 10), tentMat);
+      seg.position.y = 0.7 + sIdx * 1.3;
       fallbackGroup.add(seg);
-      segs.push(seg);
     }
     tg.add(fallbackGroup);
     const glbWrap = new THREE.Group();
@@ -402,18 +393,14 @@ export function createWatchScene(scene) {
     boil.position.y = 3.2;
     tg.add(boil);
     bossGroup.add(tg);
-    tentMeshes.push({ tg, segs, boil });
+    tentMeshes.push({ tg, boil });
   }
+
   const headGroup = new THREE.Group();
   const headFallback = new THREE.Group();
   const krakenBody = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 1), new THREE.MeshStandardMaterial({ color: 0x261228, roughness: 0.65 }));
   krakenBody.scale.set(1.1, 1.35, 1.0);
-  const crownGlow = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), new THREE.MeshBasicMaterial({ color: 0xff3d84 }));
-  crownGlow.position.set(0, 1.4, 1.5);
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc040 }));
-  eyeL.position.set(-1.1, 0.3, 2.05);
-  const eyeR = eyeL.clone(); eyeR.position.x = 1.1;
-  headFallback.add(krakenBody, crownGlow, eyeL, eyeR);
+  headFallback.add(krakenBody);
   headGroup.add(headFallback);
   const headGlb = new THREE.Group();
   headGroup.add(headGlb);
@@ -430,60 +417,22 @@ export function createWatchScene(scene) {
 
   function makeCreature(c) {
     const grp = new THREE.Group();
-    if (c.kind === 'moth' || c.kind === 'ember_moth') {
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2b1d24 }));
-      body.scale.set(0.8, 0.8, 1.6);
-      const wingMat = new THREE.MeshBasicMaterial({ color: c.kind === 'ember_moth' ? 0xff7b29 : 0xe05d2c, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
-      const wL = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.1, 3), wingMat);
-      wL.rotation.z = PI / 2; wL.position.x = -0.55;
-      const wR = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.1, 3), wingMat);
-      wR.rotation.z = -PI / 2; wR.position.x = 0.55;
-      grp.add(body, wL, wR);
-      grp.userData = { wL, wR };
-    } else if (c.kind === 'eel') {
-      const segs = [];
-      const emMat = new THREE.MeshStandardMaterial({ color: 0x142c3b, emissive: 0x1d708a, emissiveIntensity: 0.7 });
-      for (let s = 0; s < 5; s++) {
-        const sg = new THREE.Mesh(new THREE.SphereGeometry(0.36 - s * 0.05, 10, 8), emMat);
-        sg.position.z = -s * 0.52;
-        grp.add(sg);
-        segs.push(sg);
-      }
-      const lure = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0x64dfdf }));
-      lure.position.set(0, 0.35, 0.42);
-      grp.add(lure);
-      grp.userData = { segs };
-    } else if (c.kind === 'ray') {
-      const rb = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.4, 4), new THREE.MeshStandardMaterial({ color: 0x1f364d, emissive: 0x26658c, emissiveIntensity: 0.45 }));
-      rb.scale.set(1.4, 0.65, 1.1);
-      grp.add(rb);
-    } else {
-      const col = c.kind === 'mossback' ? 0x3b4d3e : c.kind === 'skitter' ? 0x6b2d44 : 0x1d3549;
-      const rad = c.kind === 'mossback' ? 1.05 : c.kind === 'skitter' ? 0.46 : 0.78;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 }));
-      dome.scale.set(1.1, 0.6, 1.35);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6b6b }));
-      eye.position.set(0, 0.25, rad * 0.9);
-      grp.add(dome, eye);
-    }
-    // Upgrade seamlessly to real sculpted Godot .glb model once loaded
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshStandardMaterial({ color: 0x1d3549, roughness: 0.75 }));
+    grp.add(dome);
     attachGodotModel(grp, c.kind, (model) => {
-      // Auto-normalize creature GLB size if huge/tiny relative to collider radius
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
       box.getSize(size);
       const maxDim = Math.max(size.x, size.y, size.z) || 1;
       const desired = (c.kind === 'mossback' ? 2.4 : c.kind === 'skitter' ? 1.25 : c.kind === 'ray' ? 2.6 : 1.9);
-      if (maxDim < desired * 0.45 || maxDim > desired * 2.2) {
-        model.scale.multiplyScalar(desired / maxDim);
-      }
+      if (maxDim < desired * 0.45 || maxDim > desired * 2.2) model.scale.multiplyScalar(desired / maxDim);
     });
     return grp;
   }
 
   function makeFlotsam(f) {
     const grp = new THREE.Group();
-    if (f.kind === 'cask') {
+    if (f.kind === 'barrel' || f.kind === 'cask') {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.95, 12), new THREE.MeshStandardMaterial({ color: 0x9c5a25, roughness: 0.78 }));
       m.rotation.z = PI / 2;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 6, 12), new THREE.MeshBasicMaterial({ color: 0xf2b33d }));
@@ -501,23 +450,23 @@ export function createWatchScene(scene) {
   function syncSet(map, items, factory) {
     const alive = new Set(items);
     for (const [k, m] of map.entries()) {
-      if (!alive.has(k)) { disposeGodotObject(m); group.remove(m); map.delete(k); }
+      if (!alive.has(k)) { disposeGodotObject(m); scene.remove(m); map.delete(k); }
     }
     for (const it of items) {
       if (!map.has(it)) {
         const m = factory(it);
         map.set(it, m);
-        group.add(m);
+        scene.add(m);
       }
     }
   }
 
-  let _lastT = 0;
-  function update(g, camera, sunLight, ambLight, t) {
-    const dt = _lastT > 0 ? Math.min(0.05, Math.max(0.001, t - _lastT)) : 0.016;
-    _lastT = t;
+  let lastT = 0;
+  function update(dw, camera, sunLight, ambLight, t) {
+    const dt = lastT > 0 ? Math.min(0.05, Math.max(0.001, t - lastT)) : 0.016;
+    lastT = t;
     updateGodotMixers(dt);
-    const dw = g.watch;
+
     const sideT = dw.sideT;
     const dawn = dw.dawnT;
 
@@ -527,7 +476,7 @@ export function createWatchScene(scene) {
     seaUniforms.uCalm.value = max(dawn, dw.night === 3 ? 0.65 : 0);
     seaUniforms.uLightning.value = dw.lightningAlpha;
     seaUniforms.uThreat.value = dw.dangerClose;
-    seaUniforms.uBeamOrigin.value.set(0, LAMP_POS.y, 0);
+    seaUniforms.uBeamOrigin.value.set(0, CFG.LAMP_Y, 0);
     seaUniforms.uBeamDir.value.set(dw.aimDir.x, dw.aimDir.y, dw.aimDir.z);
     seaUniforms.uBeamReach.value = dw.beamReach;
     seaUniforms.uBeamHalfAng.value = dw.beamHalfAngle;
@@ -539,25 +488,20 @@ export function createWatchScene(scene) {
     if (dw.lightningAlpha > 0.02) bgCol.lerp(new THREE.Color(0x3e597c), dw.lightningAlpha * 0.75);
     scene.background = bgCol;
     scene.fog.color.copy(bgCol);
-    scene.fog.near = 30;
-    scene.fog.far = 110;
     sunLight.color.setHex(0x9ac0e5);
     sunLight.intensity = 1.45 + dw.lightningAlpha * 2.2 + dawn * 1.1;
-    sunLight.position.set(12, 26, 18);
     ambLight.color.setHex(0x354d66);
     ambLight.intensity = 1.35 + dawn * 0.4;
     moonMesh.position.y = 18 - dawn * 18.5;
 
-    const elev = (1 - sideT) * ((dw.night === 3 ? 51 : 55) * PI / 180) + dw.dawnT * (13 * PI / 180);
+    const elev = (1 - sideT) * ((dw.night === 3 ? 51 : 55) * PI / 180) + dawn * (13 * PI / 180);
     const dist = (1 - sideT) * (dw.night === 3 ? 52 : 43) + sideT * (dw.night === 3 ? 54 : 49);
-    const leanX = dw.aimDir.x * (sideT > 0.5 ? 1.2 : 1.6);
-    const leanZ = sideT > 0.5 ? 0 : dw.aimDir.z * 1.6;
-    const target = new THREE.Vector3(leanX, (1 - sideT) * 1.0 + dawn * 2.6, (1 - sideT) * -1.0 + leanZ);
+    const target = new THREE.Vector3(dw.camLean.x, (1 - sideT) * 1.0 + dawn * 2.6 + dw.camLean.y, (1 - sideT) * -1.0 + dw.camLean.z);
     let camX = target.x, camY = target.y + sin(elev) * dist, camZ = target.z + cos(elev) * dist;
     if (dw.shakeT > 0) {
-      const s = dw.shakeAmp * (dw.shakeT / 0.45);
-      camX += (Math.random() - 0.5) * s;
-      camY += (Math.random() - 0.5) * s;
+      const sh = dw.shakeAmp * (dw.shakeT / max(0.01, dw.shakeDur));
+      camX += (Math.random() - 0.5) * sh;
+      camY += (Math.random() - 0.5) * sh;
     }
     camera.position.set(camX, camY, camZ);
     camera.lookAt(target);
@@ -579,14 +523,13 @@ export function createWatchScene(scene) {
     lampHaloOuter.scale.setScalar((dw.isBurning ? 1.4 : 1.0) * hPulse * (1 - dawn * 0.65));
 
     const aimVec = new THREE.Vector3(dw.aimDir.x, dw.aimDir.y, dw.aimDir.z).normalize();
-    const pt = beamOuter.position.clone().add(aimVec);
-    beamOuter.lookAt(pt);
-    beamCore.lookAt(pt);
+    beamOuter.lookAt(beamOuter.position.clone().add(aimVec));
+    beamCore.lookAt(beamCore.position.clone().add(aimVec));
     const rBeam = Math.tan(dw.beamHalfAngle) * dw.beamReach;
     beamOuter.scale.set(rBeam, rBeam, dw.beamReach);
     beamCore.scale.set(rBeam * 0.46, rBeam * 0.46, dw.beamReach * 0.96);
-    outerBeamMat.uniforms.uAlpha.value = dw.gameOver ? 0 : (dw.isBurning ? 0.52 : 0.24 * dw.flicker);
-    coreBeamMat.uniforms.uAlpha.value = dw.gameOver ? 0 : (dw.isBurning ? 0.78 : 0.30 * dw.flicker);
+    outerBeamMat.uniforms.uAlpha.value = dw.inMenu || dw.gameOver ? 0 : (dw.isBurning ? 0.52 : 0.24 * dw.flicker);
+    coreBeamMat.uniforms.uAlpha.value = dw.inMenu || dw.gameOver ? 0 : (dw.isBurning ? 0.78 : 0.30 * dw.flicker);
 
     roofFlag.rotation.y = sin(t * 7.2) * 0.35;
     smokePuffs.forEach((sp, i) => {
@@ -601,12 +544,8 @@ export function createWatchScene(scene) {
       const d = bm.userData.frac * dw.beamReach;
       const spread = Math.tan(dw.beamHalfAngle) * d * bm.userData.rad;
       const spin = bm.userData.ang + t * 1.5;
-      bm.position.set(
-        aimVec.x * d + cos(spin) * spread,
-        LAMP_POS.y + 0.18 + aimVec.y * d + sin(spin) * spread * 0.6,
-        aimVec.z * d + sin(spin) * spread
-      );
-      bm.visible = !dw.gameOver && (dw.isBurning || bm.userData.frac < 0.55);
+      bm.position.set(aimVec.x * d + cos(spin) * spread, CFG.LAMP_Y + aimVec.y * d + sin(spin) * spread * 0.6, aimVec.z * d + sin(spin) * spread);
+      bm.visible = !dw.inMenu && !dw.gameOver && (dw.isBurning || bm.userData.frac < 0.55);
     });
 
     syncSet(flotsamMap, dw.flotsams, makeFlotsam);
@@ -619,25 +558,18 @@ export function createWatchScene(scene) {
     syncSet(creatureMap, dw.creatures, makeCreature);
     for (const c of dw.creatures) {
       const m = creatureMap.get(c);
-      m.position.set(c.x, c.y + 0.35 + (c.kind === 'moth' || c.kind === 'ember_moth' ? sin(t * 7 + c.t) * 0.35 : 0), c.z);
+      m.position.set(c.x, c.y + 0.35 + (c.isAir ? sin(t * 7 + c.phase) * 0.35 : 0), c.z);
       m.rotation.y = c.yaw;
-      if (m.userData.wL) {
-        const flap = sin(t * 16 + c.t) * 0.55;
-        m.userData.wL.rotation.x = flap;
-        m.userData.wR.rotation.x = -flap;
-      }
-      if (m.userData.segs) m.userData.segs.forEach((sg, idx) => { sg.position.x = sin(t * 6 - idx * 0.7 + c.t) * 0.25; });
       m.scale.setScalar(1 + c.burn * 0.25);
     }
 
-    bossGroup.visible = dw.night === 3 && !dw.victory;
+    bossGroup.visible = dw.night === 3 && !dw.victoryStarted && !dw.inMenu;
     if (bossGroup.visible) {
       dw.tentacles.forEach((tk, idx) => {
         const tm = tentMeshes[idx];
         tm.tg.visible = tk.active && !tk.severed;
         if (!tm.tg.visible) return;
         tm.tg.position.set(tk.x, 0, tk.z);
-        tm.segs.forEach((sg, s) => { sg.position.x = sin(tk.phase + s * 0.45) * (0.28 + tk.windup * 0.5); });
         tm.boil.material.color.setHex(tk.burnHit > 0.2 ? 0xff9ec4 : 0xd6336c);
       });
       headGroup.visible = dw.finalPhase;
@@ -648,5 +580,5 @@ export function createWatchScene(scene) {
     }
   }
 
-  return { group, update };
+  return { update };
 }

@@ -45,10 +45,14 @@ function mkAudio(ac) {
     talk()    { tone(340 + Math.random() * 80, 0.05, 0.03, 'sine'); },
     warn()    { tone(210, 0.35, 0.11, 'sawtooth', 140); },
     flare()   { tone(520, 0.35, 0.12, 'triangle', 980); },
-    burn()    { tone(240 + Math.random() * 140, 0.08, 0.04, 'sawtooth', 120); },
-    crack()   { tone(160, 0.25, 0.16, 'square', 55); },
-    thunder() { tone(68, 0.8, 0.2, 'sawtooth', 26); },
-    whoosh()  { tone(320, 0.28, 0.08, 'sine', 120); },
+    burn()       { tone(240 + Math.random() * 140, 0.08, 0.04, 'sawtooth', 120); },
+    crack()      { tone(160, 0.25, 0.16, 'square', 55); },
+    thunder()    { tone(68, 0.8, 0.2, 'sawtooth', 26); },
+    whoosh()     { tone(320, 0.28, 0.08, 'sine', 120); },
+    pickup()     { tone(440, 0.14, 0.08, 'triangle', 720); setTimeout(() => tone(660, 0.18, 0.07, 'sine', 880), 65); },
+    roar()       { tone(92, 0.9, 0.22, 'sawtooth', 32); tone(140, 0.75, 0.12, 'triangle', 48); },
+    dawn()       { [293.66, 369.99, 440, 587.33].forEach((f, i) => setTimeout(() => tone(f, 0.8, 0.06, 'sine'), i * 110)); },
+    nightStart() { tone(110, 0.7, 0.14, 'triangle', 55); },
   };
 }
 
