@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/shadow_eel.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/creatures/shadow_eel.gd" id="1"]
 
 [node name="ShadowEel" type="Node3D" groups=["pf_entity"]]
 script = ExtResource("1")

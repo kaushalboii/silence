@@ -10,7 +10,7 @@ signal ink_swirl(surface_pos: Vector3, deep_pos: Vector3)
 enum State { DORMANT, RISING, WINDING, STRIKING, RETREATING, SUBMERGED_WAIT, SEVERED_THRASH, SEVERED_SINK }
 enum WeakKind { UNDERWATER, WATERLINE, AIR }
 
-const TENTACLE_SCRIPT := preload("res://scripts/kraken_tentacle.gd")
+const TENTACLE_SCRIPT := preload("res://scripts/boss/kraken_tentacle.gd")
 
 const RISE_DURATION := 1.5
 const STRIKE_DURATION := 1.0

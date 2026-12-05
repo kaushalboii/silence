@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/lighthouse.gd" id="2_lighthouse"]
+[ext_resource type="Script" path="res://scripts/core/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/core/lighthouse.gd" id="2_lighthouse"]
 
 [node name="Main" type="Node3D" groups=["pf_scene"]]
 script = ExtResource("1_main")

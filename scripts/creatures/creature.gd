@@ -13,13 +13,13 @@ enum Type {
 	ABYSSAL_MAW = 7,
 }
 
-const SHADOW_EEL_SCRIPT := preload("res://scripts/shadow_eel.gd")
-const LANTERN_ANGLER_SCRIPT := preload("res://scripts/lantern_angler.gd")
-const GLOOM_RAY_SCRIPT := preload("res://scripts/gloom_ray.gd")
-const EMBER_MOTH_SCRIPT := preload("res://scripts/ember_moth.gd")
-const MOSSBACK_SCRIPT := preload("res://scripts/mossback.gd")
-const SKITTER_SCRIPT := preload("res://scripts/skitter.gd")
-const ABYSSAL_MAW_SCRIPT := preload("res://scripts/abyssal_maw.gd")
+const SHADOW_EEL_SCRIPT := preload("res://scripts/creatures/shadow_eel.gd")
+const LANTERN_ANGLER_SCRIPT := preload("res://scripts/creatures/lantern_angler.gd")
+const GLOOM_RAY_SCRIPT := preload("res://scripts/creatures/gloom_ray.gd")
+const EMBER_MOTH_SCRIPT := preload("res://scripts/creatures/ember_moth.gd")
+const MOSSBACK_SCRIPT := preload("res://scripts/creatures/mossback.gd")
+const SKITTER_SCRIPT := preload("res://scripts/creatures/skitter.gd")
+const ABYSSAL_MAW_SCRIPT := preload("res://scripts/creatures/abyssal_maw.gd")
 
 var kind: Type = Type.DRIFTER
 var hp: float = 0.6
