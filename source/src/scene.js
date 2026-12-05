@@ -85,15 +85,20 @@ function buildCaseMeshes(c) {
         m.box(x + sin(wObj.yaw || 0) * 0.06, y, z - cos(wObj.yaw || 0) * 0.06, 0.04, 1.75, 0.85, 6, wid, (wObj.yaw || 0) - 1.57);
       }
     } else if (wObj.sense === 'THERMAL') {
-      m.cyl(x, y, z, 0.14, 0.18, 0.22, 14, 5, wid);
+      m.cyl(x, y - 0.09, z, 0.22, 0.20, 0.03, 16, 6, wid);
+      m.cyl(x, y, z, 0.12, 0.16, 0.16, 14, 5, wid);
     } else if (wObj.sense === 'SOUND') {
-      m.box(x, y * 0.72, z, 0.55, 2.0, 0.45, 2, wid);
-      m.cyl(x, y + 0.25, z + 0.24, 0.20, 0.20, 0.06, 16, 5, wid);
+      m.box(x, y * 0.72, z, 0.58, 2.05, 0.45, 2, wid);
+      m.box(x, y * 0.52, z + 0.23, 0.32, 0.72, 0.04, 6, wid);
+      m.cyl(x, y + 0.28, z + 0.24, 0.22, 0.22, 0.06, 18, 5, wid);
     } else if (wObj.sense === 'LOCK') {
-      m.box(x, y, z, 0.75, 0.9, 0.2, 5, wid);
-      m.cyl(x, y, z + 0.14, 0.14, 0.14, 0.08, 14, 6, wid);
+      m.box(x, y, z, 0.78, 0.94, 0.20, 5, wid);
+      m.cyl(x, y, z + 0.14, 0.16, 0.16, 0.08, 16, 6, wid);
+      m.box(x, y, z + 0.19, 0.30, 0.04, 0.04, 5, wid);
+      m.box(x, y, z + 0.19, 0.04, 0.30, 0.04, 5, wid);
     } else if (wObj.sense === 'SHADOW') {
-      m.cyl(x, y, z, 0.16, 0.24, 0.36, 14, 5, wid);
+      m.cyl(x, y - 0.12, z, 0.12, 0.08, 0.18, 14, 5, wid);
+      m.cyl(x, y + 0.06, z, 0.26, 0.14, 0.20, 16, 8, wid);
     } else if (wObj.sense === 'STEP') {
       m.box(x, 0.025, z, 1.5, 0.03, 1.5, 5, wid);
     }

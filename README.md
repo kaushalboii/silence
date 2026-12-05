@@ -1,6 +1,6 @@
 # SILENT WITNESS
 
-**A 3D WebGPU forensic echo mystery — built with solid 3D physics, a dual-mode Warm/UV Forensic Torch, interactive timeline pips, and procedural Web Audio inside one ~65 KB HTML file.**
+**A 3D WebGPU forensic echo mystery — built with solid 3D physics, a dual-mode Warm/UV Forensic Torch, custom Chrono-Tape ruler, and procedural Web Audio inside one ~73 KB HTML file.**
 
 > *Every inanimate object remembers the last 30 seconds (`03:13:30` – `03:14:00`) of whatever interacted with its senses. Explore solid 3D rooms, reveal latent floor marks under UV light, scrub clickable event pips, and catch the one witness whose testimony breaks reality.*
 
@@ -44,7 +44,7 @@
 
 ```text
 silence/
-├── index.html           # Standalone compiled game (~65 KB)
+├── index.html           # Standalone compiled game (~73 KB)
 └── source/
     ├── package.json     # esbuild devDependency
     ├── build.mjs        # Minifies & bundles source/src/* into ../index.html

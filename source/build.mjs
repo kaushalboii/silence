@@ -14,7 +14,7 @@ const readable = process.argv.includes('--readable');
 let js = FILES.map((f) => readFileSync(path.join(here, 'src', f), 'utf8')).join('\n');
 const tpl = readFileSync(path.join(here, 'template.html'), 'utf8');
 const wrap = (body) =>
-  `(async()=>{${body}\n})().catch(e=>{console.error(e);document.body.className='l e';document.getElementById('s').textContent=(e.cause?'':'Failed to start: ')+e.message});`;
+  `(async()=>{${body}\n})().catch(e=>{console.error(e);document.body.className='boot err';document.getElementById('bootMsg').textContent=(e.cause?'':'Failed to start: ')+e.message;const sb=document.getElementById('startBtn');if(sb)sb.textContent='WebGPU Unavailable'});`;
 
 function minWgsl(src) {
   return src
