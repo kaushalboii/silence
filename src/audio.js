@@ -1,7 +1,8 @@
 // ============================================================================
-// Sample-free Web Audio: Ocean waves, campfire, chops, blades, cannons & story
+// Procedural Web Audio: Tropical surf, waterfall mist, sword, cannon & chimes
 // ============================================================================
-let AC, OUT, muted = false, sfx = null;
+let AC, OUT, muted = false;
+export let sfx = null;
 const VOL = 0.65;
 
 function mkAudio(ac) {
@@ -17,12 +18,11 @@ function mkAudio(ac) {
   const lim = N(DynamicsCompressorNode, { threshold: -8, knee: 6, ratio: 14, attack: 0.005, release: 0.25 }, ac.destination);
   const out = OUT = G(0, lim);
 
-  // Rolling ocean surf
-  const surfG = G(0.11, out);
-  const surfF = BQ('lowpass', 360, 0.7, surfG);
+  const surfG = G(0.10, out);
+  const surfF = BQ('lowpass', 380, 0.7, surfG);
   N(AudioBufferSourceNode, { buffer: nb, loop: true }, surfF);
-  N(OscillatorNode, { frequency: 0.14 }, G(180, surfF.frequency));
-  N(OscillatorNode, { frequency: 0.14 }, G(0.05, surfG.gain));
+  N(OscillatorNode, { frequency: 0.14 }, G(170, surfF.frequency));
+  N(OscillatorNode, { frequency: 0.14 }, G(0.04, surfG.gain));
 
   out.gain.setTargetAtTime(VOL, ac.currentTime, 0.6);
 
@@ -30,7 +30,7 @@ function mkAudio(ac) {
     const t = ac.currentTime;
     const gn = G(0, out);
     const o = N(OscillatorNode, { type, frequency: f }, gn);
-    if (f2) o.frequency.exponentialRampToValueAtTime(max(30, f2), t + dur);
+    if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
     gn.gain.setValueAtTime(0, t);
     gn.gain.linearRampToValueAtTime(g, t + 0.01);
     gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -38,23 +38,25 @@ function mkAudio(ac) {
   };
 
   return {
-    chop() { tone(190, 0.09, 0.09, 'square', 85); },
-    hit() { tone(260, 0.11, 0.10, 'sawtooth', 90); },
+    chop()   { tone(185, 0.09, 0.09, 'square', 85); },
+    hit()    { tone(290, 0.11, 0.11, 'sawtooth', 95); },
     cannon() { tone(130, 0.45, 0.18, 'sawtooth', 36); tone(75, 0.55, 0.14, 'triangle', 30); },
-    step() { tone(95 + Math.random() * 20, 0.04, 0.025, 'triangle', 60); },
-    chime() { [440, 554.37, 659.25, 880].forEach((f, i) => setTimeout(() => tone(f, 0.35, 0.055, 'sine'), i * 65)); },
-    warn() { tone(220, 0.25, 0.09, 'sawtooth', 160); },
+    quest()  { [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.45, 0.06, 'sine'), i * 75)); },
+    talk()   { tone(340 + Math.random() * 80, 0.05, 0.03, 'sine'); },
+    warn()   { tone(210, 0.35, 0.11, 'sawtooth', 140); },
   };
 }
 
-function initAudio() {
+export function initAudio() {
   if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfx = mkAudio(AC); }
   if (AC.state === 'suspended' && !document.hidden) AC.resume();
 }
-function toggleMute() {
+
+export function toggleMute() {
   initAudio();
   muted = !muted;
   if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
   return muted;
 }
+
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });

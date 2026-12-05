@@ -1,59 +1,60 @@
-# ASHORE: BLACK TIDE
+# TIDEBOUND: The Silent Reliquary
 
-**A real-time 24-hour 3D pixel-art Gaussian/surfel splat survival & pirate saga — compiled into one ~62 KB HTML file with zero external libraries, models, textures, or audio files.**
+**A real-time 24-hour 3D survival adventure, companion RPG, and pirate sea saga built with Three.js — featuring procedural PBR shaders, carved stone temple ruins, multi-tier waterfalls, articulated 3D characters, and an 8-act story leading into an endless archipelago.**
 
-> *Inspired by [`cobanov/pixelart-gaussiansplat`](https://github.com/cobanov/pixelart-gaussiansplat): fixed screen-space pixel grid, oriented 3D surfel discs, 4×4 Bayer ordered dithering, palette quantization, and silhouette outlines rendered live in WebGL2.*
+> *Centuries after four pirate lords shattered the Tide-Seals and vanished the Tidekeepers, cartographer Rowan wakes shipwrecked on an uncharted sanctuary. Build a home with fellow castaways, uncover the secret of the Heart of the Tide, capture The Black Gull, and command the seas.*
 
 **▶ Live URL: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
 
-![Midday pixel-art surfel island with Rowan, palms, and ocean surf](.github/screenshots/day-island.png)
+![TIDEBOUND Title Screen — The Astrolabe Shipwreck](.github/screenshots/tidebound-title.png)
 
-## 24-Hour Live World & Story Showcase
+## World & 24-Hour Live Lighting
 
-| Midday Shore (`12:36`) | Golden Sunset & Pirate Cove (`17:57`) | Starry Night Campfire (`22:40`) |
-|---|---|---|
-| ![Midday Island](.github/screenshots/day-island.png) | ![Sunset Pirates](.github/screenshots/sunset-pirates.png) | ![Night Camp](.github/screenshots/night-camp.png) |
+| Morning Sanctuary (`10:31`) | Golden Sunset (`17:36`) |
+|---|---|
+| ![Morning Sanctuary](.github/screenshots/tidebound-world.png) | ![Sunset Sanctuary](.github/screenshots/tidebound-sunset.png) |
 
-## Story & Infinite Progression
+## Complete Story & Progression
 
-1. **Chapter I — The Lone Shore:** Wash ashore alone as **Rowan**. Gather wood/stone/berries (`[E]`) and build a **Campfire** (`[B]`) before nightfall.
-2. **Chapter II — A Second Voice:** **Lyra** drifts ashore! Welcome her and ignite a **Signal Pyre** to call passing vessels.
-3. **Chapter III — Seeking Help:** Rescued castaways (**Kael**, **Maren**, **Toma**) join your camp. Build a **Survivor Hut** & **Watchtower**.
-4. **Chapter IV — Pirate Raid:** Instead of rescuers, **Captain Vane's Black-Sail Pirates** storm your beach! Fight alongside your crew (`[Space]`) and **capture the Pirate Galleon**.
-5. **Chapter V → ∞ — Become Pirates & Endless Archipelago:** Sail (`[R]`) across open seas, fire broadside cannons at rival pirate fleets, loot gold/timber, recruit sailors, and land on **infinite seeded 3D islands** with branching sea encounters.
+1. **Prologue — *The Astrolabe Wreck*:** Opening cinematic glides across the waterfall, ancient stepped temple, and cove synced to your local 24h clock. Rowan wakes beside a spinning compass pointing toward the sanctuary.
+2. **Act I — *The Lone Shore*:** Follow the Golden Beacon to gather driftwood & berries, build a **Campfire** at the Stone Ring, climb the temple stairs to light the **Signal Brazier**, and survive **Night Creatures** (`Shadow Crabs` & `Reef Lurkers`).
+3. **Act II — *A Second Voice*:** Follow footprints to the East Waterfall Lagoon and meet **Lyra** via interactive portrait dialogue. She joins your crew and translates the Tidekeeper carvings.
+4. **Act III — *The Castaway Sanctuary*:** Repair the Harbor Pier to welcome **Kael** (Shipwright), **Maren** (Botanist), and **Toma** (Lookout). Recover *Astrolabe* gear and ignite the **Great Harbor Beacon**.
+5. **Act IV — *False Rescue: Captain Vane's Raid*:** Black sails enter the cove! Fight alongside your crew to defeat **Captain Vane** and capture ***The Black Gull***.
+6. **Act V — *Hoist Your Own Flag*:** Choose **Path A (Golden Skull Pirate Brotherhood)** or **Path B (Hunt the Four Tide-Seals)**.
+7. **Act VI — *The Four Tide-Seals*:** Sail to **Ashen Crown** (`Ember Seal`), **Greenveil** (`Verdant Seal`), **Shiverreach** (`Frost Seal`), and **Drowned Expanse** (`Abyssal Seal`) and defeat the 4 legendary pirate captains.
+8. **Act VII — *The Silent Reliquary*:** Return to the Heart of the Tide and choose from **3 Endings** (*Restore the Tide*, *Rule the Seven Seas*, or *The Silent Choice*).
+9. **Act VIII — *Infinite Archipelago*:** Keep sailing forever across procedurally generated islands, naval broadside battles, and settlements.
 
 ## Controls
 
-| Input | Action |
+| Key | Action |
 |---|---|
-| `W` `A` `S` `D` / `Arrows` | Walk on island / Steer Pirate Ship at sea |
+| `W` `A` `S` `D` / `Arrows` | Move (`Shift` to sprint) / Steer *The Black Gull* at sea |
 | `Mouse Drag` / `Scroll` | Orbit 3D camera & zoom |
-| `E` | Gather / chop trees, rocks, berries & crates |
-| `Space` | Melee strike on land / Fire broadside cannons at sea |
+| `E` | Context Interact / Gather / Talk / Light Beacons |
+| `Space` | Melee Attack on land / Fire Broadside Cannons at sea |
 | `F` | Eat rations & heal |
-| `R` | Board / Sail captured Pirate Ship / Discover next island |
-| `B` | Build structures, weapons & ship upgrades |
-| `J` | Open Voyage Story Logbook |
-| `T` / `N` | Toggle **Live 24h Clock** vs **Fast Time** / Advance `+4H` watch |
-| `C` / `P` / `M` | Cycle Camera / Toggle Pixel Splat size (`2px/3px/4px`) / Mute audio |
+| `C` | Craft huts, watchtowers, tonics, blades & ship upgrades |
+| `N` / `T` | Rest `+4H` / Toggle **Live 24H Clock** vs **Fast Time** |
+| `R` | Board / Sail *The Black Gull* / Land on next island |
+| `M` / `V` | Open Archipelago Tide-Seal Chart / Mute Web Audio |
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html           # Standalone compiled game (~62 KB, ~21 KB gzipped)
-└── source/
-    ├── package.json     # esbuild devDependency
-    ├── build.mjs        # Minifies & bundles source/src/* into ../index.html
-    ├── server.mjs       # Local static dev server
-    ├── template.html    # Pixel-crisp canvas & maritime HUD
-    └── src/
-        ├── math.js      # Seeded PRNG, island heightfield & camera matrices
-        ├── palette.js   # 24h sky/sun/moon lighting & 4 biome palettes
-        ├── audio.js     # Sample-free Web Audio ocean waves, chops, cannons & chimes
-        ├── splat.js     # WebGL2 3D surfel-splat engine + Bayer dither + outline pass
-        ├── world.js     # Procedural island surfels, trees, castaways & pirate galleons
-        ├── story.js     # 5-chapter saga + infinite procedural sea encounters
-        ├── game.js      # Survival, crafting, crew AI, naval combat & auto-save
-        └── main.js      # Render loop, splat assembly & UI wiring
+├── index.html             # Entry point, importmap, compass/minimap HUD & story modals
+├── lib/                   # Three.js r172 core & module builds
+├── assets/story/          # Curated prologue, sanctuary, pirate & ending illustrations
+└── src/
+    ├── env24h.js          # Real-time 24h local clock sky, sun/moon & fog curves
+    ├── audio.js           # Procedural Web Audio surf, chops, sword, cannon & chimes
+    ├── materials.js       # World-space PBR GLSL shader patches, waterfall & sky dome
+    ├── sprites.js         # Component-row character atlas & 128x128 dialogue portraits
+    ├── characters3d.js    # Articulated 3D Rowan, Lyra, Kael, Maren, Toma, Vane & creatures
+    ├── world.js           # Procedural sanctuary masonry, waterfall, lagoon, trees & galleons
+    ├── story.js           # 8-act campaign quests, Tide-Seal regions & 3 endings
+    ├── game.js            # Survival, crafting, companion AI, naval combat & island travel
+    └── main.js            # Three.js renderer, opening cinematic, compass, minimap & loop
 ```

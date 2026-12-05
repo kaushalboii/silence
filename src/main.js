@@ -1,0 +1,369 @@
+// ============================================================================
+// TIDEBOUND: THE SILENT RELIQUARY — Main Three.js Renderer, Cinematic & HUD
+// ============================================================================
+import * as THREE from '../lib/three.module.min.js';
+import { eval24hEnv, fmtClock } from './env24h.js';
+import { createGame, RECIPES } from './game.js';
+import { getActiveQuest, SEAL_REGIONS, STORY_ART } from './story.js';
+import { getCharacterAtlas } from './sprites.js';
+import { SHARED_U, createSkyDome } from './materials.js';
+import { initAudio, toggleMute } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1420);
+scene.fog = new THREE.FogExp2(0x8cc8ec, 0.011);
+
+const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.25, 260);
+const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.4);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 110;
+sunLight.shadow.camera.left = -35; sunLight.shadow.camera.right = 35;
+sunLight.shadow.camera.top = 35; sunLight.shadow.camera.bottom = -35;
+scene.add(sunLight);
+const ambLight = new THREE.HemisphereLight(0x8ecae6, 0x263222, 0.85);
+scene.add(ambLight);
+const skyDome = createSkyDome();
+scene.add(skyDome);
+
+// UI Controller Hooks
+const overlay = $('overlay'), ovCard = $('ovCard');
+let toastTmr = 0;
+
+const ui = {
+  toast(msg) {
+    $('toast').textContent = msg;
+    $('toast').classList.add('on');
+    toastTmr = 4.2;
+  },
+  showCutscene(title, art, text) {
+    ovCard.innerHTML = `
+      <img class="cutArt" src="${art}" alt="${title}">
+      <div class="cardBody">
+        <h2>${title}</h2>
+        <p>${text}</p>
+        <div style="display:flex;justify-content:flex-end"><button class="btn prim" id="ovCont">Continue</button></div>
+      </div>`;
+    overlay.classList.add('on');
+    $('ovCont').onclick = () => { overlay.classList.remove('on'); g.paused = false; };
+  },
+  showDialogue(atlasKey, name, role, text, choices) {
+    const atlas = getCharacterAtlas(atlasKey);
+    ovCard.innerHTML = `
+      <div class="cardBody">
+        <div class="dlgHead">
+          <img src="${atlas.portrait}" alt="${name}">
+          <div><h2>${name}</h2><div style="font-size:12px;color:#48cae4">${role}</div></div>
+        </div>
+        <p>${text}</p>
+        <div class="choices" id="dlgChoices"></div>
+      </div>`;
+    const box = $('dlgChoices');
+    choices.forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = c.label;
+      b.onclick = () => { overlay.classList.remove('on'); g.paused = false; c.fn(); };
+      box.appendChild(b);
+    });
+    overlay.classList.add('on');
+  },
+  showEndings(endings, onPick) {
+    ovCard.innerHTML = `
+      <img class="cutArt" src="${STORY_ART.heart}" alt="Heart of the Tide">
+      <div class="cardBody">
+        <h2>ACT VII // THE HEART OF THE TIDE</h2>
+        <p>All four Tide-Seals pulse around the Silent Reliquary. Choose the fate of the archipelago:</p>
+        <div class="choices" id="endChoices"></div>
+      </div>`;
+    const box = $('endChoices');
+    endings.forEach((e) => {
+      const b = document.createElement('button');
+      b.className = 'btn prim';
+      b.textContent = e.title;
+      b.onclick = () => { overlay.classList.remove('on'); onPick(e); };
+      box.appendChild(b);
+    });
+    overlay.classList.add('on');
+  },
+};
+
+const g = createGame(scene, ui);
+g.initWorld(1, 0);
+
+// URL quick-preview param (?hour=...&play=1) for verification & screenshots
+const qs = new URLSearchParams(location.search);
+if (qs.has('hour')) { g.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
+if (qs.get('play') === '1') {
+  g.started = true; g.introDone = true;
+  document.body.classList.add('play');
+  $('title').classList.add('off');
+}
+
+const env0 = eval24hEnv(g.hours);
+$('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic sun, lagoon & night shadows sync live.`;
+
+$('startBtn').onclick = () => {
+  initAudio();
+  g.started = true;
+  document.body.classList.add('play');
+  $('title').classList.add('off');
+  if (!qs.get('play')) {
+    g.introT = 0; g.introDone = false;
+    ui.toast('Prologue: Opening Sanctuary Pan…');
+  }
+};
+
+// Modals: Craft & World Seal Map
+function openCraft() {
+  g.paused = true;
+  ovCard.innerHTML = `
+    <div class="cardBody">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>CRAFTING, SETTLEMENT &amp; SHIP</h2>
+        <button class="btn" id="mClose">Close [Esc]</button>
+      </div>
+      <div class="grid" id="cGrid"></div>
+    </div>`;
+  const grid = $('cGrid');
+  RECIPES.forEach((r) => {
+    const ok = Object.entries(r.cost).every(([k, v]) => (g.res[k] || 0) >= v);
+    const cost = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' · ');
+    const d = document.createElement('div');
+    d.className = 'icard';
+    d.innerHTML = `<strong>${r.name}</strong><span style="color:#9fb4ca">${r.desc}</span><span style="color:#f4b942">Cost: ${cost}</span><button class="btn ${ok ? 'prim' : ''}" ${ok ? '' : 'disabled'}>${ok ? 'Craft / Build' : 'Need Materials'}</button>`;
+    d.querySelector('button').onclick = () => { if (g.craft(r.id)) openCraft(); };
+    grid.appendChild(d);
+  });
+  $('mClose').onclick = () => { overlay.classList.remove('on'); g.paused = false; };
+  overlay.classList.add('on');
+}
+
+function openWorldMap() {
+  g.paused = true;
+  ovCard.innerHTML = `
+    <div class="cardBody">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>ARCHIPELAGO CHART // TIDE-SEALS (${g.seals}/4)</h2>
+        <button class="btn" id="mClose">Close [Esc]</button>
+      </div>
+      <div class="grid">
+        ${SEAL_REGIONS.map((s, idx) => `
+          <div class="icard">
+            <strong>${s.region}</strong>
+            <span style="color:#48cae4">${s.seal} · ${s.boss}</span>
+            <span style="color:${idx < g.seals ? '#52b788' : '#f4b942'}">${idx < g.seals ? 'SEAL RECOVERED' : idx === g.seals ? 'ACTIVE TARGET' : 'LOCKED'}</span>
+          </div>`).join('')}
+      </div>
+      <p style="font-size:12px;color:#9fb4ca">Once you capture The Black Gull in Act IV, press [R] to sail between islands and explore infinite seeded shores.</p>
+    </div>`;
+  $('mClose').onclick = () => { overlay.classList.remove('on'); g.paused = false; };
+  overlay.classList.add('on');
+}
+
+// Controls
+const keys = Object.create(null);
+let dragging = false, lx = 0, ly = 0;
+
+canvas.addEventListener('mousedown', (e) => { initAudio(); dragging = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('mouseup', () => { dragging = false; });
+addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  g.camYaw -= (e.clientX - lx) * 0.007;
+  g.camPit = Math.max(0.14, Math.min(1.15, g.camPit + (e.clientY - ly) * 0.005));
+  lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('wheel', (e) => { g.camDist = Math.max(7, Math.min(36, g.camDist + e.deltaY * 0.015)); }, { passive: true });
+
+$('bInteract').onclick = () => { initAudio(); g.interact(); };
+$('bAttack').onclick = () => { initAudio(); g.attack(); };
+$('bEat').onclick = () => { initAudio(); g.eat(); };
+$('bCraft').onclick = () => { initAudio(); openCraft(); };
+$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').textContent = 'FAST [T]'; };
+$('bTime').onclick = () => { g.liveClock = !g.liveClock; $('bTime').innerHTML = g.liveClock ? '<kbd>T</kbd> Live 24H' : '<kbd>T</kbd> Fast Time'; };
+$('bSail').onclick = () => { initAudio(); g.toggleSail(); };
+$('bMap').onclick = () => { initAudio(); openWorldMap(); };
+
+addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && overlay.classList.contains('on')) { overlay.classList.remove('on'); g.paused = false; return; }
+  if (!g.started) { if (e.code === 'Enter') $('startBtn').click(); return; }
+  keys[e.code] = true;
+  if (e.code === 'KeyE') g.interact();
+  if (e.code === 'Space') { e.preventDefault(); g.attack(); }
+  if (e.code === 'KeyF') g.eat();
+  if (e.code === 'KeyC') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCraft();
+  if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openWorldMap();
+  if (e.code === 'KeyN') $('bRest').click();
+  if (e.code === 'KeyT') $('bTime').click();
+  if (e.code === 'KeyR') g.toggleSail();
+  if (e.code === 'KeyV') toggleMute();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// Compass & Minimap Drawing
+const mmCtx = $('minimap').getContext('2d');
+const COMP_DIRS = [['N', 0], ['NE', 0.785], ['E', 1.57], ['SE', 2.356], ['S', 3.1416], ['SW', -2.356], ['W', -1.57], ['NW', -0.785]];
+const wrapA = (a) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+
+function updateHUD(env, q) {
+  $('qAct').textContent = q.act;
+  $('qTitle').textContent = q.title;
+  $('qHint').textContent = q.hint;
+  $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)} · ${env.phase}`;
+  const px = g.mode === 'sea' ? g.ship.x : g.player.x;
+  const pz = g.mode === 'sea' ? g.ship.z : g.player.z;
+  const dist = Math.round(Math.hypot(q.target.x - px, q.target.z - pz));
+  $('qDist').textContent = `Objective: ${dist} m`;
+
+  $('sHp').style.width = `${g.hp}%`;
+  $('sHun').style.width = `${g.hunger}%`;
+  $('sWrm').style.width = `${g.warmth}%`;
+  $('resRow').innerHTML = `<span>WOOD <b>${g.res.wood}</b></span><span>STONE <b>${g.res.stone}</b></span><span>FOOD <b>${g.res.food}</b></span><span>GOLD <b>${g.res.gold}</b></span><span>CREW <b>${g.companions.length + 1}</b></span>`;
+  $('mRegion').textContent = g.world.reg.name;
+  $('mSeals').textContent = `Seals ${g.seals}/4`;
+  $('bSail').style.display = g.shipOwned ? 'inline-flex' : 'none';
+
+  // Floating [E] interaction prompt
+  const pEl = $('prompt');
+  if (q.interactLabel && dist <= (q.interactRadius || 3.8)) {
+    pEl.textContent = q.interactLabel;
+    pEl.classList.add('on');
+  } else {
+    pEl.classList.remove('on');
+  }
+
+  // Compass strip (camYaw=0 looks North toward -Z)
+  const lookYaw = wrapA(g.camYaw);
+  const strip = $('compStrip');
+  let html = '';
+  for (const [lbl, ang] of COMP_DIRS) {
+    const diff = wrapA(ang - lookYaw);
+    if (Math.abs(diff) < 1.35) {
+      const pct = 50 + (diff / 1.35) * 48;
+      html += `<span class="cmk ${lbl.length === 1 ? 'card' : ''}" style="left:${pct}%">${lbl}</span>`;
+    }
+  }
+  const tAng = Math.atan2(q.target.x - px, -(q.target.z - pz));
+  const tDiff = wrapA(tAng - lookYaw);
+  const tPct = Math.max(4, Math.min(96, 50 + (tDiff / 1.35) * 48));
+  html += `<span id="compStar" style="left:${tPct}%">★</span>`;
+  strip.innerHTML = html;
+
+  // Minimap
+  mmCtx.fillStyle = '#092234';
+  mmCtx.fillRect(0, 0, 136, 136);
+  const toM = (x, z) => [68 + x * 2.0, 68 + z * 2.0];
+  mmCtx.fillStyle = '#2f5d38';
+  mmCtx.beginPath(); mmCtx.arc(68, 68, 52, 0, Math.PI * 2); mmCtx.fill();
+  mmCtx.fillStyle = '#d4b475';
+  mmCtx.beginPath(); mmCtx.arc(68, 68, 52, 0, Math.PI * 2); mmCtx.strokeStyle = '#d4b475'; mmCtx.lineWidth = 4; mmCtx.stroke();
+  // Temple & Lagoon
+  mmCtx.fillStyle = '#9aa5a0'; mmCtx.fillRect(62, 28, 12, 10);
+  mmCtx.fillStyle = '#38bdf8'; mmCtx.beginPath(); mmCtx.arc(...toM(8.5, -9), 6, 0, Math.PI * 2); mmCtx.fill();
+  // Companions & Enemies
+  mmCtx.fillStyle = '#52b788';
+  g.companions.forEach((c) => { const [mx, mz] = toM(c.x, c.z); mmCtx.fillRect(mx - 2, mz - 2, 4, 4); });
+  mmCtx.fillStyle = '#e63946';
+  g.enemies.forEach((e) => { const [mx, mz] = toM(e.x, e.z); mmCtx.fillRect(mx - 2, mz - 2, 5, 5); });
+  // Objective Star
+  const [ox, oz] = toM(q.target.x, q.target.z);
+  mmCtx.strokeStyle = '#f4b942'; mmCtx.lineWidth = 2;
+  mmCtx.beginPath(); mmCtx.arc(ox, oz, 6, 0, Math.PI * 2); mmCtx.stroke();
+  // Player dot
+  const [pmx, pmz] = toM(px, pz);
+  mmCtx.fillStyle = '#fff'; mmCtx.beginPath(); mmCtx.arc(pmx, pmz, 3.5, 0, Math.PI * 2); mmCtx.fill();
+}
+
+// Render Loop
+let lastNow = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastNow) / 1000, 0.08);
+  lastNow = now;
+
+  if (toastTmr > 0) { toastTmr -= dt; if (toastTmr <= 0) $('toast').classList.remove('on'); }
+
+  const env = eval24hEnv(g.hours);
+  SHARED_U.uTime.value = now * 0.001;
+  SHARED_U.uSunDir.value.copy(env.sunDir);
+  SHARED_U.uSkyTop.value.copy(env.skyColor);
+  SHARED_U.uSkyHor.value.copy(env.fogColor);
+  SHARED_U.uSunCol.value.copy(env.sunColor);
+  SHARED_U.uIsNight.value = env.isNight ? 1 : 0;
+  skyDome.position.copy(camera.position);
+
+  scene.background.copy(env.skyColor);
+  scene.fog.color.copy(env.fogColor);
+  sunLight.color.copy(env.sunColor);
+  sunLight.intensity = env.sunIntensity;
+  sunLight.position.copy(env.sunDir).multiplyScalar(48);
+  ambLight.color.copy(env.skyColor);
+  ambLight.intensity = env.ambIntensity;
+
+  // Gentle water & Reliquary crystal animation
+  g.world.water.position.y = Math.sin(now * 0.0015) * 0.08;
+  g.world.relCrystal.rotation.y += dt * 1.4;
+  g.world.relCrystal.position.y = 5.0 + Math.sin(now * 0.003) * 0.25;
+  g.fireLight.intensity = g.structs.some((s) => s.kind === 'fire' || s.kind === 'brazier' || s.kind === 'beacon')
+    ? (env.isNight ? 6.5 : 2.5) + Math.sin(now * 0.014) * 0.7
+    : 0;
+
+  g.step(dt, keys, g.camYaw);
+
+  const q = getActiveQuest(g);
+  g.world.beaconGroup.position.set(q.target.x, g.mode === 'land' ? Math.max(0, g.world.ringPos.y) : 0, q.target.z);
+  g.world.beaconGroup.rotation.y += dt * 1.5;
+
+  // Camera: Title Drift -> 5s Opening Cinematic Pan -> Third-Person Follow
+  if (!g.started) {
+    const a = now * 0.00018;
+    camera.position.set(Math.sin(a) * 28, 12, Math.cos(a) * 28);
+    camera.lookAt(0, 2.5, -4);
+  } else if (!g.introDone) {
+    g.introT += dt;
+    const p = Math.min(1, g.introT / 5.0);
+    const s = p * p * (3 - 2 * p);
+    camera.position.set(
+      14 * (1 - s) + (g.player.x + Math.sin(g.camYaw) * 14) * s,
+      11 * (1 - s) + (g.player.y + 6.5) * s,
+      -20 * (1 - s) + (g.player.z + Math.cos(g.camYaw) * 14) * s
+    );
+    camera.lookAt(g.player.x * s, 2.5 * (1 - s) + (g.player.y + 1.2) * s, -10 * (1 - s) + g.player.z * s);
+    if (p >= 1) {
+      g.introDone = true;
+      ui.showCutscene('PROLOGUE // THE ASTROLABE WRECK', STORY_ART.prologue,
+        'Rowan: "Where... am I?" A broken compass lies beside you—spinning before pointing straight toward the glowing ancient temple. Follow the Golden Beacon and gather supplies.');
+    }
+  } else {
+    const fx = g.mode === 'sea' ? g.ship.x : g.player.x;
+    const fy = g.mode === 'sea' ? 1.5 : g.player.y + 1.2;
+    const fz = g.mode === 'sea' ? g.ship.z : g.player.z;
+    const d = g.mode === 'sea' ? 24 : g.camDist;
+    camera.position.set(
+      fx + Math.sin(g.camYaw) * Math.cos(g.camPit) * d,
+      fy + Math.sin(g.camPit) * d,
+      fz + Math.cos(g.camYaw) * Math.cos(g.camPit) * d
+    );
+    camera.lookAt(fx, fy, fz);
+    updateHUD(env, q);
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
