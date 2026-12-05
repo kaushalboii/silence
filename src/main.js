@@ -1,12 +1,12 @@
 // ============================================================================
-// TIDEBOUND: THE DROWNED WATCH — Dual 2D Pixel + 3D WebGL Loop & HUD
+// TIDEBOUND: THE DROWNED WATCH — Dual 2D Pixel + 3D WebGL Loop, 3 Levels & HUD
 // ============================================================================
 import { eval24hEnv, fmtClock } from './env24h.js';
 import { createGame, RECIPES } from './game.js';
-import { getActiveQuest, SEAL_REGIONS, STORY_ART, STORY_CHAPTERS } from './story.js';
+import { getActiveQuest, LEVELS, SEAL_REGIONS, STORY_ART, STORY_CHAPTERS } from './story.js';
 import { getPortraitUrl, drawHuman } from './px_art.js';
 import { renderMap1 } from './map1_island.js';
-import { renderWatch2D, dismissDawnCard } from './map2_watch.js';
+import { renderWatch2D } from './map2_watch.js';
 import { createView3D } from './view3d.js';
 import { initAudio, toggleMute } from './audio.js';
 
@@ -31,7 +31,6 @@ function drawTitleBadge(now) {
   drawHuman(tCtx, 66, 46, 'lyra', anim + 1.5, true, 0, false);
 }
 
-// Build 5 Lantern Glass Pane icons inside #dwPanesRow
 const panesRow = $('dwPanesRow');
 const paneEls = [];
 for (let i = 0; i < 5; i++) {
@@ -94,8 +93,8 @@ const ui = {
     ovCard.innerHTML = `
       <img class="cutArt" src="${STORY_ART.heart}" alt="Heart of the Tide">
       <div class="cardBody">
-        <h2>ACT VII // THE HEART OF THE TIDE</h2>
-        <p>All four Tide-Seals pulse around the Silent Reliquary. Choose the fate of the seas:</p>
+        <h2>LEVEL I FINALE // THE HEART OF THE TIDE</h2>
+        <p>All four Tide-Seals pulse around the Silent Reliquary. Choose the fate of the seas before sailing north:</p>
         <div class="choices" id="endChoices"></div>
       </div>`;
     const box = $('endChoices');
@@ -155,10 +154,11 @@ if (qs.get('play') === '1') {
   g.started = true;
   document.body.classList.add('play');
   $('title').classList.add('off');
-  if (qs.get('map') === '2') {
-    g.activeMap = 2;
+  const ql = Number(qs.get('level') || 1);
+  if (ql >= 2) {
+    g.activeLevel = ql === 3 ? 3 : 2;
     g.watch.touchpadMode = !!g.settings.touchpadMode;
-    if (qs.get('boss') === '1') g.watch.night = 3;
+    if (ql === 3) { g.watch.night = 3; g.watch.bannerText = 'LEVEL III · LEVIATHAN OF THE SEAL'; }
   }
 }
 
@@ -186,46 +186,47 @@ $('contBtn').onclick = () => {
     g.started = true;
     document.body.classList.add('play');
     $('title').classList.add('off');
-    ui.toast(`Loaded ${g.activeMap === 2 ? 'Map 2: The Drowned Watch' : `Day ${g.day} · ${g.world.reg.name}`}`);
+    const lvlInfo = LEVELS[g.activeLevel - 1] || LEVELS[0];
+    ui.toast(`Loaded ${lvlInfo.tag}: ${lvlInfo.name}`);
   }
 };
 
-$('startBtn').onclick = () => {
+$('lvl1Btn').onclick = () => {
   bootAudio();
   g.resetSave();
-  g.started = true; g.activeMap = 1;
+  g.started = true; g.activeLevel = 1;
   document.body.classList.add('play');
   $('title').classList.add('off');
-  ui.showCutscene('PROLOGUE // THE ASTROLABE WRECK', STORY_ART.prologue,
+  ui.showCutscene('LEVEL I // THE ASTROLABE WRECK', STORY_ART.prologue,
     'Rowan: "Where... am I?" Your research vessel shattered in an unnatural squall. Gather driftwood & berries [E] by the beach and kindle a campfire at the Stone Ring.');
 };
 
-$('map2Btn').onclick = () => {
+$('lvl2Btn').onclick = () => {
   bootAudio();
   endModalShown = false; dawnCardModalShown = false;
   g.started = true;
   document.body.classList.add('play');
   $('title').classList.add('off');
-  g.enterMap2(1);
+  g.enterLevel(2);
 };
 
-$('skipBossBtn').onclick = () => {
+$('lvl3Btn').onclick = () => {
   bootAudio();
   endModalShown = false; dawnCardModalShown = false;
   g.started = true;
   document.body.classList.add('play');
   $('title').classList.add('off');
-  g.enterMap2(3);
+  g.enterLevel(3);
 };
 
-// Unified Menu Modal
-function openCampMenu(activeTab = 'journal') {
+// Unified Campaign Menu (Craft & Bag | Story Journal | Levels & Chart | View & Settings)
+function openCampMenu(activeTab = 'levels') {
   g.paused = true;
   clearKeys();
   const tabs = [
     ['craft', 'Craft & Bag'],
     ['journal', 'Story Journal'],
-    ['map', 'World Maps'],
+    ['levels', 'Levels & Seals'],
     ['settings', 'View & Settings'],
   ];
 
@@ -240,34 +241,30 @@ function openCampMenu(activeTab = 'journal') {
   } else if (activeTab === 'journal') {
     const crew = ['Rowan (You)'].concat(g.companions.map((c) => c.name)).join(' · ');
     bodyHtml = `
-      <div class="setRow"><span><strong>Active Crew:</strong> ${crew}</span><span><strong>Active World:</strong> Map ${g.activeMap}</span></div>
+      <div class="setRow"><span><strong>Active Crew:</strong> ${crew}</span><span><strong>Current Stage:</strong> Level ${g.activeLevel}</span></div>
       <div class="choices">
         ${STORY_CHAPTERS.map((ch) => {
-          const unlocked = g.stage >= ch.minStage || (ch.minStage === 13 && g.activeMap === 2);
+          const unlocked = g.stage >= ch.minStage || (ch.minStage === 13 && g.activeLevel >= 2) || (ch.minStage === 14 && g.activeLevel === 3);
           return `<div class="icard" style="opacity:${unlocked ? 1 : 0.48}">
             <div style="display:flex;justify-content:space-between"><strong style="color:#f2b33d">${ch.act} · ${ch.title}</strong><span style="color:${unlocked ? '#52b788' : '#9fb4ca'}">${unlocked ? 'UNLOCKED' : 'LOCKED'}</span></div>
-            <span style="color:#e4dac2;line-height:1.45">${unlocked ? ch.summary : 'Progress further in Tidebound or sail to The Drowned Watch.'}</span>
+            <span style="color:#e4dac2;line-height:1.45">${unlocked ? ch.summary : 'Complete earlier chapters or launch the Level from Levels & Seals.'}</span>
           </div>`;
         }).join('')}
       </div>`;
-  } else if (activeTab === 'map') {
+  } else if (activeTab === 'levels') {
     bodyHtml = `
-      <div class="setRow">
-        <div>
-          <strong style="color:#f2b33d">MAP 1 // TIDEBOUND SANCTUARY &amp; SEAS</strong><br>
-          <span style="color:#9fb4ca">Explore Oakhaven, rescue castaways &amp; collect the 4 Tide-Seals (${g.seals}/4)</span>
-        </div>
-        <button class="btn ${g.activeMap === 1 ? 'on' : 'prim'}" id="goMap1">${g.activeMap === 1 ? 'CURRENT MAP' : 'SAIL TO MAP 1'}</button>
-      </div>
-      <div class="setRow">
-        <div>
-          <strong style="color:#48cae4">MAP 2 // THE DROWNED WATCH (SUNFIRE BEACON)</strong><br>
-          <span style="color:#9fb4ca">Hold Left Mouse to burn abyssal terrors, guard 5 Lantern Panes &amp; banish the Leviathan!</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn ${g.activeMap === 2 ? 'on' : 'teal'}" id="goMap2">${g.activeMap === 2 ? 'RESTART WATCH I' : 'SAIL TO MAP 2'}</button>
-          <button class="btn" id="goBoss">Watch III: Leviathan</button>
-        </div>
+      <div class="choices">
+        ${LEVELS.map((lv) => {
+          const isCur = g.activeLevel === lv.id;
+          return `
+            <div class="setRow">
+              <div style="max-width:440px">
+                <strong style="color:${lv.id === 1 ? '#f2b33d' : lv.id === 2 ? '#48cae4' : '#ff6b9e'}">${lv.tag} // ${lv.name.toUpperCase()}</strong>
+                <div style="font-size:11.5px;color:#b8c7d9;margin-top:2px">${lv.desc}</div>
+              </div>
+              <button class="btn ${isCur ? 'on' : lv.id === 1 ? 'prim' : 'teal'}" data-play-lvl="${lv.id}">${isCur ? `Restart ${lv.tag}` : `Play ${lv.tag}`}</button>
+            </div>`;
+        }).join('')}
       </div>
       <div class="grid">
         ${SEAL_REGIONS.map((s, idx) => `
@@ -288,7 +285,7 @@ function openCampMenu(activeTab = 'journal') {
         </div>
       </div>
       <div class="setRow">
-        <span><strong>Aim Assist (Map 2)</strong></span>
+        <span><strong>Aim Assist (Levels II–III)</strong></span>
         <div style="display:flex;gap:6px">
           <button class="btn ${!s.touchpadMode ? 'on' : ''}" id="mAimMouse">Mouse Precision</button>
           <button class="btn ${s.touchpadMode ? 'on' : ''}" id="mAimPad">Trackpad Assist (Wide)</button>
@@ -348,10 +345,16 @@ function openCampMenu(activeTab = 'journal') {
       d.querySelector('button').onclick = () => { if (g.craft(r.id)) openCampMenu('craft'); };
       grid.appendChild(d);
     });
-  } else if (activeTab === 'map') {
-    $('goMap1').onclick = () => { overlay.classList.remove('on'); g.paused = false; if (g.activeMap !== 1) g.enterMap1(); };
-    $('goMap2').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; dawnCardModalShown = false; g.enterMap2(1); };
-    $('goBoss').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; dawnCardModalShown = false; g.enterMap2(3); };
+  } else if (activeTab === 'levels') {
+    ovCard.querySelectorAll('[data-play-lvl]').forEach((b) => {
+      b.onclick = () => {
+        overlay.classList.remove('on');
+        g.paused = false;
+        endModalShown = false;
+        dawnCardModalShown = false;
+        g.enterLevel(Number(b.dataset.playLvl));
+      };
+    });
   } else if (activeTab === 'settings') {
     $('mView2D').onclick = () => { setViewMode('2d'); openCampMenu('settings'); };
     $('mView3D').onclick = () => { setViewMode('3d'); openCampMenu('settings'); };
@@ -372,7 +375,7 @@ function openCampMenu(activeTab = 'journal') {
   overlay.classList.add('on');
 }
 
-// Unified Mouse / Keyboard Input
+// Unified Input
 const keys = Object.create(null);
 const clearKeys = () => { for (const k in keys) keys[k] = false; };
 let aimNormX = 0.25, aimNormY = 0.05;
@@ -396,23 +399,12 @@ $('bCraft').onclick = () => { bootAudio(); openCampMenu('craft'); };
 $('bSail').onclick = () => { bootAudio(); g.toggleSail(); };
 $('bMenu').onclick = () => { bootAudio(); openCampMenu('journal'); };
 $('questBox').onclick = () => { bootAudio(); openCampMenu('journal'); };
-$('mapBox').onclick = () => { bootAudio(); openCampMenu('map'); };
+$('mapBox').onclick = () => { bootAudio(); openCampMenu('levels'); };
 
 addEventListener('keydown', (e) => {
-  // Dual 2D / 3D Switcher: Ctrl+2 / Ctrl+3 (Win/Linux) OR Cmd+2 / Cmd+3 (Mac)
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-    if (e.code === 'Digit2' || e.key === '2') {
-      e.preventDefault();
-      bootAudio();
-      setViewMode('2d');
-      return;
-    }
-    if (e.code === 'Digit3' || e.key === '3') {
-      e.preventDefault();
-      bootAudio();
-      setViewMode('3d');
-      return;
-    }
+    if (e.code === 'Digit2' || e.key === '2') { e.preventDefault(); bootAudio(); setViewMode('2d'); return; }
+    if (e.code === 'Digit3' || e.key === '3') { e.preventDefault(); bootAudio(); setViewMode('3d'); return; }
   }
 
   if (e.code === 'Escape') {
@@ -420,15 +412,15 @@ addEventListener('keydown', (e) => {
     else if (g.started) openCampMenu('settings');
     return;
   }
-  if (!g.started) { if (e.code === 'Enter') $('startBtn').click(); return; }
+  if (!g.started) { if (e.code === 'Enter') $('lvl1Btn').click(); return; }
   if (!g.paused) keys[e.code] = true;
   if (e.code === 'KeyE') g.interact();
   if (e.code === 'Space') { e.preventDefault(); g.attack(); }
   if (e.code === 'KeyF') g.eat();
-  if (e.code === 'Tab' && g.activeMap === 2) { e.preventDefault(); g.toggleSail(); }
+  if (e.code === 'Tab' && g.activeLevel >= 2) { e.preventDefault(); g.toggleSail(); }
   if (e.code === 'KeyC') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('craft');
   if (e.code === 'KeyJ') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('journal');
-  if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('map');
+  if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('levels');
   if (e.code === 'KeyN') g.restWatch();
   if (e.code === 'KeyT') { g.settings.liveClock = !g.settings.liveClock; g.saveSettings(); ui.toast(g.settings.liveClock ? 'Live 24H Clock Enabled' : 'Fast Time Enabled'); }
   if (e.code === 'KeyR') g.toggleSail();
@@ -446,41 +438,39 @@ function showWatchOutcomeModal(isWin, dw) {
   ovCard.innerHTML = `
     <img class="cutArt" src="${isWin ? STORY_ART.heart : STORY_ART.beacon}" alt="Outcome">
     <div class="cardBody">
-      <h2>${isWin ? 'THE SUNFIRE BEACON HELD — DAWN HAS COME' : 'THE SUNFIRE BEACON WENT OUT'}</h2>
+      <h2>${isWin ? 'THE SUNFIRE BEACON HELD — DAWN OVER THE RELIQUARY' : 'THE SUNFIRE BEACON WENT OUT'}</h2>
       <p>${isWin
-        ? `Dawn spills golden light across the shattered Reliquary! You banished ${dw.thingsBurned} abyssal horrors with ${dw.panesLeft}/5 Lantern Panes intact.`
-        : `Darkness claimed all 5 Lantern Panes during Watch ${dw.night} (${dw.thingsBurned} horrors banished). Rekindle Kael's Beacon and hold the Watch!`}</p>
+        ? `Dawn spills golden light across the shattered Reliquary! You completed all 3 Campaign Levels, banishing ${dw.thingsBurned} abyssal horrors with ${dw.panesLeft}/5 Lantern Panes intact.`
+        : `Darkness claimed all 5 Lantern Panes during ${g.activeLevel === 3 ? 'Level III: Leviathan Finale' : `Level II · Watch ${dw.night}`} (${dw.thingsBurned} horrors banished). Rekindle Kael's Beacon!`}</p>
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-        <button class="btn" id="dwToMap1">Return to Sanctuary (Map 1)</button>
-        <button class="btn prim" id="dwRetry">${isWin ? 'Play Watch Again' : 'Rekindle Watch I'}</button>
+        <button class="btn" id="dwToLvl1">Replay Level I</button>
+        <button class="btn prim" id="dwRetry">${isWin ? 'Replay Level III: Leviathan' : `Retry Level ${g.activeLevel}`}</button>
       </div>
     </div>`;
   overlay.classList.add('on');
-  $('dwRetry').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; g.enterMap2(1); };
-  $('dwToMap1').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; g.enterMap1(); };
+  $('dwRetry').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; g.enterLevel(g.activeLevel); };
+  $('dwToLvl1').onclick = () => { overlay.classList.remove('on'); g.paused = false; endModalShown = false; g.enterLevel(1); };
 }
 
 function updateHUD(env, q) {
-  document.body.classList.toggle('map2', g.activeMap === 2);
+  document.body.classList.toggle('map2', g.activeLevel >= 2);
 
   $('qAct').textContent = q.act;
   $('qTitle').textContent = q.title;
   $('qHint').textContent = q.hint;
-  $('qClock').textContent = g.activeMap === 2
-    ? `WATCH ${g.watch.night} · STORM`
+  $('qClock').textContent = g.activeLevel >= 2
+    ? `LEVEL ${g.activeLevel} · STORM`
     : `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)}`;
 
-  if (g.activeMap === 2) {
+  if (g.activeLevel >= 2) {
     const dw = g.watch;
     $('qDist').textContent = dw.night === 3 ? `${Math.round(dw.krakenHp)} HP` : `${Math.max(0, Math.ceil(dw.nightDur - dw.nightTime))}s`;
 
-    // Dawn progress & Logbook banner
     $('dwDawnFill').style.width = dw.night === 3 ? '100%' : `${Math.min(100, (dw.nightTime / dw.nightDur) * 100)}%`;
     const bEl = $('dwBanner');
     bEl.textContent = dw.bannerText;
     bEl.classList.toggle('on', dw.bannerTimer > 0);
 
-    // 5 Panes + Engraved Upgrades + Brass Oil Reservoir
     paneEls.forEach((el, idx) => el.classList.toggle('cracked', idx >= dw.panesLeft));
     $('dwUpRow').innerHTML = `
       <span class="upBadge">RNG Lv.${dw.rangeLv}</span>
@@ -489,7 +479,6 @@ function updateHUD(env, q) {
     $('dwOilFill').style.width = `${dw.oil}%`;
     $('dwOilTank').classList.toggle('sputter', dw.sputtering);
 
-    // Boss Magenta Rope Bar
     const bossOn = dw.night === 3 && !dw.victory;
     $('dwBossBox').classList.toggle('on', bossOn);
     if (bossOn) {
@@ -500,15 +489,19 @@ function updateHUD(env, q) {
 
     $('dwDangerVignette').style.opacity = String(dw.dangerClose * 0.72);
     $('dwCrackFlash').style.opacity = String(dw.crackFlash);
+    const ew = dw.edgeWarnings || {};
+    $('dwEdgeL').style.opacity = String((ew.left || 0) * 0.85);
+    $('dwEdgeR').style.opacity = String((ew.right || 0) * 0.85);
+    $('dwEdgeT').style.opacity = String((ew.top || 0) * 0.85);
+    $('dwEdgeB').style.opacity = String((ew.bottom || 0) * 0.9);
 
     $('bInteract').innerHTML = '<kbd>E</kbd> Salvage';
     $('bAttack').innerHTML = dw.isSideView ? '<kbd>SPC</kbd> Surface' : '<kbd>SPC</kbd> Abyss';
     $('bSail').style.display = 'inline-flex';
     $('bSail').innerHTML = '<kbd>R</kbd> Burn Hold';
-    $('mRegion').textContent = 'Watch';
-    $('mSeals').textContent = dw.victory ? 'DAWN ★' : `W${dw.night}/3`;
+    $('mRegion').textContent = g.activeLevel === 3 ? 'Leviathan' : 'Watch';
+    $('mSeals').textContent = dw.victory ? 'DAWN ★' : `LVL ${g.activeLevel}`;
 
-    // Trigger Dawn Summary Toast or End Modals cleanly
     if (dw.dawnCardActive && !dawnCardModalShown) {
       dawnCardModalShown = true;
       ui.toast(`WATCH ${dw.night} SURVIVED · ${dw.nightBurned} Horrors Banished · ${dw.nightUpgrades} Upgrades!`);
@@ -535,7 +528,7 @@ function updateHUD(env, q) {
     $('bSail').style.display = g.shipOwned ? 'inline-flex' : 'none';
     $('bSail').innerHTML = g.mode === 'sea' ? '<kbd>R</kbd> Dock' : '<kbd>R</kbd> Sail';
     $('mRegion').textContent = g.world.reg.name.split(' ')[0];
-    $('mSeals').textContent = `${g.seals}/4 ★`;
+    $('mSeals').textContent = `LVL 1 · ${g.seals}/4`;
   }
 
   $('resRow').innerHTML = [
@@ -546,17 +539,16 @@ function updateHUD(env, q) {
     ['CREW', g.companions.length + 1],
   ].map(([k, v]) => `<div class="rTile"><span>${k}</span><b>${v}</b></div>`).join('');
 
-  const qPriorityLbl = (g.activeMap === 1 && q.interactLabel && Math.hypot(q.target.x - g.player.x, q.target.z - g.player.z) <= (q.interactRadius || 42))
+  const qPriorityLbl = (g.activeLevel === 1 && q.interactLabel && Math.hypot(q.target.x - g.player.x, q.target.z - g.player.z) <= (q.interactRadius || 42))
     ? q.interactLabel
     : g.getContextPrompt();
   const pEl = $('prompt');
   if (qPriorityLbl) { pEl.textContent = qPriorityLbl; pEl.classList.add('on'); }
   else pEl.classList.remove('on');
 
-  // Minimap
   mmCtx.fillStyle = '#092234';
   mmCtx.fillRect(0, 0, 70, 70);
-  if (g.activeMap === 2) {
+  if (g.activeLevel >= 2) {
     mmCtx.fillStyle = '#2d4a3e'; mmCtx.fillRect(30, 30, 10, 10);
     mmCtx.fillStyle = '#f2b33d'; mmCtx.fillRect(34, 34, 2, 2);
     mmCtx.fillStyle = '#e63946';
@@ -584,9 +576,8 @@ function updateHUD(env, q) {
     mmCtx.fillStyle = '#ffffff'; mmCtx.fillRect(pmx - 1, pmz - 1, 3, 3);
   }
 
-  // Popups
-  const camX = g.activeMap === 2 ? 0 : (g.mode === 'sea' ? g.ship.x : g.player.x);
-  const camZ = g.activeMap === 2 ? 0 : (g.mode === 'sea' ? g.ship.z : g.player.z);
+  const camX = g.activeLevel >= 2 ? 0 : (g.mode === 'sea' ? g.ship.x : g.player.x);
+  const camZ = g.activeLevel >= 2 ? 0 : (g.mode === 'sea' ? g.ship.z : g.player.z);
   let pHtml = '';
   for (const p of g.popups) {
     const sx = (0.5 + (p.x - camX) / W) * innerWidth;
@@ -614,7 +605,7 @@ function animate(now) {
     const prevX = g.player.x, prevZ = g.player.z;
     g.player.x = Math.sin(t * 0.22) * 85;
     g.player.z = Math.cos(t * 0.22) * 75 - 25;
-    if (is3D && view3d) view3d.render(g, env, t);
+    if (is3D && view3d) view3d.render(g, env, t, q);
     else renderMap1(ctx, W, H, g, env, q, t);
     g.player.x = prevX; g.player.z = prevZ;
     return;
@@ -623,8 +614,8 @@ function animate(now) {
   const burnHeld = mouseHeld || !!keys.KeyB;
   g.step(dt, keys, aimNormX, aimNormY, burnHeld);
 
-  if (is3D && view3d) view3d.render(g, env, t);
-  else if (g.activeMap === 2) renderWatch2D(ctx, W, H, g, t);
+  if (is3D && view3d) view3d.render(g, env, t, q);
+  else if (g.activeLevel >= 2) renderWatch2D(ctx, W, H, g, t);
   else renderMap1(ctx, W, H, g, env, q, t);
 
   updateHUD(env, q);

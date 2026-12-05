@@ -140,6 +140,7 @@ export function dismissDawnCard(g) {
     dw.bannerTimer = 4.0;
     dw.spawnCd = 1.2;
   } else {
+    g.activeLevel = 3;
     dw.night = 3;
     dw.nightTime = 0;
     dw.nightBurned = 0;
@@ -156,7 +157,7 @@ export function dismissDawnCard(g) {
       t.slamCd = 7.5 + i * 2.1;
       t.windup = 0;
     });
-    dw.bannerText = 'WATCH III · LEVIATHAN OF THE SEAL';
+    dw.bannerText = 'LEVEL III · LEVIATHAN OF THE SEAL';
     dw.bannerTimer = 4.2;
     dw.lightningAlpha = 0.85;
     if (sfx && g.settings.sfx) sfx.thunder();
@@ -409,7 +410,7 @@ export function stepWatch(dt, g, keys, aimNormX, aimNormY, burnHeld) {
 
   // Update Creatures & Edge Warnings
   let minD = 99;
-  const warnings = [];
+  const edge = { left: 0, right: 0, top: 0, bottom: 0 };
   for (let i = dw.creatures.length - 1; i >= 0; i--) {
     const c = dw.creatures[i];
     c.t += dt;
@@ -426,10 +427,12 @@ export function stepWatch(dt, g, keys, aimNormX, aimNormY, burnHeld) {
     const surfaceDist = hypot(c.x, c.z);
     if (surfaceDist < minD) minD = surfaceDist;
 
-    // Edge/other-view warning indicator
-    if ((c.kind === 'eel' && dw.sideT < 0.3) || ((c.kind === 'moth' || c.kind === 'ember_moth') && dw.sideT < 0.25 && c.y > 9) || abs(c.x) > 16) {
-      warnings.push({ side: c.x >= 0 ? 1 : -1, y: c.y, closeness: clamp(1 - dist / 20, 0.25, 1) });
-    }
+    // Off-screen or other-view amber edge warnings (matching Last Light's edge glow)
+    const wStr = clamp(1 - dist / 22, 0.2, 1);
+    if (c.kind === 'eel' && dw.sideT < 0.35) edge.bottom = max(edge.bottom, wStr);
+    else if ((c.kind === 'moth' || c.kind === 'ember_moth') && dw.sideT < 0.25 && c.y > 8) edge.top = max(edge.top, wStr);
+    else if (c.x < -14) edge.left = max(edge.left, wStr);
+    else if (c.x > 14) edge.right = max(edge.right, wStr);
 
     if (dw.isBurning && pointInCone(c.x, c.y, c.z, dw)) {
       c.burn = min(1, c.burn + dt * 2.5);
@@ -455,7 +458,7 @@ export function stepWatch(dt, g, keys, aimNormX, aimNormY, burnHeld) {
     }
   }
   dw.dangerClose = clamp(1 - (minD - 4.2) / 9, 0, 1);
-  dw.edgeWarnings = warnings;
+  dw.edgeWarnings = edge;
 
   // Watch III Boss: Reliquary Leviathan (4 Tentacles + Crown Head)
   if (dw.night === 3) {

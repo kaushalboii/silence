@@ -1,5 +1,5 @@
 // ============================================================================
-// Dual-Map Game State: Map 1 (Tidebound Sanctuary) + Map 2 (The Drowned Watch)
+// Dual-View Campaign Engine: Level I (Oakhaven) · Level II (Drowned Watch) · Level III (Leviathan)
 // ============================================================================
 import {
   buildIslandWorld, isWalkable, isLand, isOceanSafe, findHarborWater,
@@ -34,7 +34,7 @@ export function createGame(ui) {
   const g = {
     started: false,
     paused: false,
-    activeMap: 1, // 1 = Tidebound Sanctuary | 2 = The Drowned Watch
+    activeLevel: 1, // 1 = Oakhaven Sanctuary | 2 = The Drowned Watch | 3 = Reliquary Leviathan
     settings: Object.assign({}, defaultSettings, loadedSettings),
     hours: getRealHours(),
     day: 1,
@@ -69,7 +69,7 @@ export function createGame(ui) {
     save() {
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-          activeMap: this.activeMap, day: this.day, hours: this.hours,
+          activeLevel: this.activeLevel, day: this.day, hours: this.hours,
           stage: this.stage, seals: this.seals, islandNum: this.islandNum, regionIdx: this.regionIdx,
           mode: this.mode, pathChoice: this.pathChoice, hp: this.hp, hunger: this.hunger, warmth: this.warmth,
           swordDmg: this.swordDmg, res: this.res, shipOwned: this.shipOwned, shipDmg: this.ship.dmg,
@@ -83,7 +83,8 @@ export function createGame(ui) {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const d = JSON.parse(raw);
-        this.activeMap = d.activeMap === 2 ? 2 : 1;
+        this.activeLevel = d.activeLevel === 3 ? 3 : d.activeLevel === 2 ? 2 : 1;
+        if (this.activeLevel >= 2) this.watch = createWatchState(this.activeLevel === 3 ? 3 : 1);
         this.day = d.day || 1;
         if (!this.settings.liveClock && typeof d.hours === 'number') this.hours = d.hours;
         this.stage = d.stage || 0; this.seals = d.seals || 0;
@@ -108,7 +109,7 @@ export function createGame(ui) {
         (d.compKeys || []).forEach((k) => this.recruitCompanion(k, names[k] || k, { x: this.player.x, z: this.player.z }));
         if (this.stage === 3) this.spawnNightMonsters();
         if (this.stage === 9) this.spawnCaptainVaneRaid();
-        if (this.mode === 'sea' && this.activeMap === 1) this.spawnRivalShip();
+        if (this.mode === 'sea' && this.activeLevel === 1) this.spawnRivalShip();
         return true;
       } catch { return false; }
     },
@@ -125,25 +126,29 @@ export function createGame(ui) {
       }
     },
 
-    enterMap2(startNight = 1) {
-      this.activeMap = 2;
-      this.watch = createWatchState(startNight);
+    enterLevel(lvl = 2) {
+      if (lvl === 1) {
+        this.activeLevel = 1;
+        this.mode = 'land';
+        this.player.x = -16; this.player.z = 78;
+        this.popups = [];
+        this.save();
+        this.notify(`Level I · ${this.world.reg.name}`);
+        return;
+      }
+      const isBoss = lvl === 3;
+      this.activeLevel = isBoss ? 3 : 2;
+      this.watch = createWatchState(isBoss ? 3 : 1);
       this.watch.touchpadMode = !!this.settings.touchpadMode;
       this.popups = [];
       this.save();
-      this.showCutscene('MAP 2 // THE DROWNED WATCH', STORY_ART.beacon,
-        startNight === 3
-          ? 'The Reliquary Leviathan rises around Kael’s Sunfire Beacon! Hold Left Mouse to ignite Sunfire Burn across its 4 pulsing tentacles—press [Space] to swing down for underwater threats!'
-          : 'Beyond the Fourth Tide-Seal stands Kael’s Sunfire Lighthouse. Hold Left Mouse to ignite Sunfire Burn against Reef Drifters & Abyssal Horrors, press [Space] to dive into the Underwater Trench, and break Flotsam Casks for Oil & Seal Upgrades!');
-    },
-
-    enterMap1() {
-      this.activeMap = 1;
-      this.mode = 'land';
-      this.player.x = -16; this.player.z = 78;
-      this.popups = [];
-      this.save();
-      this.notify(`Returned to ${this.world.reg.name}`);
+      this.showCutscene(
+        isBoss ? 'LEVEL III // THE RELIQUARY LEVIATHAN' : 'LEVEL II // THE DROWNED WATCH',
+        isBoss ? STORY_ART.heart : STORY_ART.beacon,
+        isBoss
+          ? 'The Reliquary Leviathan rises around Kael’s Sunfire Beacon! Hold Left Mouse to ignite Sunfire Burn across all 4 pulsing tentacles—press [Space] to swing down for underwater threats!'
+          : 'Beyond the Fourth Tide-Seal stands Kael’s Sunfire Lighthouse. Hold Left Mouse to ignite Sunfire Burn against Reef Drifters & Abyssal Horrors, press [Space] to dive into the Underwater Trench, and break Flotsam Casks for Oil & Seal Upgrades!'
+      );
     },
 
     addPopup(text, x, _y, z, color = '#fde68a') {
@@ -166,7 +171,7 @@ export function createGame(ui) {
         this.stage = 13;
         this.save();
         this.showCutscene(end.title, end.art, end.text);
-        ui.onAfterCutscene = () => this.enterMap2();
+        ui.onAfterCutscene = () => this.enterLevel(2);
       });
     },
 
@@ -181,7 +186,7 @@ export function createGame(ui) {
     },
 
     getContextPrompt() {
-      if (this.activeMap === 2) {
+      if (this.activeLevel >= 2) {
         return this.watch.flotsams.length ? '[E] Salvage Drifting Flotsam' : null;
       }
       if (this.mode !== 'land' || this.paused) return null;
@@ -273,7 +278,7 @@ export function createGame(ui) {
 
     interact() {
       if (this.paused) return;
-      if (this.activeMap === 2) { collectNearestFlotsam(this); return; }
+      if (this.activeLevel >= 2) { collectNearestFlotsam(this); return; }
 
       const q = getActiveQuest(this);
       if (q && q.onInteract && q.interactLabel) {
@@ -318,7 +323,7 @@ export function createGame(ui) {
         for (const c of this.companions) {
           if (hypot(c.x - this.player.x, c.z - this.player.z) < 32) {
             const lines = {
-              lyra: 'The Tidekeeper glyphs warn of Kael’s Sunfire Lighthouse north of the reef—sail to Map 2: The Drowned Watch anytime from World Maps [M]!',
+              lyra: 'The Tidekeeper glyphs warn of Kael’s Sunfire Lighthouse north of the reef—sail to Level II: The Drowned Watch anytime from Level Select [M]!',
               kael: 'I harvest extra timber from every tree! Use [C] Craft & Bag to raise Timber Huts and upgrade The Black Gull.',
               maren: 'Here—wild herb infusion (+20 HP, +20 Warmth)!',
               toma: 'Keep an eye on the Top Compass Star & Minimap! Press [R] to sail once The Black Gull is yours.',
@@ -345,7 +350,7 @@ export function createGame(ui) {
 
     attack() {
       if (this.paused) return;
-      if (this.activeMap === 2) { toggleWatchView(this); return; }
+      if (this.activeLevel >= 2) { toggleWatchView(this); return; }
 
       if (this.mode === 'land') {
         this.player.swing = 0.3;
@@ -390,7 +395,7 @@ export function createGame(ui) {
     },
 
     toggleSail() {
-      if (this.activeMap === 2) {
+      if (this.activeLevel >= 2) {
         toggleWatchView(this);
         this.notify(this.watch.isSideView ? 'Side Trench View (Underwater)' : 'Aerial Storm View');
         return;
@@ -454,7 +459,7 @@ export function createGame(ui) {
 
       if (!this.started || this.paused) return;
 
-      if (this.activeMap === 2) {
+      if (this.activeLevel >= 2) {
         this.watch.touchpadMode = !!this.settings.touchpadMode;
         stepWatch(dt, this, keys, aimNormX, aimNormY, burnHeld);
         return;
@@ -599,7 +604,7 @@ export function createGame(ui) {
           this.stage = 10;
           if (sfx && this.settings.sfx) sfx.quest();
           this.showCutscene('CAPTAIN VANE DEFEATED', STORY_ART.cove,
-            'Captain Vane falls! His black galleon, The Black Gull, is now anchored off the Pier—plus you find charts pointing north to Map 2: The Drowned Watch!');
+            'Captain Vane falls! His black galleon, The Black Gull, is now anchored off the Pier—plus you find charts pointing north to Level II: The Drowned Watch!');
         }
       } else {
         // Sea Mode Sailing (yaw=0 points Up/-Z cleanly; +yaw rotates clockwise)

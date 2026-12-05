@@ -257,6 +257,19 @@ export function createView3D(canvasEl) {
   const domeRoof = new THREE.Mesh(new THREE.ConeGeometry(0.96, 1.25, 16), roofMat);
   domeRoof.position.y = 7.75;
   m2Group.add(domeRoof);
+  // Fluttering Crimson Flag & Rising Cottage Chimney Smoke
+  const roofFlag = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 4), new THREE.MeshBasicMaterial({ color: 0xe63946 }));
+  roofFlag.rotation.z = -PI / 2;
+  roofFlag.position.set(0.38, 8.38, 0);
+  m2Group.add(roofFlag);
+  const smokePuffs = [];
+  const smokeMat = new THREE.MeshBasicMaterial({ color: 0x8ea4b8, transparent: true, opacity: 0.36 });
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.22 + i * 0.04, 8, 6), smokeMat);
+    sp.position.set(1.9, 3.6 + i * 0.6, 0.55);
+    m2Group.add(sp);
+    smokePuffs.push(sp);
+  }
 
   const lampCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
   const lampCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), lampCoreMat);
@@ -331,6 +344,29 @@ export function createView3D(canvasEl) {
   const beamCore = new THREE.Mesh(beamOuterGeo, coreBeamMat);
   beamCore.position.set(0, LAMP_POS.y + 0.18, 0);
   m2Group.add(beamCore);
+
+  // Volumetric Beam Dust Motes & Slanted 3D Storm Rain Streaks
+  const beamMotes = [];
+  const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8 });
+  for (let i = 0; i < 24; i++) {
+    const bm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), moteMat);
+    bm.userData = { frac: 0.15 + (i / 24) * 0.78, ang: i * 1.9, rad: (i % 5) * 0.16 };
+    m2Group.add(bm);
+    beamMotes.push(bm);
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(120 * 6);
+  for (let i = 0; i < 120; i++) {
+    const rx = ((i * 7.3) % 52) - 26;
+    const ry = ((i * 4.7) % 24) - 2;
+    const rz = ((i * 9.1) % 36) - 18;
+    rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
+    rainPos[i * 6 + 3] = rx - 0.35; rainPos[i * 6 + 4] = ry - 1.4; rainPos[i * 6 + 5] = rz;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0x9ac4e2, transparent: true, opacity: 0.34 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  m2Group.add(rainLines);
 
   // Underwater Abyss Cutaway Group (visible when sideT > 0.01)
   const abyssGroup = new THREE.Group();
@@ -497,7 +533,41 @@ export function createView3D(canvasEl) {
   gullGroup.add(hull, mast, sail);
   m1Group.add(gullGroup);
 
+  // Quest Objective Beacon Ring in Level I 3D View
+  const questBeacon = new THREE.Mesh(
+    new THREE.TorusGeometry(0.75, 0.08, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0xf2b33d })
+  );
+  questBeacon.rotation.x = PI / 2;
+  m1Group.add(questBeacon);
+
   const m1DynMap = new Map();
+  const m1StructMap = new Map();
+
+  function makeStruct3D(st) {
+    const sg = new THREE.Group();
+    if (st.kind === 'fire' || st.kind === 'brazier') {
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.88, 8), new THREE.MeshBasicMaterial({ color: st.kind === 'brazier' ? 0x38bdf8 : 0xff9f1c }));
+      fl.position.y = 1.25;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 6, 10), stoneMat);
+      ring.rotation.x = PI / 2; ring.position.y = 0.85;
+      sg.add(ring, fl);
+    } else if (st.kind === 'hut') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 1.35, 8), woodMat);
+      base.position.y = 1.4;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0x8d5b2d }));
+      roof.position.y = 2.55;
+      sg.add(base, roof);
+    } else {
+      const col = st.kind === 'beacon' ? 0x48cae4 : 0xd4a359;
+      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 2.8, 10), stoneMat);
+      tw.position.y = 2.1;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: col }));
+      orb.position.y = 3.65;
+      sg.add(tw, orb);
+    }
+    return sg;
+  }
 
   function makeCreature3D(c) {
     const grp = new THREE.Group();
@@ -585,10 +655,10 @@ export function createView3D(canvasEl) {
     camera.updateProjectionMatrix();
   }
 
-  function render(g, env, t) {
+  function render(g, env, t, q = null) {
     if (!ok) return;
 
-    const isMap2 = g.activeMap === 2;
+    const isMap2 = g.activeLevel >= 2;
     m2Group.visible = isMap2;
     m1Group.visible = !isMap2;
 
@@ -659,6 +729,28 @@ export function createView3D(canvasEl) {
       beamCore.scale.set(rBeam * 0.46, rBeam * 0.46, dw.beamReach * 0.96);
       outerBeamMat.uniforms.uAlpha.value = dw.gameOver ? 0 : (dw.isBurning ? 0.52 : 0.24 * dw.flicker);
       coreBeamMat.uniforms.uAlpha.value = dw.gameOver ? 0 : (dw.isBurning ? 0.78 : 0.30 * dw.flicker);
+
+      // Animate Flag, Chimney Smoke, Storm Rain & Beam Dust Motes
+      roofFlag.rotation.y = sin(t * 7.2) * 0.35;
+      smokePuffs.forEach((sp, i) => {
+        const cyc = (t * 0.35 + i / 6) % 1;
+        sp.position.set(1.9 - cyc * 1.4, 3.4 + cyc * 3.2, 0.55 + sin(t + i) * 0.2);
+        sp.scale.setScalar(0.8 + cyc * 1.1);
+      });
+      rainLines.visible = dawn < 0.75;
+      rainMat.opacity = 0.34 * (1 - dawn);
+      rainLines.position.set(-(t * 2.5) % 4, -(t * 14) % 8, 0);
+      beamMotes.forEach((bm) => {
+        const d = bm.userData.frac * dw.beamReach;
+        const spread = Math.tan(dw.beamHalfAngle) * d * bm.userData.rad;
+        const spin = bm.userData.ang + t * 1.5;
+        bm.position.set(
+          aimVec.x * d + cos(spin) * spread,
+          LAMP_POS.y + 0.18 + aimVec.y * d + sin(spin) * spread * 0.6,
+          aimVec.z * d + sin(spin) * spread
+        );
+        bm.visible = !dw.gameOver && (dw.isBurning || bm.userData.frac < 0.55);
+      });
 
       // Sync Flotsam & Creatures
       syncSet(m2FlotsamMap, dw.flotsams, m2Group, makeFlotsam3D);
@@ -759,6 +851,15 @@ export function createView3D(canvasEl) {
         const m = m1DynMap.get(d.ref);
         m.position.set(d.ref.x * 0.1, d.tag === 'ship' ? 0.35 : 0.75, d.ref.z * 0.1);
       }
+
+      syncSet(m1StructMap, g.structs, m1Group, makeStruct3D);
+      for (const st of g.structs) {
+        m1StructMap.get(st).position.set(st.x * 0.1, 0, st.z * 0.1);
+      }
+      if (q && q.target) {
+        questBeacon.visible = true;
+        questBeacon.position.set(q.target.x * 0.1, 1.15 + sin(t * 4) * 0.18, q.target.z * 0.1);
+      } else questBeacon.visible = false;
     }
 
     renderer.render(scene, camera);

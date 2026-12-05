@@ -117,6 +117,11 @@ body.map2 #dwHud{display:block}
 
 #dwDangerVignette{position:fixed;inset:0;pointer-events:none;z-index:11;box-shadow:inset 0 0 110px rgba(0,0,0,.85);opacity:0;transition:opacity .25s}
 #dwCrackFlash{position:fixed;inset:0;pointer-events:none;z-index:20;background:rgba(255,248,232,.85);opacity:0;transition:opacity .1s}
+.dwEdge{position:fixed;pointer-events:none;z-index:11;opacity:0;transition:opacity .16s}
+#dwEdgeL{left:0;top:15%;bottom:15%;width:95px;background:radial-gradient(ellipse at 0% 50%,rgba(242,179,61,.42),transparent 72%)}
+#dwEdgeR{right:0;top:15%;bottom:15%;width:95px;background:radial-gradient(ellipse at 100% 50%,rgba(242,179,61,.42),transparent 72%)}
+#dwEdgeT{top:0;left:18%;right:18%;height:80px;background:radial-gradient(ellipse at 50% 0%,rgba(242,179,61,.42),transparent 72%)}
+#dwEdgeB{bottom:0;left:18%;right:18%;height:80px;background:radial-gradient(ellipse at 50% 100%,rgba(242,179,61,.48),transparent 72%)}
 
 /* Clean Bottom Hotbar */
 .hotbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:7px;background:var(--panel);border:2px solid var(--brass);padding:6px 8px;border-radius:5px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
@@ -174,19 +179,23 @@ body.map2 #dwHud{display:block}
     <div class="tmeta" id="tMeta">Checking local time…</div>
     <div class="modeRow">
       <button class="btn prim" id="contBtn" style="display:none">Continue Voyage</button>
-      <button class="btn prim" id="startBtn">Map 1 · Tidebound Sanctuary</button>
-      <button class="btn teal" id="map2Btn">Map 2 · The Drowned Watch</button>
+      <button class="btn prim" id="lvl1Btn">Level 1 · Oakhaven Sanctuary</button>
+      <button class="btn teal" id="lvl2Btn">Level 2 · The Drowned Watch</button>
+      <button class="btn" id="lvl3Btn">Level 3 · Reliquary Leviathan</button>
     </div>
     <div class="modeRow">
       <button class="btn on" id="tMouseBtn">Aim: Mouse Hold</button>
       <button class="btn" id="tPadBtn">Aim: Trackpad Assist</button>
-      <button class="linkAct" id="skipBossBtn">Skip Watch &rarr; Face the Leviathan</button>
     </div>
   </div>
 </div>
 
 <div id="hud">
   <div id="dwDangerVignette"></div>
+  <div id="dwEdgeL" class="dwEdge"></div>
+  <div id="dwEdgeR" class="dwEdge"></div>
+  <div id="dwEdgeT" class="dwEdge"></div>
+  <div id="dwEdgeB" class="dwEdge"></div>
   <div id="dwCrackFlash"></div>
   <div id="popLayer"></div>
 
@@ -196,7 +205,7 @@ body.map2 #dwHud{display:block}
     <div class="qhint" id="qHint">Follow the Golden Star to gather supplies.</div>
   </div>
 
-  <div class="mapBox" id="mapBox" title="World Maps [M]">
+  <div class="mapBox" id="mapBox" title="Levels &amp; World Chart [M]">
     <div class="mclk" id="qClock">DAY 01 · 12:00</div>
     <canvas id="minimap" width="70" height="70"></canvas>
     <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">0/4 ★</span></div>
