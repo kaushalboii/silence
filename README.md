@@ -1,6 +1,6 @@
-# TIDEBOUND: The Silent Reliquary (Piskel 16-Bit Edition)
+# TIDEBOUND: The Silent Reliquary (3D Voxel-Pixel Edition)
 
-**A real-time 24-hour HD-2D pixel-art survival adventure, companion RPG, and pirate sea saga built with Three.js — rendered at hard `360px` native pixel resolution with 4×4 Bayer Piskel ordered dithering, clustered integer-pixel castaways & trees, 28-color Bayer-dithered story scenes, and a symmetrical 16-bit RPG HUD.**
+**A real-time 24-hour 3D voxel-pixel survival adventure, companion RPG, and pirate sea saga built with Three.js — rendered at crisp `400px` pixel resolution with 4×4 Bayer ordered dithering, articulated 3D pixel-skinned castaways & foliage, walkable stone sanctuary stairs, coastline-safe naval sailing, 10 in-game story scenes, and a clean 4-button HUD.**
 
 > *Centuries after four pirate lords shattered the Tide-Seals and vanished the Tidekeepers, cartographer Rowan wakes shipwrecked on an uncharted sanctuary. Build a home with fellow castaways, uncover the secret of the Heart of the Tide, capture The Black Gull, and command the seas.*
 
@@ -45,15 +45,15 @@
 silence/
 ├── index.html             # Minimal 4-button 16-bit RPG HUD & tabbed Camp Menu modal
 ├── lib/                   # Three.js r172 core & module builds
-├── assets/story/          # 10 in-game 360px Bayer-dithered pixel-art story scenes (PNG)
+├── assets/story/          # 10 in-game 3D pixel-art story scenes (PNG)
 └── src/
     ├── env24h.js          # Real-time 24h local clock sky, moonlight & sunset curves
     ├── audio.js           # Procedural Web Audio surf, chops, sword, cannon & chimes
     ├── materials.js       # NearestFilter pixel tilesets, 4x4 Bayer dithering & waterfall
-    ├── sprites.js         # Piskel-depth 32x32 sprite sheets, clustered trees & props
-    ├── characters3d.js    # Camera-facing HD-2D sprite billboards, shadows & enemy HP bars
-    ├── world.js           # Pixel-tiled island terrain, carved stone sanctuary & galleons
+    ├── sprites.js         # 3D voxel-pixel character skins, portraits & foliage tiles
+    ├── characters3d.js    # Articulated 3D pixel-skinned castaways, pirates & monsters
+    ├── world.js           # 3D pixel trees/props, walkable sanctuary stairs & ocean safety
     ├── story.js           # 8-act campaign quests, STORY_CHAPTERS journal & 3 endings
-    ├── game.js            # Settings persistence, survival, fireflies/embers, FX & save/load
-    └── main.js            # 360px nearest-neighbor renderer, tabbed Camp Menu & 68x68 minimap
+    ├── game.js            # Coastline ship physics, settings, combat, fireflies & save/load
+    └── main.js            # 400px nearest-neighbor renderer, tabbed Camp Menu & sea minimap
 ```

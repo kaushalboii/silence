@@ -1,8 +1,11 @@
 // ============================================================================
-// Game State, Persistent Settings, Survival, Particles, Combat & Save/Load
+// Game State, Ocean & Island Physics, 3D Combat, Companions & Save/Load
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { buildIslandScene, buildGalleonMesh, islandHeight } from './world.js';
+import {
+  buildIslandScene, buildGalleonMesh, islandHeight,
+  surfaceHeight, isOceanSafe, findHarborWater,
+} from './world.js';
 import { createCharacter3D } from './characters3d.js';
 import { createPixelTileTex } from './materials.js';
 import { getPropTexture } from './sprites.js';
@@ -11,8 +14,8 @@ import { getRealHours } from './env24h.js';
 import { sfx } from './audio.js';
 
 const { sin, cos, atan2, hypot, max, min, floor, random, PI } = Math;
-const SAVE_KEY = 'tidebound_px_save_v1';
-const SETTINGS_KEY = 'tidebound_px_settings_v1';
+const SAVE_KEY = 'tidebound_px_save_v2';
+const SETTINGS_KEY = 'tidebound_px_settings_v2';
 
 export const RECIPES = [
   { id: 'hut',    name: 'Timber Hut',     cost: { wood: 5, stone: 2 }, desc: 'Shelter that boosts camp warmth & healing.' },
@@ -24,9 +27,11 @@ export const RECIPES = [
 ];
 
 export function createGame(scene, ui) {
-  const defaultSettings = { pixelWidth: 360, liveClock: true, difficulty: 'normal', camSens: 1.0, sfx: true };
+  const defaultSettings = { pixelWidth: 400, liveClock: true, difficulty: 'normal', camSens: 1.0, sfx: true };
   let loadedSettings = {};
   try { loadedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch {}
+
+  let shoalWarnCd = 0;
 
   const g = {
     started: false,
@@ -52,7 +57,7 @@ export function createGame(scene, ui) {
     particles: [],
     popups: [],
     shipOwned: false,
-    ship: { x: 16, z: 22, yaw: 0.7, hp: 100, maxHp: 100, dmg: 1, cd: 0, mesh: null },
+    ship: { x: 24, z: 34, yaw: -2.4, hp: 100, maxHp: 100, dmg: 1, cd: 0, mesh: null },
     player: { x: -2, y: 0, z: 14, yaw: 0, swing: 0, animT: 0, entity: null },
     world: null,
     fireLight: new THREE.PointLight(0xff8c3b, 0, 18, 1.5),
@@ -91,14 +96,16 @@ export function createGame(scene, ui) {
         this.hp = d.hp ?? 100; this.hunger = d.hunger ?? 90; this.warmth = d.warmth ?? 92;
         this.swordDmg = d.swordDmg || 1; this.res = Object.assign({ wood: 0, stone: 0, food: 0, gold: 0 }, d.res);
         this.shipOwned = !!d.shipOwned; this.ship.dmg = d.shipDmg || 1;
+        const hw = findHarborWater(this.islandNum * 17 + 3);
+        this.ship.x = hw.x; this.ship.z = hw.z;
         this.companions = []; this.enemies = []; this.structs = [];
-        this.initWorld(this.islandNum * 17 + 3, this.regionIdx);
+        this.initWorld(this.islandNum === 1 ? 1 : this.islandNum * 17 + 3, this.regionIdx);
         if (this.stage >= 2 && this.regionIdx === 0) this.buildStruct('fire', 0, 7);
         if (this.stage >= 3 && this.regionIdx === 0) this.buildStruct('brazier', 0, -14.5);
-        if (this.stage >= 7 && this.regionIdx === 0) { this.buildStruct('hut', -3.5, 5.5); this.buildStruct('tower', 5.5, 9.0); }
-        if (this.stage >= 9 && this.regionIdx === 0) this.buildStruct('beacon', 12, 14);
+        if (this.stage >= 7 && this.regionIdx === 0) { this.buildStruct('hut', -4.2, 5.5); this.buildStruct('tower', 5.8, 9.0); }
+        if (this.stage >= 9 && this.regionIdx === 0) this.buildStruct('beacon', 17.5, 22.0);
         const names = { lyra: 'Lyra', kael: 'Kael', maren: 'Maren', toma: 'Toma' };
-        (d.compKeys || []).forEach((k, i) => this.recruitCompanion(k, names[k] || k, { x: -2 + i * 2, z: 8 }));
+        (d.compKeys || []).forEach((k) => this.recruitCompanion(k, names[k] || k, { x: this.player.x, z: this.player.z }));
         if (this.stage === 3) this.spawnNightMonsters();
         if (this.stage === 9) this.spawnCaptainVaneRaid();
         return true;
@@ -107,7 +114,7 @@ export function createGame(scene, ui) {
     resetSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} },
 
     addPopup(text, x, y, z, color = '#fde68a') {
-      this.popups.push({ text, x, y: y + 1.8, z, color, life: 1.15 });
+      this.popups.push({ text, x, y: y + 2.1, z, color, life: 1.15 });
     },
 
     spawnFX(kind, x, y, z, vx = 0, vz = 0, life = 0.25, scale = 1.4) {
@@ -119,15 +126,16 @@ export function createGame(scene, ui) {
     },
 
     spawnAmbientPixel(x, y, z, color, vy = 0.8, life = 1.4) {
-      if (this.particles.length > 48) return;
+      if (this.particles.length > 52) return;
       const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.18), mat);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mat);
       mesh.position.set(x, y, z);
       this.dynGroup.add(mesh);
       this.particles.push({ mesh, vx: (random() - 0.5) * 0.6, vy, vz: (random() - 0.5) * 0.6, life });
     },
 
     initWorld(seed = 1, regionIdx = 0) {
+      this.worldSeed = seed;
       if (this.world) this.world.dispose();
       this.dynGroup.clear();
       this.fxList = [];
@@ -138,18 +146,23 @@ export function createGame(scene, ui) {
 
       if (!this.player.entity) this.player.entity = createCharacter3D('rowan');
       this.dynGroup.add(this.player.entity.group);
-      this.player.y = max(0.1, islandHeight(this.player.x, this.player.z, seed));
+      this.player.y = max(0.1, surfaceHeight(this.player.x, this.player.z, seed));
       this.player.entity.group.position.set(this.player.x, this.player.y, this.player.z);
 
       if (this.shipOwned) {
         if (!this.ship.mesh) this.ship.mesh = buildGalleonMesh(false);
+        const hw = findHarborWater(seed);
+        if (!isOceanSafe(this.ship.x, this.ship.z, seed, 3.6)) {
+          this.ship.x = hw.x; this.ship.z = hw.z;
+        }
         this.dynGroup.add(this.ship.mesh);
         this.ship.mesh.position.set(this.ship.x, -0.2, this.ship.z);
+        this.ship.mesh.rotation.y = this.ship.yaw;
       }
       this.companions.forEach((c, i) => {
-        c.x = this.player.x + (i + 1) * 1.6;
-        c.z = this.player.z + 1.2;
-        c.y = max(0.1, islandHeight(c.x, c.z, seed));
+        c.x = this.player.x + cos(i * 1.9) * 2.0;
+        c.z = this.player.z + sin(i * 1.9) * 2.0;
+        c.y = max(0.1, surfaceHeight(c.x, c.z, seed));
         this.dynGroup.add(c.entity.group);
       });
     },
@@ -180,7 +193,7 @@ export function createGame(scene, ui) {
     },
 
     buildStruct(kind, x, z) {
-      const y = max(0.1, islandHeight(x, z, this.islandNum));
+      const y = max(0.1, surfaceHeight(x, z, this.worldSeed || 1));
       const grp = new THREE.Group();
       grp.position.set(x, y, z);
       const wood = new THREE.MeshStandardMaterial({ map: createPixelTileTex('wood', 1, 1), color: 0x8a5a36, roughness: 0.9 });
@@ -203,13 +216,13 @@ export function createGame(scene, ui) {
         const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.0, 1.9), stone); top.position.y = 5.4; grp.add(top);
       }
       this.dynGroup.add(grp);
-      this.structs.push({ kind, x, y, z, grp, animSprite });
+      this.structs.push({ kind, x, y, z, grp, animSprite, radius: (kind === 'hut' ? 2.0 : kind === 'tower' ? 0.8 : 0) });
     },
 
     recruitCompanion(atlasKey, name, pos) {
       if (this.companions.some((c) => c.key === atlasKey)) return;
       const ent = createCharacter3D(atlasKey);
-      const y = max(0.1, islandHeight(pos.x, pos.z, this.islandNum));
+      const y = max(0.1, surfaceHeight(pos.x, pos.z, this.worldSeed || 1));
       ent.group.position.set(pos.x, y, pos.z);
       this.dynGroup.add(ent.group);
       this.companions.push({ key: atlasKey, name, x: pos.x, y, z: pos.z, yaw: 0, entity: ent, animT: 0, cd: 0 });
@@ -217,7 +230,7 @@ export function createGame(scene, ui) {
 
     spawnEnemy(atlasKey, x, z, hp, dmg) {
       const ent = createCharacter3D(atlasKey);
-      const y = max(0.1, islandHeight(x, z, this.islandNum));
+      const y = max(0.1, surfaceHeight(x, z, this.worldSeed || 1));
       ent.group.position.set(x, y, z);
       this.dynGroup.add(ent.group);
       this.enemies.push({ key: atlasKey, x, y, z, yaw: 0, hp, maxHp: hp, dmg, entity: ent, animT: 0, cd: 1.0 });
@@ -229,35 +242,51 @@ export function createGame(scene, ui) {
     },
 
     spawnCaptainVaneRaid() {
+      const hw = findHarborWater(this.worldSeed || 1);
       if (!this.ship.mesh) {
         this.ship.mesh = buildGalleonMesh(true);
         this.dynGroup.add(this.ship.mesh);
       }
-      this.ship.mesh.position.set(17, -0.2, 22);
-      this.ship.mesh.rotation.y = 0.7;
-      this.spawnEnemy('pirate', 10, 14, 3, 7);
-      this.spawnEnemy('pirate', 13, 12, 3, 7);
-      this.spawnEnemy('vane', 2, -6, 7, 10);
+      // Always moor Vane's ship in deep cove water, never on sand
+      this.ship.x = hw.x; this.ship.z = hw.z; this.ship.yaw = 0.65;
+      this.ship.mesh.position.set(hw.x, -0.2, hw.z);
+      this.ship.mesh.rotation.y = this.ship.yaw;
+      this.spawnEnemy('pirate', 13, 18, 3, 7);
+      this.spawnEnemy('pirate', 15, 16, 3, 7);
+      this.spawnEnemy('vane', 4, -4, 7, 10);
     },
 
     boardShip() {
+      const seed = this.worldSeed || 1;
       this.shipOwned = true;
       this.mode = 'sea';
       if (this.ship.mesh) this.dynGroup.remove(this.ship.mesh);
       this.ship.mesh = buildGalleonMesh(false);
       this.dynGroup.add(this.ship.mesh);
-      this.ship.x = 0; this.ship.z = 36; this.ship.yaw = 0;
-      this.spawnRivalShip();
+      const hw = findHarborWater(seed);
+      this.ship.x = hw.x; this.ship.z = hw.z;
+      // Face ship outward away from the island coast!
+      this.ship.yaw = atan2(-hw.x, -hw.z) + PI;
+      this.ship.mesh.position.set(this.ship.x, -0.2, this.ship.z);
+      this.ship.mesh.rotation.y = this.ship.yaw;
+      if (this.enemyShips.length === 0) this.spawnRivalShip();
       this.save();
     },
 
     spawnRivalShip() {
-      const a = random() * PI * 2;
-      const sx = this.ship.x + cos(a) * 42, sz = this.ship.z + sin(a) * 42;
-      const mesh = buildGalleonMesh(true);
-      mesh.position.set(sx, -0.2, sz);
-      this.dynGroup.add(mesh);
-      this.enemyShips.push({ x: sx, z: sz, yaw: a + PI, hp: 4 + this.seals, cd: 2.2, mesh });
+      const seed = this.worldSeed || 1;
+      for (let attempt = 0; attempt < 16; attempt++) {
+        const a = random() * PI * 2;
+        const d = 52 + random() * 24;
+        const sx = cos(a) * d, sz = sin(a) * d;
+        if (isOceanSafe(sx, sz, seed, 4.0) && hypot(sx - this.ship.x, sz - this.ship.z) > 25) {
+          const mesh = buildGalleonMesh(true);
+          mesh.position.set(sx, -0.2, sz);
+          this.dynGroup.add(mesh);
+          this.enemyShips.push({ x: sx, z: sz, yaw: a + PI * 0.5, hp: 4 + this.seals, cd: 2.2, mesh });
+          return;
+        }
+      }
     },
 
     travelToIsland(regionIdx, sealBoss = 1) {
@@ -266,7 +295,8 @@ export function createGame(scene, ui) {
       this.mode = 'land';
       this.enemies = []; this.enemyShips = []; this.structs = [];
       this.player.x = 0; this.player.z = 13;
-      this.initWorld(this.islandNum * 17 + 3, regionIdx);
+      const seed = regionIdx === 0 ? 1 : this.islandNum * 17 + 3;
+      this.initWorld(seed, regionIdx);
       this.buildStruct('fire', 0, 7);
       if (sealBoss && this.stage === 11 && this.seals < 4) {
         const reg = SEAL_REGIONS[this.seals];
@@ -283,7 +313,7 @@ export function createGame(scene, ui) {
       const q = getActiveQuest(this);
       if (q && q.onInteract && q.interactLabel) {
         const d = hypot(q.target.x - this.player.x, q.target.z - this.player.z);
-        if (d <= (q.interactRadius || 3.8)) {
+        if (d <= (q.interactRadius || 4.0)) {
           q.onInteract();
           this.save();
           return;
@@ -326,25 +356,23 @@ export function createGame(scene, ui) {
           return;
         }
 
-        // Chat with companion
         for (const c of this.companions) {
           if (hypot(c.x - this.player.x, c.z - this.player.z) < 3.4) {
             const lines = {
-              lyra: 'Tidekeeper carvings link all four Tide-Seals to Oakhaven Sanctuary. Open Menu [ESC] to review your Story Journal & Archipelago Map!',
+              lyra: 'Tidekeeper carvings link all four Tide-Seals to Oakhaven Sanctuary. Open Menu [ESC] to review your Story Journal & Tide-Seal Chart!',
               kael: 'I harvest extra timber from every tree felled. Open [C] Craft & Bag to raise Timber Huts and upgrade The Black Gull!',
-              maren: 'Drink this wild herbal infusion! (+20 HP, +20 Warmth). Stay near our campfires whenever night Creatures prowl.',
-              toma: 'Keep an eye on the Top Compass Star and Minimap! When The Black Gull is ready, press [R] to set sail.',
+              maren: 'Drink this wild herbal infusion! (+20 HP, +20 Warmth). Stay near campfires when Night Creatures emerge.',
+              toma: 'Keep an eye on the Top Compass Star and Minimap! Once you capture The Black Gull, press [R] at the Pier to set sail.',
             };
             if (c.key === 'maren') { this.hp = min(100, this.hp + 20); this.warmth = min(100, this.warmth + 20); }
             this.openDialogue(c.key, c.name, 'Castaway Crew', lines[c.key] || 'Stay close to the campfire at night!', [
-              { label: 'Got it—let\'s keep pushing forward!', fn: () => {} },
+              { label: 'Got it—let\'s keep moving!', fn: () => {} },
             ]);
             return;
           }
         }
 
-        // Cook berries / warm up at Campfire if standing right beside it
-        const fire = this.structs.find((s) => (s.kind === 'fire' || s.kind === 'brazier') && hypot(s.x - this.player.x, s.z - this.player.z) < 3.2);
+        const fire = this.structs.find((s) => (s.kind === 'fire' || s.kind === 'brazier') && hypot(s.x - this.player.x, s.z - this.player.z) < 3.4);
         if (fire && this.res.food > 0 && (this.hp < 95 || this.hunger < 90)) {
           this.res.food--;
           this.hp = min(100, this.hp + 28);
@@ -374,7 +402,8 @@ export function createGame(scene, ui) {
             e.entity.flash();
             e.entity.setHP(e.hp, e.maxHp);
             const nx = (e.x - this.player.x) / (d || 1), nz = (e.z - this.player.z) / (d || 1);
-            e.x += nx * 1.2; e.z += nz * 1.2;
+            const pushX = e.x + nx * 1.2, pushZ = e.z + nz * 1.2;
+            if (islandHeight(pushX, pushZ, this.worldSeed || 1) > -0.3) { e.x = pushX; e.z = pushZ; }
             this.addPopup(`-${this.swordDmg}`, e.x, e.y, e.z, '#ff4d6d');
             if (e.hp <= 0) {
               this.dynGroup.remove(e.entity.group);
@@ -392,9 +421,9 @@ export function createGame(scene, ui) {
         const rx = cos(this.ship.yaw), rz = sin(this.ship.yaw);
         for (const side of [-1, 1]) {
           const ball = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffb703 }));
-          ball.position.set(this.ship.x + rx * side * 1.5, 1.5, this.ship.z + rz * side * 1.5);
+          ball.position.set(this.ship.x + rx * side * 1.6, 1.5, this.ship.z + rz * side * 1.6);
           this.dynGroup.add(ball);
-          this.cannonballs.push({ mesh: ball, vx: rx * side * 26, vy: 2.0, vz: rz * side * 26, fromPlayer: true, life: 2.0 });
+          this.cannonballs.push({ mesh: ball, vx: rx * side * 28, vy: 2.0, vz: rz * side * 28, fromPlayer: true, life: 2.2 });
         }
       }
     },
@@ -453,10 +482,11 @@ export function createGame(scene, ui) {
         if (this.hours < p) this.day++;
       }
 
+      const seed = this.worldSeed || 1;
       const nowSec = performance.now() * 0.001;
       if (this.world && this.world.updateBillboards) this.world.updateBillboards(camYaw, nowSec);
+      if (shoalWarnCd > 0) shoalWarnCd -= dt;
 
-      // Ambient waterfall mist & night fireflies even on title screen!
       if (random() < dt * 7) this.spawnAmbientPixel(10.5 + (random() - 0.5) * 3, 0.8 + random() * 0.8, -11.8 + (random() - 0.5) * 2, 0xcaf0f8, 1.1, 0.8);
       if ((this.hours >= 18 || this.hours < 6) && random() < dt * 5) {
         this.spawnAmbientPixel((random() - 0.5) * 28, 1.4 + random() * 2, (random() - 0.5) * 28, 0xd8f36b, 0.2, 1.6);
@@ -475,7 +505,6 @@ export function createGame(scene, ui) {
         const p = this.particles[i];
         p.life -= dt;
         p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
-        p.mesh.rotation.y = camYaw;
         if (p.life <= 0) { this.dynGroup.remove(p.mesh); this.particles.splice(i, 1); }
       }
 
@@ -518,16 +547,26 @@ export function createGame(scene, ui) {
         const sp = sprinting ? 10.5 : 6.8;
         if (mag > 0.01) {
           dx /= mag; dz /= mag;
-          const nx = max(-27, min(27, this.player.x + dx * sp * dt));
-          const nz = max(-27, min(27, this.player.z + dz * sp * dt));
-          if (islandHeight(nx, nz, this.islandNum) > -0.3) { this.player.x = nx; this.player.z = nz; }
+          let nx = max(-27, min(27, this.player.x + dx * sp * dt));
+          let nz = max(-27, min(27, this.player.z + dz * sp * dt));
+          // Obstacle collision against crafted huts/towers
+          for (const st of this.structs) {
+            if (st.radius > 0) {
+              const dSt = hypot(nx - st.x, nz - st.z);
+              if (dSt < st.radius && dSt > 0.001) {
+                nx = st.x + ((nx - st.x) / dSt) * st.radius;
+                nz = st.z + ((nz - st.z) / dSt) * st.radius;
+              }
+            }
+          }
+          if (islandHeight(nx, nz, seed) > -0.3) { this.player.x = nx; this.player.z = nz; }
           this.player.yaw = atan2(dx, -dz);
           this.player.animT += dt * 9;
           if (sprinting && random() < dt * 10) this.spawnAmbientPixel(this.player.x, this.player.y + 0.15, this.player.z, 0xd4b475, 0.4, 0.4);
         } else {
           this.player.animT += dt * 3;
         }
-        this.player.y = max(0, islandHeight(this.player.x, this.player.z, this.islandNum));
+        this.player.y = max(0, surfaceHeight(this.player.x, this.player.z, seed));
         this.player.entity.group.position.set(this.player.x, this.player.y, this.player.z);
         const pRow = this.player.swing > 0 ? 3 : mag > 0.01 ? 1 : 0;
         this.player.entity.setState(pRow, this.player.animT, camYaw, this.player.yaw, dt);
@@ -555,7 +594,7 @@ export function createGame(scene, ui) {
               }
             }
           }
-          c.y = max(0, islandHeight(c.x, c.z, this.islandNum));
+          c.y = max(0, surfaceHeight(c.x, c.z, seed));
           c.entity.group.position.set(c.x, c.y, c.z);
           c.entity.setState(this.enemies.length && d <= atkRange ? 3 : d > 2.0 ? 1 : 0, c.animT, camYaw, c.yaw, dt);
         });
@@ -570,13 +609,18 @@ export function createGame(scene, ui) {
             if (e.cd <= 0) {
               e.cd = 1.4;
               const hurt = max(1, Math.round(e.dmg * diffMult));
-              this.hp = max(5, this.hp - hurt);
+              this.hp -= hurt;
               this.player.entity.flash();
               this.addPopup(`-${hurt}`, this.player.x, this.player.y, this.player.z, '#ff4d6d');
               if (sfx && this.settings.sfx) sfx.hit();
+              if (this.hp <= 0) {
+                this.hp = 70; this.day++;
+                this.player.x = 0; this.player.z = 8.5;
+                this.notify('Fainted in combat — rescued back to the Sanctuary Stone Ring!');
+              }
             }
           }
-          e.y = max(0, islandHeight(e.x, e.z, this.islandNum));
+          e.y = max(0, surfaceHeight(e.x, e.z, seed));
           e.entity.group.position.set(e.x, e.y, e.z);
           e.entity.setState(d <= 1.8 ? 3 : 1, e.animT, camYaw, e.yaw, dt);
         }
@@ -594,18 +638,56 @@ export function createGame(scene, ui) {
             'Captain Vane drops his cutlass: "You think those Tide-Seals are treasure? They\'re the only things keeping the deep asleep!" His black galleon, The Black Gull, is yours. Head to the Pier to hoist your flag!');
         }
       } else {
-        this.ship.yaw -= mr * 1.4 * dt;
+        // Sailing mode with full Coastline & Perimeter Collision!
+        this.ship.yaw -= mr * 1.45 * dt;
         const speed = (0.35 + max(0, mf) * 0.9) * 14;
-        this.ship.x -= sin(this.ship.yaw) * speed * dt;
-        this.ship.z -= cos(this.ship.yaw) * speed * dt;
+        const dx = -sin(this.ship.yaw) * speed * dt;
+        const dz = -cos(this.ship.yaw) * speed * dt;
+        const nx = this.ship.x + dx, nz = this.ship.z + dz;
+
+        if (isOceanSafe(nx, nz, seed, 3.8)) {
+          this.ship.x = nx; this.ship.z = nz;
+        } else if (isOceanSafe(nx, this.ship.z, seed, 3.8)) {
+          this.ship.x = nx;
+        } else if (isOceanSafe(this.ship.x, nz, seed, 3.8)) {
+          this.ship.z = nz;
+        } else {
+          // Push radially outward from rocky shoals + wake splash
+          const r = hypot(this.ship.x, this.ship.z) || 1;
+          this.ship.x += (this.ship.x / r) * 5.0 * dt;
+          this.ship.z += (this.ship.z / r) * 5.0 * dt;
+          if (shoalWarnCd <= 0) { shoalWarnCd = 2.8; this.notify('Rocky reef! Steer away from shore or press [R] to dock.'); }
+        }
+
+        // Keep open sea within archipelago boundary
+        const seaR = hypot(this.ship.x, this.ship.z);
+        if (seaR > 130) {
+          this.ship.x *= 130 / seaR;
+          this.ship.z *= 130 / seaR;
+        }
+
+        if (random() < dt * 14) {
+          this.spawnAmbientPixel(this.ship.x + sin(this.ship.yaw) * 4.5, 0.25, this.ship.z + cos(this.ship.yaw) * 4.5, 0xd8f3ff, 0.2, 0.7);
+        }
+
         if (this.ship.mesh) {
           this.ship.mesh.position.set(this.ship.x, -0.2 + sin(performance.now() * 0.002) * 0.15, this.ship.z);
           this.ship.mesh.rotation.y = this.ship.yaw;
         }
+
         for (const es of this.enemyShips) {
-          const dx = this.ship.x - es.x, dz = this.ship.z - es.z, d = hypot(dx, dz) || 1;
-          es.yaw = atan2(-dx, -dz) + (d < 18 ? 1.3 : 0);
-          es.x -= sin(es.yaw) * 7.5 * dt; es.z -= cos(es.yaw) * 7.5 * dt;
+          const toPlayerX = this.ship.x - es.x, toPlayerZ = this.ship.z - es.z, d = hypot(toPlayerX, toPlayerZ) || 1;
+          es.yaw = atan2(-toPlayerX, -toPlayerZ) + (d < 18 ? 1.3 : 0);
+          const ecx = es.x - sin(es.yaw) * 7.5 * dt, ecz = es.z - cos(es.yaw) * 7.5 * dt;
+          if (isOceanSafe(ecx, ecz, seed, 3.8)) {
+            es.x = ecx; es.z = ecz;
+          } else {
+            // Orbit around island shoals cleanly in deep water
+            const tangYaw = atan2(es.z, -es.x);
+            es.yaw = tangYaw;
+            es.x += (es.x / (hypot(es.x, es.z) || 1)) * 4.0 * dt - sin(tangYaw) * 6.0 * dt;
+            es.z += (es.z / (hypot(es.x, es.z) || 1)) * 4.0 * dt - cos(tangYaw) * 6.0 * dt;
+          }
           es.mesh.position.set(es.x, -0.2 + sin(performance.now() * 0.002 + es.x) * 0.15, es.z);
           es.mesh.rotation.y = es.yaw;
           es.cd -= dt;
@@ -614,7 +696,7 @@ export function createGame(scene, ui) {
             const ball = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xff4d6d }));
             ball.position.set(es.x, 1.5, es.z);
             this.dynGroup.add(ball);
-            this.cannonballs.push({ mesh: ball, vx: (dx / d) * 20, vy: 1.5, vz: (dz / d) * 20, fromPlayer: false, life: 2.2 });
+            this.cannonballs.push({ mesh: ball, vx: (toPlayerX / d) * 20, vy: 1.5, vz: (toPlayerZ / d) * 20, fromPlayer: false, life: 2.2 });
           }
         }
       }
@@ -632,6 +714,7 @@ export function createGame(scene, ui) {
               if (es.hp <= 0) {
                 this.dynGroup.remove(es.mesh); this.enemyShips.splice(j, 1);
                 this.res.gold += 35; this.res.wood += 6;
+                this.addPopup('+35 GOLD', es.x, 1.5, es.z, '#f4b942');
                 if (sfx && this.settings.sfx) sfx.quest();
                 this.notify('Sunk enemy pirate vessel! (+35 Gold, +6 Wood) Press [R] to land!');
                 this.save();
@@ -640,9 +723,13 @@ export function createGame(scene, ui) {
             }
           }
         } else if (hypot(this.ship.x - b.mesh.position.x, this.ship.z - b.mesh.position.z) < 4.0) {
-          this.ship.hp = max(15, this.ship.hp - Math.round(8 * diffMult));
+          this.ship.hp -= Math.round(8 * diffMult);
           this.dynGroup.remove(b.mesh); this.cannonballs.splice(i, 1);
           if (sfx && this.settings.sfx) sfx.hit();
+          if (this.ship.hp <= 0) {
+            this.ship.hp = 60;
+            this.notify('Hull critical! Emergency repairs restored 60% Hull.');
+          }
         }
       }
     },

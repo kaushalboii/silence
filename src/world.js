@@ -1,6 +1,6 @@
 // ============================================================================
-// HD-2D Pixel-Art Island World: Pixel-Tiled Terrain, Carved Sanctuary Masonry,
-// Cascading Pixel Waterfall, Billboards for Trees/Bushes/Rocks & Galleons
+// HD-2D 3D Pixel World: 3D Foliage/Props, Carved Sanctuary Stairs Surface,
+// Coastline Ocean Safety Collisions & Harbor Pier
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { patchPBR, createWaterfallMat, createPixelTileTex } from './materials.js';
@@ -9,11 +9,11 @@ import { getPropTexture } from './sprites.js';
 const { sin, cos, min, max, abs, floor, PI, atan2, hypot } = Math;
 
 export const REGIONS = [
-  { name: 'Oakhaven Sanctuary', sand: 0xe3ca8d, grass: 0x387036, rock: 0x576168, leaf: 0x245e2b, water: 0x157485, tree: 'tree_oak' },
-  { name: 'Ashen Crown',        sand: 0x5e524e, grass: 0x6b412e, rock: 0x2b272b, leaf: 0x693422, water: 0x224659, tree: 'tree_ash' },
-  { name: 'Greenveil',          sand: 0xd4bd84, grass: 0x1e5c33, rock: 0x42524a, leaf: 0x144024, water: 0x136962, tree: 'tree_oak' },
-  { name: 'Shiverreach',        sand: 0xc2d5e8, grass: 0x82a3bf, rock: 0x3e4d61, leaf: 0x477396, water: 0x184875, tree: 'tree_frost' },
-  { name: 'Drowned Expanse',    sand: 0x68798a, grass: 0x21525c, rock: 0x263140, leaf: 0x1a6864, water: 0x0b394d, tree: 'tree_dusk' },
+  { name: 'Oakhaven Sanctuary', sand: 0xe3ca8d, grass: 0x3b7838, rock: 0x5c666e, leaf: 0x245e2b, water: 0x157485, leafTex: 'leaf_oak' },
+  { name: 'Ashen Crown',        sand: 0x635752, grass: 0x704330, rock: 0x2f2b30, leaf: 0x693422, water: 0x224659, leafTex: 'leaf_ash' },
+  { name: 'Greenveil',          sand: 0xd4bd84, grass: 0x216337, rock: 0x46574e, leaf: 0x144024, water: 0x136962, leafTex: 'leaf_oak' },
+  { name: 'Shiverreach',        sand: 0xc2d5e8, grass: 0x82a3bf, rock: 0x425369, leaf: 0x477396, water: 0x184875, leafTex: 'leaf_frost' },
+  { name: 'Drowned Expanse',    sand: 0x68798a, grass: 0x235963, rock: 0x2a3647, leaf: 0x1a6864, water: 0x0b394d, leafTex: 'leaf_dusk' },
 ];
 
 const hash = (x, z, s) => {
@@ -47,11 +47,47 @@ export function islandHeight(x, z, seed = 1) {
   return -1.4 + mask * (1.7 + hills * 0.72 + templeMound) + lagoonDip;
 }
 
+// Surface height including Sanctuary Stone Stairs & Terrace Platform
+export function surfaceHeight(x, z, seed = 1) {
+  let h = islandHeight(x, z, seed);
+  const baseY = islandHeight(0, -17, seed) - 0.5;
+  // Walkable Stone Processional Stairs (x in [-2.1, 2.1], z in [-16.9, -10.5])
+  if (abs(x) <= 2.15 && z <= -10.4 && z >= -17.2) {
+    const progress = min(1, max(0, (-10.4 - z) / 6.2));
+    h = max(h, baseY + progress * 5.0 + 0.35);
+  }
+  // Upper Sanctuary Terrace Deck (x in [-3.7, 3.7], z in [-20.5, -15.5])
+  if (abs(x) <= 3.7 && z <= -15.5 && z >= -20.5) {
+    h = max(h, baseY + 5.8);
+  }
+  return h;
+}
+
+// Ship Collision Check: true ONLY when full ship hull footprint is in open ocean
+export function isOceanSafe(x, z, seed = 1, pad = 3.6) {
+  const pts = [[0, 0], [pad, 0], [-pad, 0], [0, pad], [0, -pad]];
+  for (const [ox, oz] of pts) {
+    const px = x + ox, pz = z + oz;
+    if (hypot(px, pz) < 30.5) return false;
+    if (islandHeight(px, pz, seed) > -0.62) return false;
+  }
+  return true;
+}
+
+export function findHarborWater(seed = 1) {
+  const dirX = 0.58, dirZ = 0.81;
+  for (let d = 34; d <= 56; d += 1.5) {
+    const wx = dirX * d, wz = dirZ * d;
+    if (isOceanSafe(wx, wz, seed, 4.2)) return { x: wx, z: wz };
+  }
+  return { x: 24, z: 34 };
+}
+
 export function buildGalleonMesh(isEnemy = false) {
   const g = new THREE.Group();
   const woodMat = patchPBR(new THREE.MeshStandardMaterial({
     map: createPixelTileTex('wood', 2, 2),
-    color: isEnemy ? 0x452424 : 0x855533,
+    color: isEnemy ? 0x452424 : 0x8a5836,
     roughness: 0.85,
   }), { scale: 1.5 });
   const trimMat = new THREE.MeshStandardMaterial({ color: isEnemy ? 0xc1121f : 0xf4b942, roughness: 0.5 });
@@ -85,10 +121,6 @@ export function buildGalleonMesh(isEnemy = false) {
   return g;
 }
 
-const propShadowGeo = new THREE.CircleGeometry(0.9, 8);
-propShadowGeo.rotateX(-Math.PI / 2);
-const propShadowMat = new THREE.MeshBasicMaterial({ color: 0x091016, transparent: true, opacity: 0.34, depthWrite: false });
-
 export function buildIslandScene(scene, seed, regionIdx) {
   const root = new THREE.Group();
   const reg = REGIONS[regionIdx % REGIONS.length];
@@ -114,13 +146,13 @@ export function buildIslandScene(scene, seed, regionIdx) {
   const terrainMat = patchPBR(new THREE.MeshStandardMaterial({
     map: createPixelTileTex('terrain', 34, 34),
     vertexColors: true,
-    roughness: 0.95,
+    roughness: 0.94,
   }), { scale: 0.4 });
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
   terrainMesh.receiveShadow = true;
   root.add(terrainMesh);
 
-  // 2. Distant Low-Poly / Stepped Pixel Mountains
+  // 2. Distant Stepped Pixel Mountains
   const distMat = patchPBR(new THREE.MeshStandardMaterial({
     map: createPixelTileTex('stone', 4, 4),
     color: reg.leaf,
@@ -162,8 +194,8 @@ export function buildIslandScene(scene, seed, regionIdx) {
 
   // 4. Carved Pixel-Brick Masonry Sanctuary & Silent Reliquary
   const stoneTex = createPixelTileTex('stone', 1, 1);
-  const stoneMat = patchPBR(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0x9aa396, roughness: 0.9 }), { scale: 1.4, moss: 0.5 });
-  const trimStone = patchPBR(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xc2b79e, roughness: 0.85 }), { scale: 1.8, moss: 0.3 });
+  const stoneMat = patchPBR(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xaab3a5, roughness: 0.88 }), { scale: 1.4, moss: 0.42 });
+  const trimStone = patchPBR(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xd1c5aa, roughness: 0.82 }), { scale: 1.8, moss: 0.25 });
   const temple = new THREE.Group();
   temple.position.set(0, islandHeight(0, -17, seed) - 0.5, -17);
 
@@ -217,19 +249,24 @@ export function buildIslandScene(scene, seed, regionIdx) {
   temple.add(relCrystal);
   root.add(temple);
 
-  // 5. Shipwreck of The Astrolabe & Harbor Pier (Pixel Plank Textures)
-  const woodMat = patchPBR(new THREE.MeshStandardMaterial({ map: createPixelTileTex('wood', 2, 2), color: 0x855533, roughness: 0.9 }), { scale: 1.6, moss: 0.22 });
+  // 5. Shipwreck of The Astrolabe & Shoreline Harbor Pier (extends into cove water!)
+  const woodMat = patchPBR(new THREE.MeshStandardMaterial({ map: createPixelTileTex('wood', 2, 2), color: 0x8a5836, roughness: 0.9 }), { scale: 1.6, moss: 0.22 });
   const wreck = new THREE.Group();
-  wreck.position.set(-15, 0.25, 14); wreck.rotation.set(0.18, 0.65, -0.26);
+  wreck.position.set(-15.5, 0.2, 15.5); wreck.rotation.set(0.18, 0.65, -0.26);
   const wHull = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.5, 7.6), woodMat); wHull.castShadow = true; wreck.add(wHull);
   const wMast = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.6, 0.24), woodMat); wMast.position.set(0, 2.3, 0.4); wMast.rotation.z = 0.24; wreck.add(wMast);
   root.add(wreck);
 
   const pier = new THREE.Group();
-  pier.position.set(12, 0.4, 17); pier.rotation.y = -0.55;
-  for (let k = 0; k < 4; k++) {
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 2.2), woodMat);
-    deck.position.set(0, 0.4, k * 2.3); deck.castShadow = true; deck.receiveShadow = true; pier.add(deck);
+  pier.position.set(16.0, 0.35, 22.0);
+  pier.rotation.y = -0.62;
+  for (let k = 0; k < 5; k++) {
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 2.2), woodMat);
+    deck.position.set(0, 0.45, k * 2.3); deck.castShadow = true; deck.receiveShadow = true; pier.add(deck);
+    for (const pxOff of [-1.2, 1.2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.6, 0.28), woodMat);
+      post.position.set(pxOff, -0.35, k * 2.3); pier.add(post);
+    }
   }
   root.add(pier);
 
@@ -242,31 +279,24 @@ export function buildIslandScene(scene, seed, regionIdx) {
     root.add(st);
   }
 
-  // 6. Crisp HD-2D Pixel-Art Trees, Berry Bushes, Driftwood & Boulders (Billboards)
+  // 6. True 3D Pixel-Textured Trees, Berry Bushes, Driftwood & Boulders (Non-Flat!)
   const nodes = [];
-  const mkPropMat = (tex) => new THREE.MeshLambertMaterial({
-    map: tex,
-    emissive: new THREE.Color(0xcfdbe6),
-    emissiveMap: tex,
-    emissiveIntensity: 0.52,
-    alphaTest: 0.45,
-    side: THREE.DoubleSide,
-  });
-  const treeMat = mkPropMat(getPropTexture(reg.tree || 'tree_oak'));
-  const berryMat = mkPropMat(getPropTexture('berry'));
-  const logMat = mkPropMat(getPropTexture('wood'));
-  const rockMat = mkPropMat(getPropTexture('stone'));
+  const leafTex = getPropTexture(reg.leafTex || 'leaf_oak');
+  const rockTex = getPropTexture('rock');
+  const leafMat3D = new THREE.MeshLambertMaterial({ map: leafTex, emissive: new THREE.Color(0x406040), emissiveMap: leafTex, emissiveIntensity: 0.35 });
+  const trunkMat3D = new THREE.MeshLambertMaterial({ map: createPixelTileTex('wood', 1, 2), color: 0x7d4c2c, emissive: 0x3b2212, emissiveIntensity: 0.25 });
+  const rockMat3D = new THREE.MeshLambertMaterial({ map: rockTex, emissive: 0x454f57, emissiveMap: rockTex, emissiveIntensity: 0.32 });
+  const berryMat3D = new THREE.MeshBasicMaterial({ color: 0xe63946 });
 
   for (let i = 0; i < 48; i++) {
     const a = hash(i, 1, seed) * PI * 2;
     const dist = 4.5 + hash(i, 2, seed) * 20.5;
     const x = cos(a) * dist, z = sin(a) * dist;
-    // Keep Temple terrace, Waterfall lagoon, Campfire ring & Spawn camera vista clear
     if (
-      hypot(x, z + 17) < 8.2 ||
+      hypot(x, z + 17) < 8.4 ||
       hypot(x - 10.5, z + 10.5) < 5.4 ||
       hypot(x, z - 7) < 4.2 ||
-      (hypot(x + 2, z - 15) < 6.5) ||
+      hypot(x + 2, z - 15) < 6.5 ||
       (abs(x + 1.5) < 6.5 && z > 10)
     ) continue;
     const y = islandHeight(x, z, seed);
@@ -277,27 +307,43 @@ export function buildIslandScene(scene, seed, regionIdx) {
     const meshGroup = new THREE.Group();
     meshGroup.position.set(x, y, z);
 
-    const sh = new THREE.Mesh(propShadowGeo, propShadowMat);
-    sh.position.y = 0.04;
-    sh.scale.setScalar(kind === 'tree' ? 1.55 : 0.85);
-    meshGroup.add(sh);
-
-    let card;
     if (kind === 'tree') {
-      const sc = 4.2 + hash(i, 4, seed) * 1.4;
-      card = new THREE.Mesh(new THREE.PlaneGeometry(sc * 0.78, sc), treeMat);
-      card.position.y = sc * 0.47;
+      const h = 2.6 + hash(i, 4, seed) * 1.1;
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.54, h, 0.54), trunkMat3D);
+      trunk.position.y = h * 0.5;
+      trunk.castShadow = true; trunk.receiveShadow = true;
+      meshGroup.add(trunk);
+      // 3-tier crisp 3D voxel leaf crown
+      const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 2.4), leafMat3D);
+      c1.position.y = h + 0.55; c1.castShadow = true; c1.receiveShadow = true; meshGroup.add(c1);
+      const c2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 2.0), leafMat3D);
+      c2.position.set(0.2, h + 1.25, -0.15); c2.castShadow = true; meshGroup.add(c2);
+      const c3 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.75, 1.3), leafMat3D);
+      c3.position.set(-0.1, h + 1.9, 0.1); c3.castShadow = true; meshGroup.add(c3);
     } else if (kind === 'wood') {
-      card = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.35), logMat);
-      card.position.y = 0.62;
+      const log = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.44, 0.48), trunkMat3D);
+      log.position.y = 0.22; log.rotation.y = hash(i, 5, seed) * PI; log.castShadow = true;
+      meshGroup.add(log);
+      const stub = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.35), leafMat3D);
+      stub.position.set(0.2, 0.48, 0); log.add(stub);
     } else if (kind === 'stone') {
-      card = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), rockMat);
-      card.position.y = 0.72;
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.78, 1.05), rockMat3D);
+      b1.position.y = 0.38; b1.rotation.y = hash(i, 6, seed) * PI; b1.castShadow = true; b1.receiveShadow = true;
+      meshGroup.add(b1);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.65), rockMat3D);
+      b2.position.set(0.32, 0.62, 0.18); b2.castShadow = true;
+      meshGroup.add(b2);
     } else {
-      card = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), berryMat);
-      card.position.y = 0.82;
+      const bush = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 1.18), leafMat3D);
+      bush.position.y = 0.43; bush.castShadow = true; bush.receiveShadow = true;
+      meshGroup.add(bush);
+      const bushTop = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.35, 0.82), leafMat3D);
+      bushTop.position.y = 0.92; meshGroup.add(bushTop);
+      for (const [bx, by, bz] of [[0.58, 0.55, 0.2], [-0.58, 0.48, -0.22], [0.18, 0.58, 0.58], [-0.22, 0.52, -0.58], [0.15, 0.98, 0.15]]) {
+        const ber = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), berryMat3D);
+        ber.position.set(bx, by, bz); meshGroup.add(ber);
+      }
     }
-    meshGroup.add(card);
     root.add(meshGroup);
     nodes.push({ id: i, kind, x, y, z, hp: kind === 'tree' ? 2 : 1, maxHp: kind === 'tree' ? 2 : 1, alive: true, respawnT: 0, group: meshGroup });
   }
@@ -315,14 +361,13 @@ export function buildIslandScene(scene, seed, regionIdx) {
 
   return {
     root, water, waterTex, relCrystal, beaconGroup, nodes, reg,
-    templePos: { x: 0, y: islandHeight(0, -13, seed) + 1.5, z: -14.5 },
+    templePos: { x: 0, y: surfaceHeight(0, -14.5, seed), z: -14.5 },
     lagoonPos: { x: 8.5, y: islandHeight(8.5, -9, seed), z: -9 },
     ringPos: { x: 0, y: ringY, z: 7 },
-    pierPos: { x: 12, y: islandHeight(12, 14, seed), z: 14 },
-    wreckPos: { x: -13.5, y: islandHeight(-13.5, 12, seed), z: 12 },
-    updateBillboards(camYaw, t) {
+    pierPos: { x: 17.5, y: max(0.3, islandHeight(17.5, 22.0, seed)), z: 22.0 },
+    wreckPos: { x: -13.5, y: islandHeight(-13.5, 13.5, seed), z: 13.5 },
+    updateBillboards(_camYaw, t) {
       waterTex.offset.set(t * 0.04, t * 0.025);
-      for (const nd of nodes) if (nd.alive) nd.group.rotation.y = camYaw;
     },
     dispose() { scene.remove(root); },
   };

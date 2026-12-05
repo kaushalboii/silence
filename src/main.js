@@ -140,8 +140,8 @@ if (shot) {
   const stageShot = () => {
     if (shot === 'prologue-wreck') {
       g.hours = 6.4; g.camYaw = -0.32;
-      g.player.x = -11.0; g.player.z = 16.5; g.player.yaw = -0.45;
-      fixedCam = { pos: [-7.5, 4.6, 22.5], look: [-14.2, 1.8, 13.5] };
+      g.player.x = -12.0; g.player.z = 16.8; g.player.yaw = -0.45;
+      fixedCam = { pos: [-8.5, 4.6, 23.0], look: [-15.2, 1.8, 15.0] };
     } else if (shot === 'first-shore') {
       g.hours = 18.2; g.buildStruct('fire', 0, 7); g.camYaw = 0.15;
       g.player.x = -2.2; g.player.z = 8.4; g.player.yaw = 0.6;
@@ -161,18 +161,18 @@ if (shot) {
       fixedCam = { pos: [1.5, 5.2, 17.5], look: [0, 2.2, 3] };
     } else if (shot === 'black-sails') {
       g.hours = 17.4; g.camYaw = -0.3;
-      g.recruitCompanion('lyra', 'Lyra', { x: 4.5, z: 10 });
+      g.recruitCompanion('lyra', 'Lyra', { x: 9.5, z: 16 });
       g.spawnCaptainVaneRaid();
-      g.player.x = 2.0; g.player.z = 11;
-      fixedCam = { pos: [-3.5, 5.0, 18], look: [12, 3.0, 17] };
+      g.player.x = 7.0; g.player.z = 17;
+      fixedCam = { pos: [1.5, 5.5, 22], look: [18, 2.5, 28] };
     } else if (shot === 'pirate-cove') {
-      g.hours = 16.5; g.boardShip(); g.ship.x = 6; g.ship.z = 26; g.ship.yaw = -0.8;
+      g.hours = 16.5; g.boardShip(); g.ship.x = 12; g.ship.z = 39; g.ship.yaw = -0.8;
       g.camYaw = -0.5;
-      fixedCam = { pos: [-9, 6.2, 35], look: [6, 3.5, 22] };
+      fixedCam = { pos: [-4, 6.2, 49], look: [12, 3.2, 35] };
     } else if (shot === 'wreck-treasure') {
       g.hours = 13.8; g.camYaw = 0.4;
-      g.player.x = -12.2; g.player.z = 14.5;
-      fixedCam = { pos: [-8.5, 4.2, 20.5], look: [-15, 1.5, 13.5] };
+      g.player.x = -12.2; g.player.z = 16.5;
+      fixedCam = { pos: [-8.5, 4.2, 22.5], look: [-15.5, 1.5, 15.0] };
     } else if (shot === 'silent-reliquary') {
       g.hours = 21.6; g.camYaw = 0.0;
       g.buildStruct('brazier', 0, -14.5);
@@ -185,9 +185,9 @@ if (shot) {
       fixedCam = { pos: [2.8, 7.6, -7.2], look: [0, 7.5, -16.5] };
     } else if (shot === 'drowned-expanse') {
       g.travelToIsland(4, 0);
-      g.hours = 19.2; g.boardShip(); g.ship.x = 4; g.ship.z = 28; g.ship.yaw = -0.6;
+      g.hours = 19.2; g.boardShip(); g.ship.x = 10; g.ship.z = 42; g.ship.yaw = -0.6;
       g.camYaw = -0.2;
-      fixedCam = { pos: [-11, 6.8, 38], look: [2, 3.0, 12] };
+      fixedCam = { pos: [-8, 6.8, 52], look: [6, 3.0, 22] };
     }
   };
   stageShot();
@@ -268,7 +268,7 @@ function openCampMenu(activeTab = 'craft') {
       <div class="setRow">
         <span><strong>Pixel Art Density</strong> (Piskel Grid Width)</span>
         <div style="display:flex;gap:6px">
-          ${[[280, '280p Hard'], [360, '360p Piskel'], [480, '480p Crisp']].map(([w, lbl]) =>
+          ${[[320, '320p Chunky'], [400, '400p Defined'], [480, '480p Crisp']].map(([w, lbl]) =>
             `<button class="btn ${s.pixelWidth === w ? 'on' : ''}" data-px="${w}">${lbl}</button>`
           ).join('')}
         </div>
@@ -409,7 +409,7 @@ function updateHUD(env, q) {
 
   $('sHp').style.width = `${g.hp}%`;
   $('sHun').style.width = `${g.hunger}%`;
-  $('sWrm').style.width = `${g.warmth}%`;
+  $('sWrm').style.width = `${g.mode === 'sea' ? g.ship.hp : g.warmth}%`;
   $('resRow').innerHTML = [
     ['WOOD', g.res.wood],
     ['STONE', g.res.stone],
@@ -419,7 +419,9 @@ function updateHUD(env, q) {
   ].map(([k, v]) => `<div class="rTile"><span>${k}</span><b>${v}</b></div>`).join('');
   $('mRegion').textContent = g.world.reg.name.split(' ')[0];
   $('mSeals').textContent = `${g.seals}/4 ★`;
-  $('bSail').style.display = g.shipOwned ? 'inline-flex' : 'none';
+  const bSail = $('bSail');
+  bSail.style.display = g.shipOwned ? 'inline-flex' : 'none';
+  bSail.innerHTML = g.mode === 'sea' ? '<kbd>R</kbd> Dock' : '<kbd>R</kbd> Sail';
 
   const pEl = $('prompt');
   if (q.interactLabel && dist <= (q.interactRadius || 3.8)) {
@@ -447,24 +449,32 @@ function updateHUD(env, q) {
 
   mmCtx.fillStyle = '#092234';
   mmCtx.fillRect(0, 0, 68, 68);
-  const toM = (x, z) => [Math.round(34 + x), Math.round(34 + z)];
-  for (let y = -28; y <= 28; y++) {
-    for (let x = -28; x <= 28; x++) {
+  const mSc = g.mode === 'sea' ? 0.42 : 1.0;
+  const toM = (x, z) => [Math.round(34 + x * mSc), Math.round(34 + z * mSc)];
+  const radM = Math.round(26 * mSc);
+  const rimM = Math.round(22 * mSc);
+  for (let y = -radM - 2; y <= radM + 2; y++) {
+    for (let x = -radM - 2; x <= radM + 2; x++) {
       const r2 = x * x + y * y;
-      if (r2 <= 26 * 26) {
-        mmCtx.fillStyle = r2 > 22 * 22 ? '#d4b475' : '#2f6b3a';
+      if (r2 <= radM * radM) {
+        mmCtx.fillStyle = r2 > rimM * rimM ? '#d4b475' : '#2f6b3a';
         mmCtx.fillRect(34 + x, 34 + y, 1, 1);
       }
     }
   }
-  mmCtx.fillStyle = '#9aa5a0'; mmCtx.fillRect(31, 14, 6, 5);
+  mmCtx.fillStyle = '#9aa5a0'; mmCtx.fillRect(Math.round(34 - 3 * mSc), Math.round(34 - 19 * mSc), Math.max(2, Math.round(6 * mSc)), Math.max(2, Math.round(5 * mSc)));
   const [lxM, lzM] = toM(8.5, -9);
-  mmCtx.fillStyle = '#38bdf8'; mmCtx.fillRect(lxM - 2, lzM - 2, 5, 5);
+  mmCtx.fillStyle = '#38bdf8'; mmCtx.fillRect(lxM - 1, lzM - 1, 3, 3);
 
   mmCtx.fillStyle = '#52b788';
   g.companions.forEach((c) => { const [mx, mz] = toM(c.x, c.z); mmCtx.fillRect(mx - 1, mz - 1, 3, 3); });
   mmCtx.fillStyle = '#e63946';
   g.enemies.forEach((e) => { const [mx, mz] = toM(e.x, e.z); mmCtx.fillRect(mx - 1, mz - 1, 3, 3); });
+  g.enemyShips.forEach((es) => { const [mx, mz] = toM(es.x, es.z); mmCtx.fillRect(mx - 2, mz - 2, 4, 4); });
+  if (g.shipOwned && g.mode === 'land') {
+    const [sx, sz] = toM(g.ship.x, g.ship.z);
+    mmCtx.fillStyle = '#d4a338'; mmCtx.fillRect(sx - 2, sz - 2, 4, 4);
+  }
 
   const [ox, oz] = toM(q.target.x, q.target.z);
   mmCtx.fillStyle = '#f4b942';
