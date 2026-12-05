@@ -7,28 +7,25 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b1420'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23f4b942' stroke-width='2'/%3E%3Crect x='7' y='4' width='2' height='8' fill='%2348cae4'/%3E%3Crect x='4' y='7' width='8' height='2' fill='%2348cae4'/%3E%3C/svg%3E">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <style>
-:root{--bg:#09101a;--pan:#101b2b;--pan2:#17273c;--ink:#f5efe0;--mut:#9fb4ca;--gold:#f4b942;--cy:#48cae4;--red:#e63946;--ok:#52b788;--bd:#d99f2b}
+:root{--bg:#09101a;--pan:#101c2d;--pan2:#182940;--ink:#f5efe0;--mut:#9fb4ca;--gold:#f4b942;--cy:#48cae4;--red:#e63946;--ok:#52b788;--bd:#d99f2b}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;border-radius:0!important}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Courier New",Consolas,ui-monospace,monospace;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 
-/* Crisp 16-Bit Pixel RPG Frame */
-.pxBox{background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,0 4px 0 #050910}
-
-/* Title Screen featuring live 3D pixel island behind + pixel castaway emblem */
-#title{position:fixed;inset:0;z-index:40;background:linear-gradient(96deg,rgba(8,14,24,.94) 0%,rgba(8,14,24,.76) 46%,rgba(8,14,24,.22) 100%);display:flex;align-items:center;padding:clamp(20px,6vw,68px);transition:opacity .4s}
+/* Title Screen */
+#title{position:fixed;inset:0;z-index:40;background:linear-gradient(96deg,rgba(8,14,24,.94) 0%,rgba(8,14,24,.74) 46%,rgba(8,14,24,.18) 100%);display:flex;align-items:center;padding:clamp(20px,6vw,68px);transition:opacity .4s}
 #title.off{opacity:0;pointer-events:none}
-.tcol{max-width:540px;display:flex;flex-direction:column;gap:14px;background:rgba(12,21,34,.92);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070c14,8px 8px 0 #04070d;padding:24px}
+.tcol{max-width:520px;display:flex;flex-direction:column;gap:14px;background:rgba(12,21,34,.94);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070c14,8px 8px 0 #04070d;padding:24px}
 .teye{font:700 11px monospace;letter-spacing:.18em;color:var(--cy);text-transform:uppercase}
 .tHead{display:flex;align-items:center;gap:14px}
 #titleSprites{image-rendering:pixelated;border:2px solid var(--gold);background:#091422;flex-shrink:0}
-.tcol h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:.04em;line-height:1.05;color:var(--gold);text-shadow:3px 3px 0 #05080f}
+.tcol h1{font-size:clamp(24px,3.8vw,38px);font-weight:900;letter-spacing:.04em;line-height:1.05;color:var(--gold);text-shadow:3px 3px 0 #05080f}
 .tcol p{font-size:13px;line-height:1.55;color:#dbe6f0}
 .tmeta{font:700 11.5px/1.45 monospace;color:#8be9fd;border-left:4px solid var(--gold);padding-left:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid #527094;padding:10px 16px;font:700 12px monospace;background:var(--pan2);color:var(--ink);cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 4px 0 #060a10;text-transform:uppercase;letter-spacing:.06em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid #527094;padding:10px 16px;font:700 12px monospace;background:var(--pan2);color:var(--ink);cursor:pointer;box-shadow:inset 2px 2px 0 rgba(255,255,255,.15),inset -2px -2px 0 rgba(0,0,0,.4),0 4px 0 #050910;text-transform:uppercase;letter-spacing:.06em}
 .btn:hover{border-color:var(--cy);background:#1f3452;transform:translateY(-1px)}
 .btn:active{transform:translateY(2px);box-shadow:none}
-.btn.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 4px 0 #663400}
+.btn.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 2px 2px 0 rgba(255,255,255,.32),inset -2px -2px 0 rgba(0,0,0,.35),0 4px 0 #5e2d00}
 .btn.prim:hover{background:#ea8c15}
 
 /* Guided Pixel RPG HUD */
@@ -37,55 +34,60 @@ body.play #hud{display:block}
 #popLayer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .popTxt{position:absolute;transform:translate(-50%,-50%);font:900 13px monospace;text-shadow:2px 2px 0 #090d14,-1px -1px 0 #090d14,1px -1px 0 #090d14,-1px 1px 0 #090d14;white-space:nowrap}
 
-/* Top-Left Quest Banner */
-.quest{position:fixed;top:14px;left:14px;width:min(344px,calc(100vw - 28px));background:var(--pan);border:2px solid var(--gold);border-left:5px solid var(--gold);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:9px 12px;pointer-events:auto}
-.qtop{display:flex;justify-content:space-between;font:700 10.5px monospace;color:var(--gold);letter-spacing:.08em}
-.qtitle{font-size:14px;font-weight:900;color:#fff;margin:3px 0;text-shadow:2px 2px 0 #05080d}
-.qhint{font-size:12px;color:#cde0f2;line-height:1.38}
-.qdist{font:700 11px monospace;color:var(--cy);margin-top:4px}
+/* TOP-LEFT: Clean Quest Scroll Card */
+.quest{position:fixed;top:14px;left:14px;width:min(300px,calc(100vw - 28px));background:var(--pan);border:2px solid var(--gold);border-left:5px solid var(--gold);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:9px 12px;pointer-events:auto}
+.qtop{display:flex;justify-content:space-between;align-items:center;font:700 10px monospace;color:var(--gold);letter-spacing:.08em;gap:6px}
+.qdist{background:#0b1829;border:1px solid #355b80;color:var(--cy);padding:1px 6px;font:700 10px monospace}
+.qtitle{font-size:13.5px;font-weight:900;color:#fff;margin:4px 0 3px;text-shadow:2px 2px 0 #05080d}
+.qhint{font-size:11.5px;color:#cde0f2;line-height:1.35}
 
-/* Top-Center Pixel Compass Strip */
-.compassWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(360px,44vw);height:32px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,4px 4px 0 #04070c;overflow:hidden;display:flex;align-items:center}
+/* TOP-CENTER: Compact Pixel Compass */
+.compassWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(280px,36vw);height:30px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,4px 4px 0 #04070c;overflow:hidden;display:flex;align-items:center}
 #compStrip{position:relative;width:100%;height:100%;font:700 11px monospace;color:var(--mut)}
-.cmk{position:absolute;top:7px;transform:translateX(-50%);letter-spacing:.08em}
+.cmk{position:absolute;top:6px;transform:translateX(-50%);letter-spacing:.06em}
 .cmk.card{color:#fff;font-weight:900}
-#compStar{position:absolute;top:4px;width:20px;height:20px;transform:translateX(-50%);background:var(--gold);border:2px solid #fff3c4;color:#1a1004;display:grid;place-items:center;font-size:12px;font-weight:900;box-shadow:2px 2px 0 #05080f}
+#compStar{position:absolute;top:3px;width:20px;height:20px;transform:translateX(-50%);background:var(--gold);border:2px solid #fff3c4;color:#1a1004;display:grid;place-items:center;font-size:12px;font-weight:900;box-shadow:2px 2px 0 #05080f}
 
-/* Top-Right Pixel Minimap */
-.mapBox{position:fixed;top:14px;right:14px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
-#minimap{width:136px;height:136px;border:2px solid #354e6b;background:#091d2c;image-rendering:pixelated;image-rendering:crisp-edges}
-.mmeta{font:700 10px monospace;color:#cfe2f4;display:flex;gap:8px}
+/* TOP-RIGHT: World Clock + Minimap Radar */
+.mapBox{position:fixed;top:14px;right:14px;width:152px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:5px}
+.mclk{width:100%;text-align:center;background:#0a1524;border-bottom:2px solid #263b54;padding:3px 4px;font:700 10px monospace;color:#fde68a}
+#minimap{width:132px;height:132px;border:2px solid #354e6b;background:#091d2c;image-rendering:pixelated;image-rendering:crisp-edges}
+.mmeta{width:100%;font:700 10px monospace;color:#cfe2f4;display:flex;justify-content:space-between;gap:4px}
 
 /* Center-Bottom Floating [E] Prompt & Toast */
-#prompt{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);padding:7px 14px;background:#111c2b;border:2px solid var(--gold);box-shadow:4px 4px 0 #04070c;color:#fde68a;font:700 12px monospace;opacity:0;transition:opacity .12s}
+#prompt{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);padding:7px 14px;background:#111c2b;border:2px solid var(--gold);box-shadow:4px 4px 0 #04070c;color:#fde68a;font:700 12px monospace;opacity:0;transition:opacity .12s}
 #prompt.on{opacity:1}
-#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);padding:8px 14px;background:#0e1928;border:2px solid var(--cy);box-shadow:4px 4px 0 #04070c;color:#e6f7ff;font:700 12px monospace;opacity:0;transition:opacity .18s;max-width:520px;text-align:center}
+#toast{position:fixed;left:50%;top:54px;transform:translateX(-50%);padding:8px 14px;background:#0e1928;border:2px solid var(--cy);box-shadow:4px 4px 0 #04070c;color:#e6f7ff;font:700 12px monospace;opacity:0;transition:opacity .18s;max-width:500px;text-align:center}
 #toast.on{opacity:1}
 
-/* Bottom Pixel Hotbar & Segmented Survival Bars */
-.botBar{position:fixed;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;pointer-events:none}
-.hotbar{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
-.slot{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#1a2b42;border:2px solid #446285;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 3px 0 #060a10;color:var(--ink);font:700 11px monospace;cursor:pointer}
-.slot kbd{background:#0b1420;border:1px solid var(--gold);color:var(--gold);padding:1px 5px;font-weight:900}
-.slot:hover{border-color:var(--cy);background:#233a59}
+/* BOTTOM-LEFT: Hero Vital Bars & Pixel Satchel Counters */
+.stats{position:fixed;left:14px;bottom:14px;width:248px;pointer-events:auto;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.srow{display:flex;align-items:center;gap:7px;font:700 10px monospace}
+.slbl{display:inline-flex;align-items:center;gap:4px;min-width:56px}
+.sbar{flex:1;height:10px;background:#08101a;border:2px solid #2b4059;overflow:hidden}
+.sbar>i{display:block;height:100%;transition:width .15s;background-image:repeating-linear-gradient(90deg,transparent 0 6px,rgba(0,0,0,.32) 6px 8px)}
+.resRow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:4px;border-top:2px solid #1c2d42}
+.rTile{background:#0a1421;border:1px solid #2b4059;padding:3px 2px;display:flex;flex-direction:column;align-items:center;font:700 9px monospace;color:#9fb4ca}
+.rTile b{font-size:11px;color:var(--gold)}
+
+/* BOTTOM-CENTER: Balanced Action Hotbar */
+.hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
+.slot{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px;background:#182a42;border:2px solid #496a91;box-shadow:inset 2px 2px 0 rgba(255,255,255,.16),inset -2px -2px 0 rgba(0,0,0,.42),0 3px 0 #050910;color:var(--ink);font:700 11px monospace;cursor:pointer;white-space:nowrap}
+.slot kbd{background:#09121e;border:1px solid var(--gold);color:var(--gold);padding:1px 5px;font-weight:900}
+.slot:hover{border-color:var(--cy);background:#223a59;transform:translateY(-1px)}
 .slot:active{transform:translateY(2px);box-shadow:none}
-.slot.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 3px 0 #5e2d00}
+.slot.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 2px 2px 0 rgba(255,255,255,.32),inset -2px -2px 0 rgba(0,0,0,.35),0 3px 0 #5e2d00}
 .slot.prim kbd{background:#7c3a03;border-color:#fde68a;color:#fff}
+.slot.teal{border-color:#38bdf8}
 
-.stats{pointer-events:auto;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:8px 12px;display:flex;flex-direction:column;gap:5px;min-width:254px}
-.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 10.5px monospace}
-.slbl{display:inline-flex;align-items:center;gap:5px;min-width:64px}
-.sbar{flex:1;height:10px;background:#08101a;border:2px solid #2b4059;overflow:hidden;position:relative}
-.sbar>i{display:block;height:100%;transition:width .15s;background-image:repeating-linear-gradient(90deg,transparent 0 6px,rgba(0,0,0,.28) 6px 8px)}
-.resRow{display:flex;gap:10px;font:700 11px monospace;color:#d6e3f0;padding-top:3px;border-top:2px solid #1c2d42;flex-wrap:wrap}
-.resRow span{display:inline-flex;align-items:center;gap:4px}
-.resRow b{color:var(--gold)}
+/* BOTTOM-RIGHT: Time & Audio Utility Cluster */
+.utilBar{position:fixed;right:14px;bottom:14px;pointer-events:auto;display:flex;gap:6px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
 
-/* Story Cutscene, Portrait Dialogue & Modals */
-#overlay{position:fixed;inset:0;z-index:30;background:rgba(4,8,14,.84);display:none;align-items:center;justify-content:center;padding:18px}
+/* Cutscene, Dialogue & Crafting Modals */
+#overlay{position:fixed;inset:0;z-index:30;background:rgba(4,8,14,.86);display:none;align-items:center;justify-content:center;padding:18px}
 #overlay.on{display:flex}
 .cardModal{width:min(640px,100%);max-height:90vh;overflow-y:auto;background:#0d1726;border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070d16,10px 10px 0 #03060b;display:flex;flex-direction:column}
-.cutArt{width:100%;height:240px;object-fit:cover;border-bottom:3px solid var(--gold);image-rendering:pixelated}
+.cutArt{width:100%;height:260px;object-fit:cover;border-bottom:3px solid var(--gold);image-rendering:pixelated;image-rendering:crisp-edges}
 .cardBody{padding:18px;display:flex;flex-direction:column;gap:12px}
 .cardBody h2{font:900 15px monospace;color:var(--gold);letter-spacing:.1em;text-shadow:2px 2px 0 #05080f}
 .cardBody p{font-size:13.5px;line-height:1.55;color:#dbe6f2}
@@ -94,6 +96,11 @@ body.play #hud{display:block}
 .choices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .icard{background:#132134;border:2px solid #355070;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+
+@media(max-width:980px){
+  .hotbar{bottom:78px;flex-wrap:wrap;max-width:92vw;justify-content:center}
+  .stats{width:210px}
+}
 </style>
 </head>
 <body>
@@ -101,12 +108,12 @@ body.play #hud{display:block}
 
 <div id="title">
   <div class="tcol">
-    <div class="teye">TIDEBOUND · 16-BIT HD-2D PIXEL EDITION // LIVE 24H CLOCK</div>
+    <div class="teye">TIDEBOUND · PISKEL 16-BIT EDITION // LIVE 24H SANCTUARY</div>
     <div class="tHead">
       <canvas id="titleSprites" width="96" height="64"></canvas>
       <h1>TIDEBOUND:<br>The Silent Reliquary</h1>
     </div>
-    <p>Explore a crisp pixel-art tropical sanctuary synced to your real 24-hour clock. Gather supplies, rescue fellow castaways, uncover the Tidekeepers' ruins, defeat Captain Vane, and sail infinite seas.</p>
+    <p>Explore a hard-pixel, Bayer-dithered tropical sanctuary synced to your real 24-hour clock. Gather resources, rescue castaways, uncover the Tidekeepers' ruins, defeat Captain Vane, and sail infinite seas.</p>
     <div class="tmeta" id="tMeta">Checking local time…</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn prim" id="contBtn" style="display:none">CONTINUE VOYAGE</button>
@@ -119,48 +126,51 @@ body.play #hud{display:block}
   <div id="popLayer"></div>
 
   <div class="quest">
-    <div class="qtop"><span id="qAct">PROLOGUE</span><span id="qClock">DAY 01 · 12:00</span></div>
+    <div class="qtop"><span id="qAct">PROLOGUE</span><span class="qdist" id="qDist">► 8 m</span></div>
     <div class="qtitle" id="qTitle">Find Shelter</div>
     <div class="qhint" id="qHint">Follow the Golden Beacon to gather supplies.</div>
-    <div class="qdist" id="qDist">Objective: 12 m</div>
   </div>
 
   <div class="compassWrap"><div id="compStrip"></div></div>
 
   <div class="mapBox">
+    <div class="mclk" id="qClock">DAY 01 · 12:00</div>
     <canvas id="minimap" width="68" height="68"></canvas>
-    <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">Seals 0/4</span></div>
+    <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">0/4 ★</span></div>
   </div>
 
   <div id="toast"></div>
   <div id="prompt"></div>
 
-  <div class="botBar">
-    <div class="hotbar">
-      <button class="slot" id="bInteract"><kbd>E</kbd> Gather/Talk</button>
-      <button class="slot prim" id="bAttack"><kbd>SPC</kbd> Attack</button>
-      <button class="slot" id="bEat"><kbd>F</kbd> Eat</button>
-      <button class="slot" id="bCraft"><kbd>C</kbd> Craft</button>
-      <button class="slot" id="bRest"><kbd>N</kbd> Rest +4H</button>
-      <button class="slot" id="bTime"><kbd>T</kbd> Live 24H</button>
-      <button class="slot" id="bSail" style="display:none"><kbd>R</kbd> Sail</button>
-      <button class="slot" id="bMap"><kbd>M</kbd> Map</button>
+  <div class="stats">
+    <div class="srow">
+      <span class="slbl"><svg width="11" height="11" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="1" y="1" width="2" height="2" fill="#e63946"/><rect x="5" y="1" width="2" height="2" fill="#e63946"/><rect x="0" y="2" width="8" height="2" fill="#e63946"/><rect x="1" y="4" width="6" height="2" fill="#e63946"/><rect x="3" y="6" width="2" height="1" fill="#e63946"/></svg>HP</span>
+      <div class="sbar"><i id="sHp" style="background-color:#e63946;width:100%"></i></div>
     </div>
-    <div class="stats">
-      <div class="srow">
-        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="1" y="1" width="2" height="2" fill="#e63946"/><rect x="5" y="1" width="2" height="2" fill="#e63946"/><rect x="0" y="2" width="8" height="2" fill="#e63946"/><rect x="1" y="4" width="6" height="2" fill="#e63946"/><rect x="3" y="6" width="2" height="1" fill="#e63946"/></svg>HP</span>
-        <div class="sbar"><i id="sHp" style="background-color:#e63946;width:100%"></i></div>
-      </div>
-      <div class="srow">
-        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="2" fill="#52b788"/><rect x="1" y="2" width="6" height="5" fill="#f4b942"/><rect x="2" y="3" width="2" height="2" fill="#fde68a"/></svg>FOOD</span>
-        <div class="sbar"><i id="sHun" style="background-color:#f4b942;width:90%"></i></div>
-      </div>
-      <div class="srow">
-        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="3" fill="#48cae4"/><rect x="2" y="3" width="4" height="4" fill="#00b4d8"/><rect x="3" y="4" width="2" height="2" fill="#caf0f8"/></svg>WARM</span>
-        <div class="sbar"><i id="sWrm" style="background-color:#48cae4;width:92%"></i></div>
-      </div>
-      <div class="resRow" id="resRow"></div>
+    <div class="srow">
+      <span class="slbl"><svg width="11" height="11" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="2" fill="#52b788"/><rect x="1" y="2" width="6" height="5" fill="#f4b942"/><rect x="2" y="3" width="2" height="2" fill="#fde68a"/></svg>FOOD</span>
+      <div class="sbar"><i id="sHun" style="background-color:#f4b942;width:90%"></i></div>
     </div>
+    <div class="srow">
+      <span class="slbl"><svg width="11" height="11" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="3" fill="#48cae4"/><rect x="2" y="3" width="4" height="4" fill="#00b4d8"/><rect x="3" y="4" width="2" height="2" fill="#caf0f8"/></svg>WARM</span>
+      <div class="sbar"><i id="sWrm" style="background-color:#48cae4;width:92%"></i></div>
+    </div>
+    <div class="resRow" id="resRow"></div>
+  </div>
+
+  <div class="hotbar">
+    <button class="slot teal" id="bInteract"><kbd>E</kbd> Act</button>
+    <button class="slot prim" id="bAttack"><kbd>SPC</kbd> Attack</button>
+    <button class="slot" id="bEat"><kbd>F</kbd> Eat</button>
+    <button class="slot" id="bCraft"><kbd>C</kbd> Craft</button>
+    <button class="slot" id="bSail" style="display:none"><kbd>R</kbd> Sail</button>
+    <button class="slot" id="bMap"><kbd>M</kbd> Map</button>
+  </div>
+
+  <div class="utilBar">
+    <button class="slot" id="bRest"><kbd>N</kbd> +4H</button>
+    <button class="slot teal" id="bTime"><kbd>T</kbd> 24H</button>
+    <button class="slot" id="bSound"><kbd>V</kbd> SFX</button>
   </div>
 </div>
 

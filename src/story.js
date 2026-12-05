@@ -2,16 +2,16 @@
 // TIDEBOUND: THE SILENT RELIQUARY — Complete 8-Act Story, Quests & Endings
 // ============================================================================
 export const STORY_ART = {
-  prologue: './assets/story/prologue-wreck.jpg',
-  shore:    './assets/story/first-shore.jpg',
-  ruins:    './assets/story/waterfall-ruins.jpg',
-  lyra:     './assets/story/sanctuary-arrival.jpg',
-  pirates:  './assets/story/black-sails.jpg',
-  cove:     './assets/story/pirate-cove.jpg',
-  treasure: './assets/story/wreck-treasure.jpg',
-  reliquary:'./assets/story/silent-reliquary.jpg',
-  heart:    './assets/story/heart-of-tide.jpg',
-  drowned:  './assets/story/drowned-expanse.jpg',
+  prologue: './assets/story/prologue-wreck.png',
+  shore:    './assets/story/first-shore.png',
+  ruins:    './assets/story/waterfall-ruins.png',
+  lyra:     './assets/story/sanctuary-arrival.png',
+  pirates:  './assets/story/black-sails.png',
+  cove:     './assets/story/pirate-cove.png',
+  treasure: './assets/story/wreck-treasure.png',
+  reliquary:'./assets/story/silent-reliquary.png',
+  heart:    './assets/story/heart-of-tide.png',
+  drowned:  './assets/story/drowned-expanse.png',
 };
 
 export const SEAL_REGIONS = [

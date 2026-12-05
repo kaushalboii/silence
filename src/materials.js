@@ -142,6 +142,21 @@ export function patchPBR(mat, { scale = 0.8, moss = 0.0, wind = 0.0 } = {}) {
         float f1 = floor(fbm3(qPos * ${scale.toFixed(2)}) * 5.0) / 5.0;
         diffuseColor.rgb *= (0.84 + 0.30 * f1);
         ${moss > 0 ? `float mAmt = step(0.54, normalize(vWNrm).y + f1 * 0.28 - 0.1) * ${moss.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.42, 0.16), mAmt);` : ''}`
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        /* glsl */ `#include <dithering_fragment>
+        {
+          vec2 bp = mod(floor(gl_FragCoord.xy), 4.0);
+          int bi = int(bp.x) + int(bp.y) * 4;
+          float bt = 0.0;
+          if (bi==1) bt=8.0; else if (bi==2) bt=2.0; else if (bi==3) bt=10.0;
+          else if (bi==4) bt=12.0; else if (bi==5) bt=4.0; else if (bi==6) bt=14.0; else if (bi==7) bt=6.0;
+          else if (bi==8) bt=3.0; else if (bi==9) bt=11.0; else if (bi==10) bt=1.0; else if (bi==11) bt=9.0;
+          else if (bi==12) bt=15.0; else if (bi==13) bt=7.0; else if (bi==14) bt=13.0; else if (bi==15) bt=5.0;
+          float dOff = (bt / 16.0 - 0.5) * 0.082;
+          gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb + dOff, 0.0, 1.0) * 14.0 + 0.5) / 14.0;
+        }`
       );
   };
   return mat;
@@ -191,6 +206,15 @@ export function createSkyDome() {
           float st = h21(floor(d.xz / (d.y + 0.1) * 90.0));
           if (st > 0.991) col += vec3(0.92, 0.96, 1.0) * step(0.08, d.y);
         }
+        // Piskel 4x4 Bayer sky dither
+        vec2 sbp = mod(floor(gl_FragCoord.xy), 4.0);
+        int sbi = int(sbp.x) + int(sbp.y) * 4;
+        float sbt = 0.0;
+        if (sbi==1) sbt=8.0; else if (sbi==2) sbt=2.0; else if (sbi==3) sbt=10.0;
+        else if (sbi==4) sbt=12.0; else if (sbi==5) sbt=4.0; else if (sbi==6) sbt=14.0; else if (sbi==7) sbt=6.0;
+        else if (sbi==8) sbt=3.0; else if (sbi==9) sbt=11.0; else if (sbi==10) sbt=1.0; else if (sbi==11) sbt=9.0;
+        else if (sbi==12) sbt=15.0; else if (sbi==13) sbt=7.0; else if (sbi==14) sbt=13.0; else if (sbi==15) sbt=5.0;
+        col = floor(clamp(col + (sbt / 16.0 - 0.5) * 0.09, 0.0, 1.0) * 12.0 + 0.5) / 12.0;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

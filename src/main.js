@@ -17,7 +17,7 @@ renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-friendly shadows
 renderer.toneMapping = THREE.NoToneMapping;
 
 const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.25, 260);
-const PIX_W = 480;
+const PIX_W = 360;
 function resizePixelBuffer() {
   const h = Math.max(240, Math.round(PIX_W * (innerHeight / Math.max(1, innerWidth))));
   renderer.setPixelRatio(1);
@@ -223,10 +223,11 @@ $('bInteract').onclick = () => { initAudio(); g.interact(); };
 $('bAttack').onclick = () => { initAudio(); g.attack(); };
 $('bEat').onclick = () => { initAudio(); g.eat(); };
 $('bCraft').onclick = () => { initAudio(); openCraft(); };
-$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').innerHTML = '<kbd>T</kbd> Fast Time'; };
-$('bTime').onclick = () => { g.liveClock = !g.liveClock; $('bTime').innerHTML = g.liveClock ? '<kbd>T</kbd> Live 24H' : '<kbd>T</kbd> Fast Time'; };
+$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').innerHTML = '<kbd>T</kbd> FAST'; };
+$('bTime').onclick = () => { g.liveClock = !g.liveClock; $('bTime').innerHTML = g.liveClock ? '<kbd>T</kbd> 24H' : '<kbd>T</kbd> FAST'; };
 $('bSail').onclick = () => { initAudio(); g.toggleSail(); };
 $('bMap').onclick = () => { initAudio(); openWorldMap(); };
+$('bSound').onclick = () => { const m = toggleMute(); $('bSound').innerHTML = m ? '<kbd>V</kbd> MUTE' : '<kbd>V</kbd> SFX'; };
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && overlay.classList.contains('on')) { overlay.classList.remove('on'); g.paused = false; return; }
@@ -240,7 +241,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') $('bRest').click();
   if (e.code === 'KeyT') $('bTime').click();
   if (e.code === 'KeyR') g.toggleSail();
-  if (e.code === 'KeyV') toggleMute();
+  if (e.code === 'KeyV') $('bSound').click();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('resize', resizePixelBuffer);
@@ -256,18 +257,24 @@ function updateHUD(env, q) {
   $('qAct').textContent = q.act;
   $('qTitle').textContent = q.title;
   $('qHint').textContent = q.hint;
-  $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)} · ${env.phase}`;
+  $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)}`;
   const px = g.mode === 'sea' ? g.ship.x : g.player.x;
   const pz = g.mode === 'sea' ? g.ship.z : g.player.z;
   const dist = Math.round(hypot(q.target.x - px, q.target.z - pz));
-  $('qDist').textContent = `Objective: ${dist} m`;
+  $('qDist').textContent = `► ${dist} m`;
 
   $('sHp').style.width = `${g.hp}%`;
   $('sHun').style.width = `${g.hunger}%`;
   $('sWrm').style.width = `${g.warmth}%`;
-  $('resRow').innerHTML = `<span>WOOD <b>${g.res.wood}</b></span><span>STONE <b>${g.res.stone}</b></span><span>FOOD <b>${g.res.food}</b></span><span>GOLD <b>${g.res.gold}</b></span><span>CREW <b>${g.companions.length + 1}</b></span>`;
-  $('mRegion').textContent = g.world.reg.name;
-  $('mSeals').textContent = `Seals ${g.seals}/4`;
+  $('resRow').innerHTML = [
+    ['WOOD', g.res.wood],
+    ['STONE', g.res.stone],
+    ['FOOD', g.res.food],
+    ['GOLD', g.res.gold],
+    ['CREW', g.companions.length + 1],
+  ].map(([k, v]) => `<div class="rTile"><span>${k}</span><b>${v}</b></div>`).join('');
+  $('mRegion').textContent = g.world.reg.name.split(' ')[0];
+  $('mSeals').textContent = `${g.seals}/4 ★`;
   $('bSail').style.display = g.shipOwned ? 'inline-flex' : 'none';
 
   const pEl = $('prompt');

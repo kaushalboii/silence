@@ -1,6 +1,6 @@
-# TIDEBOUND: The Silent Reliquary (16-Bit HD-2D Pixel Edition)
+# TIDEBOUND: The Silent Reliquary (Piskel 16-Bit Edition)
 
-**A real-time 24-hour HD-2D pixel-art survival adventure, companion RPG, and pirate sea saga built with Three.js — rendered at crisp native 480px pixel resolution (`NearestFilter`), featuring `sprite-gen` integer-pixel castaways, pixel-tiled sanctuary ruins, cascading pixel waterfalls, segmented 16-bit HUD, and an 8-act story leading into an endless archipelago.**
+**A real-time 24-hour HD-2D pixel-art survival adventure, companion RPG, and pirate sea saga built with Three.js — rendered at hard `360px` native pixel resolution with 4×4 Bayer Piskel ordered dithering, clustered integer-pixel castaways & trees, 28-color Bayer-dithered story scenes, and a symmetrical 16-bit RPG HUD.**
 
 > *Centuries after four pirate lords shattered the Tide-Seals and vanished the Tidekeepers, cartographer Rowan wakes shipwrecked on an uncharted sanctuary. Build a home with fellow castaways, uncover the secret of the Heart of the Tide, capture The Black Gull, and command the seas.*
 
@@ -46,15 +46,15 @@
 silence/
 ├── index.html             # 16-bit pixel RPG HUD, importmap & crisp pixelated WebGL canvas
 ├── lib/                   # Three.js r172 core & module builds
-├── assets/story/          # Curated prologue, sanctuary, pirate & ending illustrations
+├── assets/story/          # 28-color Bayer 4x4 Piskel pixel-art story cutscene banners (PNG)
 └── src/
     ├── env24h.js          # Real-time 24h local clock sky, moonlight & sunset curves
     ├── audio.js           # Procedural Web Audio surf, chops, sword, cannon & chimes
-    ├── materials.js       # NearestFilter pixel tilesets, quantized sky & pixel waterfall
-    ├── sprites.js         # 32x32 integer-pixel sprite sheets & prop sprites (NearestFilter)
+    ├── materials.js       # NearestFilter pixel tilesets, 4x4 Bayer dithering & waterfall
+    ├── sprites.js         # Piskel-depth 32x32 sprite sheets, clustered trees & props
     ├── characters3d.js    # Camera-facing HD-2D sprite billboards, shadows & enemy HP bars
     ├── world.js           # Pixel-tiled island terrain, carved stone sanctuary & galleons
     ├── story.js           # 8-act campaign quests, Tide-Seal regions & 3 endings
     ├── game.js            # Survival, crafting, companion AI, pixel FX, regrowth & localStorage save
-    └── main.js            # 480px nearest-neighbor renderer, 68x68 minimap, compass & HUD
+    └── main.js            # 360px nearest-neighbor renderer, 68x68 minimap, compass & HUD
 ```
