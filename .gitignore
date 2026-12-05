@@ -1,4 +1,6 @@
 *.har
+*.zip
+last-light-copy-*/
 node_modules/
 source/node_modules/
 .DS_Store

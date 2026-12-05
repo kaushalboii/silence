@@ -122,25 +122,36 @@ export function getActiveQuest(g) {
         'Lyra traces the cyan Tidekeeper glyphs: "Four Seals shattered by greed. The Silent Reliquary slumbers until the tides are mended." Merchant vessels avoid these reefs—repair the Harbor Pier so stranded sailors can find us.');
     },
   };
-  if (s === 6) return {
-    act: 'ACT III · THE CASTAWAY SANCTUARY', title: 'Repair the Harbor Pier',
-    hint: `Gather Wood (${g.res.wood}/4) & Stone (${g.res.stone}/2), then press [E] at the Pier`,
-    target: g.world.pierPos,
-    interactLabel: '[E] Repair Harbor Pier (4 Wood, 2 Stone)',
-    interactRadius: 4.2,
-    onInteract: () => {
-      if (g.res.wood < 4 || g.res.stone < 2) { g.notify('Need 4 Wood and 2 Stone to repair the Pier!'); return; }
-      g.res.wood -= 4; g.res.stone -= 2;
-      g.buildStruct('hut', -3.5, 5.5);
-      g.buildStruct('tower', 5.5, 9.0);
-      g.recruitCompanion('kael', 'Kael', { x: -3, z: 6 });
-      g.recruitCompanion('maren', 'Maren', { x: 2, z: 5 });
-      g.recruitCompanion('toma', 'Toma', { x: 5.5, z: 9 });
-      g.stage = 7;
-      g.showCutscene('ACT III // THE SANCTUARY GROWS', STORY_ART.lyra,
-        'Your repaired pier & rising smoke draw three survivors ashore: Kael the Shipwright, Maren the Botanist, and Toma the Lookout! Next, salvage Astrolabe copper coils from your shipwreck to power the Great Harbor Beacon.');
-    },
-  };
+  if (s === 6) {
+    const needStone = g.res.stone < 2, needWood = g.res.wood < 4;
+    return {
+      act: 'ACT III · THE CASTAWAY SANCTUARY', title: 'Repair the Harbor Pier',
+      hint: needStone
+        ? `Follow Golden Beacon to mine Stone (${g.res.stone}/2) [E] (Wood ${g.res.wood}/4)`
+        : needWood
+        ? `Follow Golden Beacon to gather Wood (${g.res.wood}/4) [E] (Stone ${g.res.stone}/2)`
+        : 'All materials ready! Follow the Beacon to the Harbor Pier and press [E]',
+      target: needStone
+        ? (g.nearestNodePos(['stone']) || g.world.pierPos)
+        : needWood
+        ? (g.nearestNodePos(['wood', 'tree']) || g.world.pierPos)
+        : g.world.pierPos,
+      interactLabel: (needStone || needWood) ? null : '[E] Repair Harbor Pier (4 Wood, 2 Stone)',
+      interactRadius: 4.5,
+      onInteract: () => {
+        if (g.res.wood < 4 || g.res.stone < 2) { g.notify('Need 4 Wood and 2 Stone to repair the Pier!'); return; }
+        g.res.wood -= 4; g.res.stone -= 2;
+        g.buildStruct('hut', -3.5, 5.5);
+        g.buildStruct('tower', 5.5, 9.0);
+        g.recruitCompanion('kael', 'Kael', { x: -3, z: 6 });
+        g.recruitCompanion('maren', 'Maren', { x: 2, z: 5 });
+        g.recruitCompanion('toma', 'Toma', { x: 5.5, z: 9 });
+        g.stage = 7;
+        g.showCutscene('ACT III // THE SANCTUARY GROWS', STORY_ART.lyra,
+          'Your repaired pier & rising smoke draw three survivors ashore: Kael the Shipwright, Maren the Botanist, and Toma the Lookout! Next, salvage Astrolabe copper coils from your shipwreck to power the Great Harbor Beacon.');
+      },
+    };
+  }
   if (s === 7) return {
     act: 'ACT III · THE GREAT HARBOR BEACON', title: 'Recover Shipwreck Gear',
     hint: 'Visit the shattered wreck of The Astrolabe on the West shore and press [E]',

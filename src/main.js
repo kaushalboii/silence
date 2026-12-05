@@ -32,6 +32,8 @@ sunLight.shadow.camera.top = 35; sunLight.shadow.camera.bottom = -35;
 scene.add(sunLight);
 const ambLight = new THREE.HemisphereLight(0x8ecae6, 0x263222, 0.9);
 scene.add(ambLight);
+const playerLight = new THREE.PointLight(0xffdfb0, 0, 16, 1.3);
+scene.add(playerLight);
 const skyDome = createSkyDome();
 scene.add(skyDome);
 
@@ -181,9 +183,10 @@ if (shot) {
       fixedCam = { pos: [0, 5.2, -1.5], look: [0, 6.5, -16] };
     } else if (shot === 'heart-of-tide') {
       g.hours = 22.8; g.camYaw = 0.12;
-      g.buildStruct('brazier', 0, -14.5);
-      g.player.x = -1.6; g.player.z = -12.0;
-      fixedCam = { pos: [2.8, 7.6, -7.2], look: [0, 7.5, -16.5] };
+      g.buildStruct('brazier', 0, -15.6);
+      g.player.x = -1.4; g.player.z = -16.0;
+      const py = g.world.templePos.y;
+      fixedCam = { pos: [3.5, py + 3.2, -10.2], look: [0, py + 1.6, -16.8] };
     } else if (shot === 'drowned-expanse') {
       g.travelToIsland(4, 0);
       g.hours = 19.2; g.boardShip(); g.ship.x = 10; g.ship.z = 42; g.ship.yaw = -0.6;
@@ -430,8 +433,9 @@ function updateHUD(env, q) {
   bSail.innerHTML = g.mode === 'sea' ? '<kbd>R</kbd> Dock' : '<kbd>R</kbd> Sail';
 
   const pEl = $('prompt');
-  if (q.interactLabel && dist <= (q.interactRadius || 3.8)) {
-    pEl.textContent = q.interactLabel;
+  const ctxLbl = (q.interactLabel && dist <= (q.interactRadius || 4.0)) ? q.interactLabel : g.getContextPrompt();
+  if (ctxLbl) {
+    pEl.textContent = ctxLbl;
     pEl.classList.add('on');
   } else {
     pEl.classList.remove('on');
@@ -530,10 +534,12 @@ function animate(now) {
 
   g.world.water.position.y = Math.sin(now * 0.0015) * 0.08;
   g.world.relCrystal.rotation.y += dt * 1.4;
-  g.world.relCrystal.position.y = 5.0 + Math.sin(now * 0.003) * 0.25;
+  g.world.relCrystal.position.y = 7.7 + Math.sin(now * 0.003) * 0.25;
   g.fireLight.intensity = g.structs.some((s) => s.kind === 'fire' || s.kind === 'brazier' || s.kind === 'beacon')
     ? (env.isNight ? 6.5 : 2.5) + Math.sin(now * 0.014) * 0.7
     : 0;
+  playerLight.position.set(g.player.x, g.player.y + 2.4, g.player.z);
+  playerLight.intensity = env.isNight && g.started ? 2.6 : 0;
 
   if (fixedCam) {
     g.step(0.016, Object.create(null), g.camYaw);

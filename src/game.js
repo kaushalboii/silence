@@ -105,7 +105,7 @@ export function createGame(scene, ui) {
         this.companions = []; this.enemies = []; this.enemyShips = []; this.structs = [];
         this.initWorld(this.islandNum === 1 ? 1 : this.islandNum * 17 + 3, this.regionIdx);
         if (this.stage >= 2 && this.regionIdx === 0) this.buildStruct('fire', 0, 7);
-        if (this.stage >= 3 && this.regionIdx === 0) this.buildStruct('brazier', 0, -14.5);
+        if (this.stage >= 3 && this.regionIdx === 0) this.buildStruct('brazier', 0, -15.6);
         if (this.stage >= 7 && this.regionIdx === 0) { this.buildStruct('hut', -4.2, 5.5); this.buildStruct('tower', 5.8, 9.0); }
         if (this.stage >= 9 && this.regionIdx === 0) this.buildStruct('beacon', 16.0, 22.0);
         const names = { lyra: 'Lyra', kael: 'Kael', maren: 'Maren', toma: 'Toma' };
@@ -195,6 +195,28 @@ export function createGame(scene, ui) {
         if (d < bd) { bd = d; best = nd; }
       }
       return best;
+    },
+
+    getContextPrompt() {
+      if (this.mode !== 'land' || this.paused) return null;
+      let best = null, bd = 3.8;
+      for (const nd of this.world.nodes) {
+        if (!nd.alive) continue;
+        const d = hypot(nd.x - this.player.x, nd.z - this.player.z);
+        if (d < bd) { bd = d; best = nd; }
+      }
+      if (best) {
+        return best.kind === 'stone' ? '[E] Mine Stone Boulder'
+          : best.kind === 'tree' ? '[E] Chop Tree for Wood'
+          : best.kind === 'wood' ? '[E] Collect Driftwood'
+          : '[E] Pick Wild Berries';
+      }
+      for (const c of this.companions) {
+        if (hypot(c.x - this.player.x, c.z - this.player.z) < 3.4) return `[E] Talk to ${c.name}`;
+      }
+      const fire = this.structs.find((s) => (s.kind === 'fire' || s.kind === 'brazier') && hypot(s.x - this.player.x, s.z - this.player.z) < 3.4);
+      if (fire && this.res.food > 0 && (this.hp < 95 || this.hunger < 90)) return '[E] Cook Berry at Fire (+28 HP)';
+      return null;
     },
 
     buildStruct(kind, x, z) {

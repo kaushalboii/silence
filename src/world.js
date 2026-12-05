@@ -47,18 +47,18 @@ export function islandHeight(x, z, seed = 1) {
   return -1.4 + mask * (1.7 + hills * 0.72 + templeMound) + lagoonDip;
 }
 
-// Surface height including Sanctuary Stone Stairs, Terrace & Walkable Harbor Pier
+// Surface height matching solid Sanctuary Terraces, Stone Stairs & Harbor Pier
 export function surfaceHeight(x, z, seed = 1) {
   let h = islandHeight(x, z, seed);
   const baseY = islandHeight(0, -17, seed) - 0.5;
-  // Walkable Stone Processional Stairs (x in [-2.1, 2.1], z in [-16.9, -10.5])
-  if (abs(x) <= 2.15 && z <= -10.4 && z >= -17.2) {
-    const progress = min(1, max(0, (-10.4 - z) / 6.2));
-    h = max(h, baseY + progress * 5.0 + 0.35);
-  }
-  // Upper Sanctuary Terrace Deck (x in [-3.7, 3.7], z in [-20.5, -15.5])
-  if (abs(x) <= 3.7 && z <= -15.5 && z >= -20.5) {
-    h = max(h, baseY + 5.8);
+  // Solid Temple Terraces
+  if (abs(x) <= 7.0 && z <= -12.0 && z >= -22.0) h = max(h, baseY + 2.25);
+  if (abs(x) <= 5.25 && z <= -13.6 && z >= -21.2) h = max(h, baseY + 4.50);
+  if (abs(x) <= 3.7 && z <= -15.1 && z >= -20.5) h = max(h, baseY + 6.00);
+  // Solid Processional Stone Stairs (x in [-2.0, 2.0], z in [-16.9, -10.4])
+  if (abs(x) <= 2.0 && z <= -10.4 && z >= -16.9) {
+    const progress = min(1, max(0, (-10.4 - z) / 6.3));
+    h = max(h, baseY + progress * 5.75 + 0.25);
   }
   // Walkable Harbor Pier Planks extending from (16, 22) toward cove water (localRot = -0.62)
   const dx = x - 16.0, dz = z - 22.0;
@@ -205,10 +205,22 @@ export function buildIslandScene(scene, seed, regionIdx) {
   const trimStone = patchPBR(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xd1c5aa, roughness: 0.82 }), { scale: 1.8, moss: 0.25 });
   const temple = new THREE.Group();
   temple.position.set(0, islandHeight(0, -17, seed) - 0.5, -17);
+  // Deep foundation plinth anchoring the stone sanctuary solidly into the hill slope
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(14.2, 3.2, 10.2), stoneMat);
+  plinth.position.set(0, -1.6, 0);
+  plinth.castShadow = true; plinth.receiveShadow = true;
+  temple.add(plinth);
 
   const blocks = [];
   const dummy = new THREE.Object3D();
-  const addCourse = (cx, cy, cz, w, d, rows) => {
+  const addTerrace = (cx, cy, cz, w, d, rows) => {
+    const h = rows * 0.75;
+    // Solid carved stone core + floor deck so characters NEVER float in empty air
+    const core = new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, h, d - 0.25), stoneMat);
+    core.position.set(cx, cy + h * 0.5, cz);
+    core.castShadow = true; core.receiveShadow = true;
+    temple.add(core);
+
     for (let r = 0; r < rows; r++) {
       const y = cy + r * 0.75 + 0.375;
       const nX = max(2, floor(w / 1.55));
@@ -217,16 +229,27 @@ export function buildIslandScene(scene, seed, regionIdx) {
         for (const bz of [cz - d * 0.5, cz + d * 0.5]) {
           dummy.position.set(bx, y, bz);
           dummy.rotation.set(0, 0, 0);
-          dummy.scale.set((w / nX) * 0.96, 0.72, 1.15);
+          dummy.scale.set((w / nX) * 0.96, 0.72, 0.95);
+          dummy.updateMatrix();
+          blocks.push(dummy.matrix.clone());
+        }
+      }
+      const nZ = max(2, floor(d / 1.55));
+      for (let i = 0; i < nZ; i++) {
+        const bz = cz - d * 0.5 + (i + 0.5) * (d / nZ);
+        for (const bx of [cx - w * 0.5, cx + w * 0.5]) {
+          dummy.position.set(bx, y, bz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0.95, 0.72, (d / nZ) * 0.96);
           dummy.updateMatrix();
           blocks.push(dummy.matrix.clone());
         }
       }
     }
   };
-  addCourse(0, 0, 0, 14, 10, 3);
-  addCourse(0, 2.25, -0.4, 10.5, 7.6, 3);
-  addCourse(0, 4.5, -0.8, 7.4, 5.4, 2);
+  addTerrace(0, 0, 0, 14, 10, 3);
+  addTerrace(0, 2.25, -0.4, 10.5, 7.6, 3);
+  addTerrace(0, 4.5, -0.8, 7.4, 5.4, 2);
 
   const stoneInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), stoneMat, blocks.length);
   blocks.forEach((m, i) => stoneInst.setMatrixAt(i, m));
@@ -234,25 +257,25 @@ export function buildIslandScene(scene, seed, regionIdx) {
   temple.add(stoneInst);
 
   for (let s = 0; s < 12; s++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 0.85), trimStone);
-    step.position.set(0, s * 0.42 + 0.22, 6.2 - s * 0.52);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.50, 0.95), trimStone);
+    step.position.set(0, s * 0.50 + 0.25, 6.2 - s * 0.56);
     step.castShadow = true; step.receiveShadow = true;
     temple.add(step);
   }
   for (const sx of [-2.4, -1.3, 1.3, 2.4]) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.0, 0.75), trimStone);
-    col.position.set(sx, 7.8, 1.0); col.castShadow = true; temple.add(col);
+    col.position.set(sx, 8.0, 1.0); col.castShadow = true; temple.add(col);
   }
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.1, 1.4), trimStone);
-  lintel.position.set(0, 10.0, 1.0); lintel.castShadow = true; temple.add(lintel);
+  lintel.position.set(0, 10.2, 1.0); lintel.castShadow = true; temple.add(lintel);
   const crest = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.24, 6, 12), stoneMat);
-  crest.position.set(0, 11.6, 1.0); crest.castShadow = true; temple.add(crest);
+  crest.position.set(0, 11.8, 1.0); crest.castShadow = true; temple.add(crest);
 
   const relCrystal = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.75, 0),
     new THREE.MeshStandardMaterial({ color: 0x48cae4, emissive: 0x00b4d8, emissiveIntensity: 1.8, roughness: 0.2 })
   );
-  relCrystal.position.set(0, 7.5, 0.6);
+  relCrystal.position.set(0, 7.7, 0.2);
   temple.add(relCrystal);
   root.add(temple);
 
@@ -310,7 +333,7 @@ export function buildIslandScene(scene, seed, regionIdx) {
     if (y < 0.45) continue;
 
     const roll = hash(i, 3, seed);
-    const kind = roll < 0.44 ? 'tree' : roll < 0.68 ? 'wood' : roll < 0.85 ? 'stone' : 'berry';
+    const kind = i < 3 ? 'stone' : roll < 0.38 ? 'tree' : roll < 0.60 ? 'wood' : roll < 0.86 ? 'stone' : 'berry';
     const meshGroup = new THREE.Group();
     meshGroup.position.set(x, y, z);
 
@@ -368,7 +391,7 @@ export function buildIslandScene(scene, seed, regionIdx) {
 
   return {
     root, water, waterTex, relCrystal, beaconGroup, nodes, reg,
-    templePos: { x: 0, y: surfaceHeight(0, -14.5, seed), z: -14.5 },
+    templePos: { x: 0, y: surfaceHeight(0, -15.6, seed), z: -15.6 },
     lagoonPos: { x: 8.5, y: islandHeight(8.5, -9, seed), z: -9 },
     ringPos: { x: 0, y: ringY, z: 7 },
     pierPos: { x: 16.0, y: surfaceHeight(16.0, 22.0, seed), z: 22.0 },
