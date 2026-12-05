@@ -38,12 +38,16 @@ function mkAudio(ac) {
   };
 
   return {
-    chop()   { tone(185, 0.09, 0.09, 'square', 85); },
-    hit()    { tone(290, 0.11, 0.11, 'sawtooth', 95); },
-    cannon() { tone(130, 0.45, 0.18, 'sawtooth', 36); tone(75, 0.55, 0.14, 'triangle', 30); },
-    quest()  { [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.45, 0.06, 'sine'), i * 75)); },
-    talk()   { tone(340 + Math.random() * 80, 0.05, 0.03, 'sine'); },
-    warn()   { tone(210, 0.35, 0.11, 'sawtooth', 140); },
+    chop()    { tone(185, 0.09, 0.09, 'square', 85); },
+    hit()     { tone(290, 0.11, 0.11, 'sawtooth', 95); },
+    cannon()  { tone(130, 0.45, 0.18, 'sawtooth', 36); tone(75, 0.55, 0.14, 'triangle', 30); },
+    quest()   { [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => tone(f, 0.45, 0.06, 'sine'), i * 75)); },
+    talk()    { tone(340 + Math.random() * 80, 0.05, 0.03, 'sine'); },
+    warn()    { tone(210, 0.35, 0.11, 'sawtooth', 140); },
+    flare()   { tone(520, 0.35, 0.12, 'triangle', 980); },
+    burn()    { tone(240 + Math.random() * 140, 0.08, 0.04, 'sawtooth', 120); },
+    crack()   { tone(160, 0.25, 0.16, 'square', 55); },
+    thunder() { tone(68, 0.8, 0.2, 'sawtooth', 26); },
   };
 }
 
