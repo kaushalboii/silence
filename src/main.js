@@ -7,6 +7,7 @@ import { createGame, RECIPES } from './game.js';
 import { getActiveQuest, SEAL_REGIONS, STORY_ART, STORY_CHAPTERS } from './story.js';
 import { getCharacterAtlas } from './sprites.js';
 import { SHARED_U, createSkyDome } from './materials.js';
+import { surfaceHeight } from './world.js';
 import { initAudio, toggleMute } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -197,7 +198,7 @@ const env0 = eval24hEnv(g.hours);
 $('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic sun, lagoon glow & shadows sync live.`;
 
 $('contBtn').onclick = () => {
-  initAudio();
+  bootAudio();
   if (g.load()) {
     g.started = true; g.introDone = true;
     document.body.classList.add('play');
@@ -207,7 +208,7 @@ $('contBtn').onclick = () => {
 };
 
 $('startBtn').onclick = () => {
-  initAudio();
+  bootAudio();
   g.resetSave();
   g.started = true;
   document.body.classList.add('play');
@@ -223,6 +224,7 @@ $('startBtn').onclick = () => {
 // ============================================================================
 function openCampMenu(activeTab = 'craft') {
   g.paused = true;
+  clearKeys();
   const tabs = [
     ['craft', 'Craft & Bag'],
     ['journal', 'Story Journal'],
@@ -339,7 +341,7 @@ function openCampMenu(activeTab = 'craft') {
     ovCard.querySelectorAll('[data-diff]').forEach((b) => {
       b.onclick = () => { g.settings.difficulty = b.dataset.diff; g.saveSettings(); openCampMenu('settings'); };
     });
-    $('setSfx').onclick = () => { g.settings.sfx = !toggleMute(); g.saveSettings(); openCampMenu('settings'); };
+    $('setSfx').onclick = () => { bootAudio(); g.settings.sfx = !toggleMute(); g.saveSettings(); openCampMenu('settings'); };
     $('setReset').onclick = () => { g.resetSave(); location.reload(); };
   }
 
@@ -348,10 +350,13 @@ function openCampMenu(activeTab = 'craft') {
 
 // Controls
 const keys = Object.create(null);
+const clearKeys = () => { for (const k in keys) keys[k] = false; };
 let dragging = false, lx = 0, ly = 0;
+const bootAudio = () => initAudio(!g.settings.sfx);
 
-canvas.addEventListener('mousedown', (e) => { initAudio(); dragging = true; lx = e.clientX; ly = e.clientY; });
+canvas.addEventListener('mousedown', (e) => { bootAudio(); dragging = true; lx = e.clientX; ly = e.clientY; });
 addEventListener('mouseup', () => { dragging = false; });
+addEventListener('blur', () => { dragging = false; clearKeys(); });
 addEventListener('mousemove', (e) => {
   if (!dragging) return;
   const sens = g.settings.camSens || 1.0;
@@ -361,13 +366,13 @@ addEventListener('mousemove', (e) => {
 });
 canvas.addEventListener('wheel', (e) => { g.camDist = Math.max(7, Math.min(36, g.camDist + e.deltaY * 0.015)); }, { passive: true });
 
-$('bInteract').onclick = () => { initAudio(); g.interact(); };
-$('bAttack').onclick = () => { initAudio(); g.attack(); };
-$('bCraft').onclick = () => { initAudio(); openCampMenu('craft'); };
-$('bSail').onclick = () => { initAudio(); g.toggleSail(); };
-$('bMenu').onclick = () => { initAudio(); openCampMenu('journal'); };
-$('questBox').onclick = () => { initAudio(); openCampMenu('journal'); };
-$('mapBox').onclick = () => { initAudio(); openCampMenu('map'); };
+$('bInteract').onclick = () => { bootAudio(); g.interact(); };
+$('bAttack').onclick = () => { bootAudio(); g.attack(); };
+$('bCraft').onclick = () => { bootAudio(); clearKeys(); openCampMenu('craft'); };
+$('bSail').onclick = () => { bootAudio(); g.toggleSail(); };
+$('bMenu').onclick = () => { bootAudio(); clearKeys(); openCampMenu('journal'); };
+$('questBox').onclick = () => { bootAudio(); clearKeys(); openCampMenu('journal'); };
+$('mapBox').onclick = () => { bootAudio(); clearKeys(); openCampMenu('map'); };
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
@@ -376,7 +381,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (!g.started) { if (e.code === 'Enter') $('startBtn').click(); return; }
-  keys[e.code] = true;
+  if (!g.paused) keys[e.code] = true;
   if (e.code === 'KeyE') g.interact();
   if (e.code === 'Space') { e.preventDefault(); g.attack(); }
   if (e.code === 'KeyF') g.eat();
@@ -386,7 +391,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') g.restWatch();
   if (e.code === 'KeyT') { g.settings.liveClock = !g.settings.liveClock; g.saveSettings(); ui.toast(g.settings.liveClock ? 'Live 24H Clock Enabled' : 'Fast Time Enabled'); }
   if (e.code === 'KeyR') g.toggleSail();
-  if (e.code === 'KeyV') { g.settings.sfx = !toggleMute(); g.saveSettings(); ui.toast(g.settings.sfx ? 'Audio ON' : 'Audio MUTED'); }
+  if (e.code === 'KeyV') { bootAudio(); g.settings.sfx = !toggleMute(); g.saveSettings(); ui.toast(g.settings.sfx ? 'Audio ON' : 'Audio MUTED'); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('resize', resizePixelBuffer);
@@ -407,9 +412,10 @@ function updateHUD(env, q) {
   const dist = Math.round(Math.hypot(q.target.x - px, q.target.z - pz));
   $('qDist').textContent = `► ${dist} m`;
 
-  $('sHp').style.width = `${g.hp}%`;
-  $('sHun').style.width = `${g.hunger}%`;
-  $('sWrm').style.width = `${g.mode === 'sea' ? g.ship.hp : g.warmth}%`;
+  $('sHp').style.width = `${Math.max(0, Math.min(100, g.hp))}%`;
+  $('sHun').style.width = `${Math.max(0, Math.min(100, g.hunger))}%`;
+  $('sWrm').style.width = `${Math.max(0, Math.min(100, g.mode === 'sea' ? g.ship.hp : g.warmth))}%`;
+  $('sWrmTxt').textContent = g.mode === 'sea' ? 'HULL' : 'WARM';
   $('resRow').innerHTML = [
     ['WOOD', g.res.wood],
     ['STONE', g.res.stone],
@@ -538,7 +544,8 @@ function animate(now) {
     g.step(dt, keys, g.camYaw);
     const q = getActiveQuest(g);
     g.world.beaconGroup.visible = true;
-    g.world.beaconGroup.position.set(q.target.x, g.mode === 'land' ? Math.max(0, g.world.ringPos.y) : 0, q.target.z);
+    const by = g.mode === 'land' ? Math.max(0.1, typeof q.target.y === 'number' ? q.target.y : surfaceHeight(q.target.x, q.target.z, g.worldSeed || 1)) : 0.2;
+    g.world.beaconGroup.position.set(q.target.x, by, q.target.z);
     g.world.beaconGroup.rotation.y += dt * 1.5;
 
     if (!g.started) {

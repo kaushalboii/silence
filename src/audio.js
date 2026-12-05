@@ -47,16 +47,22 @@ function mkAudio(ac) {
   };
 }
 
-export function initAudio() {
+export function setMuted(val) {
+  muted = !!val;
+  if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
+  return muted;
+}
+
+export function initAudio(startMuted = muted) {
+  muted = !!startMuted;
   if (!AC) { AC = new AudioContext({ latencyHint: 'interactive' }); sfx = mkAudio(AC); }
   if (AC.state === 'suspended' && !document.hidden) AC.resume();
+  if (OUT) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
 }
 
 export function toggleMute() {
-  initAudio();
-  muted = !muted;
-  if (OUT && AC) OUT.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, 0.08);
-  return muted;
+  initAudio(muted);
+  return setMuted(!muted);
 }
 
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });

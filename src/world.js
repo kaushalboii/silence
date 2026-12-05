@@ -47,7 +47,7 @@ export function islandHeight(x, z, seed = 1) {
   return -1.4 + mask * (1.7 + hills * 0.72 + templeMound) + lagoonDip;
 }
 
-// Surface height including Sanctuary Stone Stairs & Terrace Platform
+// Surface height including Sanctuary Stone Stairs, Terrace & Walkable Harbor Pier
 export function surfaceHeight(x, z, seed = 1) {
   let h = islandHeight(x, z, seed);
   const baseY = islandHeight(0, -17, seed) - 0.5;
@@ -59,6 +59,13 @@ export function surfaceHeight(x, z, seed = 1) {
   // Upper Sanctuary Terrace Deck (x in [-3.7, 3.7], z in [-20.5, -15.5])
   if (abs(x) <= 3.7 && z <= -15.5 && z >= -20.5) {
     h = max(h, baseY + 5.8);
+  }
+  // Walkable Harbor Pier Planks extending from (16, 22) toward cove water (localRot = -0.62)
+  const dx = x - 16.0, dz = z - 22.0;
+  const c = cos(0.62), s = sin(0.62);
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  if (abs(lx) <= 1.55 && lz >= -1.2 && lz <= 10.6) {
+    h = max(h, 0.92);
   }
   return h;
 }
@@ -364,7 +371,7 @@ export function buildIslandScene(scene, seed, regionIdx) {
     templePos: { x: 0, y: surfaceHeight(0, -14.5, seed), z: -14.5 },
     lagoonPos: { x: 8.5, y: islandHeight(8.5, -9, seed), z: -9 },
     ringPos: { x: 0, y: ringY, z: 7 },
-    pierPos: { x: 17.5, y: max(0.3, islandHeight(17.5, 22.0, seed)), z: 22.0 },
+    pierPos: { x: 16.0, y: surfaceHeight(16.0, 22.0, seed), z: 22.0 },
     wreckPos: { x: -13.5, y: islandHeight(-13.5, 13.5, seed), z: 13.5 },
     updateBillboards(_camYaw, t) {
       waterTex.offset.set(t * 0.04, t * 0.025);

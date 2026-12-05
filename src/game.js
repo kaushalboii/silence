@@ -76,9 +76,10 @@ export function createGame(scene, ui) {
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
           day: this.day, hours: this.hours, stage: this.stage, seals: this.seals,
-          islandNum: this.islandNum, regionIdx: this.regionIdx, pathChoice: this.pathChoice,
+          islandNum: this.islandNum, regionIdx: this.regionIdx, mode: this.mode, pathChoice: this.pathChoice,
           hp: this.hp, hunger: this.hunger, warmth: this.warmth, swordDmg: this.swordDmg,
           res: this.res, shipOwned: this.shipOwned, shipDmg: this.ship.dmg,
+          shipX: this.ship.x, shipZ: this.ship.z, shipYaw: this.ship.yaw,
           compKeys: this.companions.map((c) => c.key),
         }));
       } catch {}
@@ -92,22 +93,26 @@ export function createGame(scene, ui) {
         if (!this.settings.liveClock && typeof d.hours === 'number') this.hours = d.hours;
         this.stage = d.stage || 0; this.seals = d.seals || 0;
         this.islandNum = d.islandNum || 1; this.regionIdx = d.regionIdx || 0;
+        this.mode = d.mode === 'sea' ? 'sea' : 'land';
         this.pathChoice = d.pathChoice || '';
         this.hp = d.hp ?? 100; this.hunger = d.hunger ?? 90; this.warmth = d.warmth ?? 92;
         this.swordDmg = d.swordDmg || 1; this.res = Object.assign({ wood: 0, stone: 0, food: 0, gold: 0 }, d.res);
-        this.shipOwned = !!d.shipOwned; this.ship.dmg = d.shipDmg || 1;
-        const hw = findHarborWater(this.islandNum * 17 + 3);
-        this.ship.x = hw.x; this.ship.z = hw.z;
-        this.companions = []; this.enemies = []; this.structs = [];
+        this.shipOwned = !!d.shipOwned || this.stage >= 10; this.ship.dmg = d.shipDmg || 1;
+        const hw = findHarborWater(this.islandNum === 1 ? 1 : this.islandNum * 17 + 3);
+        this.ship.x = typeof d.shipX === 'number' ? d.shipX : hw.x;
+        this.ship.z = typeof d.shipZ === 'number' ? d.shipZ : hw.z;
+        this.ship.yaw = typeof d.shipYaw === 'number' ? d.shipYaw : -2.4;
+        this.companions = []; this.enemies = []; this.enemyShips = []; this.structs = [];
         this.initWorld(this.islandNum === 1 ? 1 : this.islandNum * 17 + 3, this.regionIdx);
         if (this.stage >= 2 && this.regionIdx === 0) this.buildStruct('fire', 0, 7);
         if (this.stage >= 3 && this.regionIdx === 0) this.buildStruct('brazier', 0, -14.5);
         if (this.stage >= 7 && this.regionIdx === 0) { this.buildStruct('hut', -4.2, 5.5); this.buildStruct('tower', 5.8, 9.0); }
-        if (this.stage >= 9 && this.regionIdx === 0) this.buildStruct('beacon', 17.5, 22.0);
+        if (this.stage >= 9 && this.regionIdx === 0) this.buildStruct('beacon', 16.0, 22.0);
         const names = { lyra: 'Lyra', kael: 'Kael', maren: 'Maren', toma: 'Toma' };
         (d.compKeys || []).forEach((k) => this.recruitCompanion(k, names[k] || k, { x: this.player.x, z: this.player.z }));
         if (this.stage === 3) this.spawnNightMonsters();
         if (this.stage === 9) this.spawnCaptainVaneRaid();
+        if (this.mode === 'sea') this.spawnRivalShip();
         return true;
       } catch { return false; }
     },
@@ -304,6 +309,10 @@ export function createGame(scene, ui) {
         this.spawnEnemy('pirate', 3, -6, 3, 8);
         this.spawnEnemy('vane', 0, -10, 6 + this.seals * 2, 10);
         this.notify(`Landed at ${reg.region}! Defeat ${reg.boss} and claim the ${reg.seal}.`);
+      } else if (this.stage >= 13) {
+        this.spawnEnemy('pirate', -4, -4, 4, 8);
+        this.spawnEnemy('crab', 5, -5, 3, 7);
+        this.notify(`Anchored at Island #${this.islandNum}: ${this.world.reg.name}!`);
       }
       this.save();
     },
@@ -532,7 +541,15 @@ export function createGame(scene, ui) {
       this.hunger = max(0, this.hunger - dt * 0.14 * diffMult);
       const nearFire = this.structs.some((s) => (s.kind === 'fire' || s.kind === 'brazier' || s.kind === 'beacon' || s.kind === 'hut') && hypot(s.x - this.player.x, s.z - this.player.z) < 7);
       this.warmth = nearFire ? min(100, this.warmth + dt * 6) : max(10, this.warmth - dt * 0.35 * diffMult);
-      if (nearFire && this.hp < 100) this.hp = min(100, this.hp + dt * 2.2);
+      if (nearFire && this.hp < 100 && this.hunger > 0) this.hp = min(100, this.hp + dt * 2.2);
+      if (this.mode === 'land' && (this.hunger <= 0 || this.warmth <= 12)) {
+        this.hp -= dt * 1.4 * diffMult;
+        if (this.hp <= 0) {
+          this.hp = 70; this.hunger = 75; this.warmth = 80; this.day++;
+          this.player.x = 0; this.player.z = 8.5;
+          this.notify('Exhausted from hunger/cold — recovered at the Sanctuary Stone Ring!');
+        }
+      }
 
       const mf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       const mr = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
@@ -547,8 +564,8 @@ export function createGame(scene, ui) {
         const sp = sprinting ? 10.5 : 6.8;
         if (mag > 0.01) {
           dx /= mag; dz /= mag;
-          let nx = max(-27, min(27, this.player.x + dx * sp * dt));
-          let nz = max(-27, min(27, this.player.z + dz * sp * dt));
+          let nx = max(-34, min(34, this.player.x + dx * sp * dt));
+          let nz = max(-34, min(34, this.player.z + dz * sp * dt));
           // Obstacle collision against crafted huts/towers
           for (const st of this.structs) {
             if (st.radius > 0) {
@@ -559,7 +576,7 @@ export function createGame(scene, ui) {
               }
             }
           }
-          if (islandHeight(nx, nz, seed) > -0.3) { this.player.x = nx; this.player.z = nz; }
+          if (surfaceHeight(nx, nz, seed) > -0.35) { this.player.x = nx; this.player.z = nz; }
           this.player.yaw = atan2(dx, -dz);
           this.player.animT += dt * 9;
           if (sprinting && random() < dt * 10) this.spawnAmbientPixel(this.player.x, this.player.y + 0.15, this.player.z, 0xd4b475, 0.4, 0.4);
