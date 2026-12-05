@@ -32,14 +32,25 @@
 ### Level III — The Reliquary Leviathan (*Final Boss Awakening*)
 - Confront the **Reliquary Leviathan** around Kael’s Lighthouse Crag: sever all **4 Tentacles** at their pulsing magenta boils and sear the **Leviathan Crown** until Dawn breaks over the Reliquary.
 
+## Unified HUD & Godot-to-JS Reference Bridge
+
+Every Level shares the same clean, zero-clutter 4-corner layout tuned from `last-light-copy`:
+- **Top-Left:** Objective Card (Prologue/Chapters in Level I, Sunfire Panes & Boss HP in Levels II–III)
+- **Top-Right:** Dual-View Pill (`2D Ctrl+2` / `3D Ctrl+3`, auto-displaying `⌘` on macOS) above the Tactical Minimap / Storm Radar
+- **Bottom-Left:** Vital Panel (`HP / Food / Warm / Resources` in Level I; `5 Panes + RNG/WDT/PWR + Brass Oil Tank` in Levels II–III)
+- **Bottom-Center:** Unified 4-button Action Bar (`[E] Act/Salvage`, `[SPC] Attack/Abyss`, `[C] Craft/Levels`, `[ESC] Menu`, plus `[R] Sail` once armed in Level I), with the Boss Health Bar cleanly stacked above in Level III
+
+All core Lighthouse constants, dual-halo optics (`lampHaloInner`/`lampHaloOuter`), plateau crag terrain math (`_island_height_and_color`), beam radius/width/DPS, oil timings, and Kraken thresholds are centralized in [`src/levels.config.js`](src/levels.config.js) so future balance/layout tweaks stay simple and smooth.
+
 ## Project Structure
 
 ```text
 silence/
-├── index.html          # Uncluttered HUDs (Level 1 RPG vs Level 2-3 Watch), Levels & Settings modals
+├── index.html          # Unified 4-corner HUD across Levels I–III, Levels & Settings modals
 ├── lib/                # Local Three.js r172 WebGL core & module builds
 ├── assets/story/       # Original pixel-art campaign banners (PNG)
 └── src/
+    ├── levels.config.js# Shared Godot-matched constants & unified HUD button labels for Levels I–III
     ├── env24h.js       # 24-hour sky dome, sun/moon arcs & sunset lighting
     ├── audio.js        # Procedural Web Audio surf, sword, cannon, thunder, crack & flare SFX
     ├── materials.js    # NearestFilter pixel tilesets, 4x4 Bayer dithering & sky dome shader
@@ -47,7 +58,7 @@ silence/
     ├── characters3d.js # Articulated 3D pixel castaways, pirates & jungle monsters
     ├── world.js        # Level I island terrain, carved temple stairs, waterfall, pier & galleons
     ├── map2_watch.js   # Levels II & III storm beacon simulation, upgrades, panes & Leviathan boss
-    ├── watch3d.js      # Levels II & III 3D Lighthouse Crag, ocean shader, beam cone & boss meshes
+    ├── watch3d.js      # Levels II & III 3D Lighthouse Crag, dual-halo beam, ocean shader & boss meshes
     ├── story.js        # Levels I–III definitions, chapters, Tide-Seals & quest state
     ├── game.js         # Unified save/load, Level switching & physics
     └── main.js         # Dual 3D + 2D Bayer pixel post-process loop & Ctrl/Cmd+2/3 switcher

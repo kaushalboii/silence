@@ -177,12 +177,37 @@ export function createWatchScene(scene) {
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d252e, roughness: 0.65 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.84 });
 
-  const cragTop = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.7, 1.8, 18), rockMat);
-  cragTop.position.y = 0.25;
-  group.add(cragTop);
-  const mossCap = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.85, 0.35, 18), mossMat);
-  mossCap.position.y = 1.25;
-  group.add(mossCap);
+  // Sculpted Vertex-Colored Island Crag & Plateau (ported from lighthouse.gd)
+  const rings = 14, segs = 36;
+  const cragGeo = new THREE.PlaneGeometry(1, 1, segs, rings);
+  const posAttr = cragGeo.attributes.position;
+  const cols = new Float32Array(posAttr.count * 3);
+  const col = new THREE.Color();
+  for (let ir = 0; ir <= rings; ir++) {
+    const rFrac = ir / rings;
+    for (let is = 0; is <= segs; is++) {
+      const idx = ir * (segs + 1) + is;
+      const ang = (is / segs) * PI * 2;
+      const ridge = sin(ang * 5 + 0.6) * 0.5 + cos(ang * 8 - 1.1) * 0.5;
+      const crag = sin(ang * 13 + rFrac * 6) * 0.35 + cos(ang * 7 - rFrac * 4.5) * 0.35;
+      const rockWob = 1 + 0.09 * sin(ang * 3 + 4.5) + 0.05 * cos(ang * 5 - 3.15);
+      let rad = 4.42 * Math.pow(rFrac, 0.92) * rockWob;
+      if (rFrac > 0.35 && rFrac < 0.92) rad += crag * 0.16 * sin(rFrac * PI);
+      let h = 1.48;
+      if (rFrac <= 0.42) h = 1.48 - 0.16 * (rFrac / 0.42) + 0.05 * ridge * rFrac;
+      else if (rFrac <= 0.72) { const t2 = (rFrac - 0.42) / 0.3; h = 1.32 - 0.48 * Math.pow(t2, 1.15) + 0.11 * crag * t2; }
+      else { const t2 = (rFrac - 0.72) / 0.28; h = 0.84 - 1.18 * Math.pow(t2, 1.25) + 0.14 * ridge * (1 - t2 * 0.4); }
+      posAttr.setXYZ(idx, cos(ang) * rad, h, sin(ang) * rad);
+      if (rFrac < 0.56) col.setRGB(0.18 + crag * 0.05, 0.34, 0.15);
+      else if (rFrac < 0.78) col.setRGB(0.24, 0.27, 0.22);
+      else col.setRGB(0.11, 0.13, 0.16);
+      cols[idx * 3] = col.r; cols[idx * 3 + 1] = col.g; cols[idx * 3 + 2] = col.b;
+    }
+  }
+  cragGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  cragGeo.computeVertexNormals();
+  const cragMesh = new THREE.Mesh(cragGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true }));
+  group.add(cragMesh);
 
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * PI * 2;
@@ -212,9 +237,19 @@ export function createWatchScene(scene) {
   const lampCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
   const lampCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), lampCoreMat);
   lampCore.position.y = LAMP_POS.y + 0.18;
+  const lampHaloInner = new THREE.Mesh(
+    new THREE.SphereGeometry(1.35, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffeb9e, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  lampHaloInner.position.y = LAMP_POS.y + 0.18;
+  const lampHaloOuter = new THREE.Mesh(
+    new THREE.SphereGeometry(2.7, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffc660, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  lampHaloOuter.position.y = LAMP_POS.y + 0.18;
   const lampPoint = new THREE.PointLight(0xffc95e, 5.5, 24, 1.5);
   lampPoint.position.set(0, LAMP_POS.y + 0.2, 0);
-  group.add(lampCore, lampPoint);
+  group.add(lampCore, lampHaloInner, lampHaloOuter, lampPoint);
 
   const paneMeshes = [];
   for (let i = 0; i < 5; i++) {
@@ -479,6 +514,11 @@ export function createWatchScene(scene) {
     });
     lampPoint.intensity = dw.gameOver ? 0.2 : dw.isBurning ? 7.5 : 4.2 * dw.flicker;
     lampCoreMat.color.setHex(dw.gameOver ? 0x222222 : dw.isBurning ? 0xffffff : 0xffd166);
+    lampHaloInner.visible = !dw.gameOver;
+    lampHaloOuter.visible = !dw.gameOver;
+    const hPulse = 0.94 + 0.06 * sin(t * 3.8);
+    lampHaloInner.scale.setScalar((dw.isBurning ? 1.35 : 1.0) * hPulse * (1 - dawn * 0.6));
+    lampHaloOuter.scale.setScalar((dw.isBurning ? 1.4 : 1.0) * hPulse * (1 - dawn * 0.65));
 
     const aimVec = new THREE.Vector3(dw.aimDir.x, dw.aimDir.y, dw.aimDir.z).normalize();
     const pt = beamOuter.position.clone().add(aimVec);

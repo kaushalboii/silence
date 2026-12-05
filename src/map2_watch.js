@@ -3,13 +3,15 @@
 // Shared 3D Simulation supporting BOTH 2D Pixel View & 3D WebGL View
 // ============================================================================
 import { STORY_ART } from './story.js';
+import { GAME_CONFIG } from './levels.config.js';
 import { sfx } from './audio.js';
 
 const { sin, cos, atan2, hypot, max, min, abs, floor, random, PI } = Math;
 
-export const LAMP_POS = { x: 0, y: 6.6, z: 0 };
-export const MAX_OIL = 100;
-export const KRAKEN_MAX_HP = 1000;
+const BC = GAME_CONFIG.beacon;
+export const LAMP_POS = { x: 0, y: BC.lampHeight, z: 0 };
+export const MAX_OIL = BC.maxOil;
+export const KRAKEN_MAX_HP = BC.krakenMaxHp;
 
 export const TENTACLE_SPOTS = [
   { id: 0, x: -15.2, z: -5.8, side: -1 },
@@ -195,10 +197,12 @@ function applyFlotsamReward(g, f) {
 }
 
 export function getWatchParams(dw, g) {
-  const reach = (dw.isSideView ? 30 : 19) + dw.rangeLv * (dw.isSideView ? 4 : 3) + (g?.ship?.dmg || 1) * 1.1;
-  const widthDeg = (dw.touchpadMode ? 28 : 20) + dw.widthLv * 2.5;
-  const burnDps = (dw.touchpadMode ? 1.85 : 1.35) + dw.powerLv * 0.35 + ((g?.ship?.dmg || 1) - 1) * 0.25;
-  const oilDrain = dw.touchpadMode ? 10 : 14;
+  const reach = (dw.isSideView ? BC.baseReachSide : BC.baseReachAbove)
+    + dw.rangeLv * (dw.isSideView ? BC.reachPerUpgradeSide : BC.reachPerUpgradeAbove)
+    + (g?.ship?.dmg || 1) * 1.1;
+  const widthDeg = (dw.touchpadMode ? BC.touchpadWidthDeg : BC.baseWidthDeg) + dw.widthLv * BC.widthPerUpgradeDeg;
+  const burnDps = (dw.touchpadMode ? BC.touchpadBurnDps : BC.baseBurnDps) + dw.powerLv * BC.dpsPerUpgrade + ((g?.ship?.dmg || 1) - 1) * 0.25;
+  const oilDrain = dw.touchpadMode ? BC.touchpadOilDrainPerSec : BC.oilDrainPerSec;
   return { reach, widthDeg, halfRad: (widthDeg * PI) / 360, burnDps, oilDrain };
 }
 

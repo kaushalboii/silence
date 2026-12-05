@@ -6,6 +6,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { eval24hEnv, fmtClock } from './env24h.js';
 import { createGame, RECIPES } from './game.js';
 import { getActiveQuest, LEVELS, SEAL_REGIONS, STORY_ART, STORY_CHAPTERS } from './story.js';
+import { GAME_CONFIG } from './levels.config.js';
 import { getCharacterAtlas } from './sprites.js';
 import { SHARED_U, createSkyDome } from './materials.js';
 import { surfaceHeight } from './world.js';
@@ -242,7 +243,6 @@ const bootAudio = () => initAudio(!g.settings.sfx);
 
 $('btnView2D').onclick = () => { bootAudio(); setViewMode('2d'); };
 $('btnView3D').onclick = () => { bootAudio(); setViewMode('3d'); };
-$('btnTopMenu').onclick = () => { bootAudio(); openCampMenu(g.activeLevel >= 2 ? 'levels' : 'journal'); };
 
 $('contBtn').onclick = () => {
   bootAudio();
@@ -445,7 +445,7 @@ let aimNormX = 0.25, aimNormY = 0.05;
 let mouseHeld = false;
 
 addEventListener('mousedown', (e) => {
-  if (e.target?.closest?.('.hotbar, .topRightChip, .quest, .mapBox, #overlay, #title')) return;
+  if (e.target?.closest?.('.hotbar, .viewChip, .quest, .mapBox, #overlay, #title')) return;
   bootAudio();
   if (e.button === 0) {
     mouseHeld = true;
@@ -471,9 +471,9 @@ addEventListener('blur', () => { clearKeys(); drag = false; mouseHeld = false; }
 
 $('bInteract').onclick = () => { bootAudio(); g.interact(); };
 $('bAttack').onclick = () => { bootAudio(); g.attack(); };
-$('bCraft').onclick = () => { bootAudio(); openCampMenu('craft'); };
+$('bCraft').onclick = () => { bootAudio(); openCampMenu(g.activeLevel >= 2 ? 'levels' : 'craft'); };
 $('bSail').onclick = () => { bootAudio(); g.toggleSail(); };
-$('bMenu').onclick = () => { bootAudio(); openCampMenu('journal'); };
+$('bMenu').onclick = () => { bootAudio(); openCampMenu(g.activeLevel >= 2 ? 'levels' : 'journal'); };
 $('questBox').onclick = () => { bootAudio(); openCampMenu('journal'); };
 $('mapBox').onclick = () => { bootAudio(); openCampMenu('levels'); };
 
@@ -493,7 +493,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); g.attack(); }
   if (e.code === 'KeyF') g.eat();
   if (e.code === 'Tab' && g.activeLevel >= 2) { e.preventDefault(); g.toggleSail(); }
-  if (e.code === 'KeyC' && g.activeLevel === 1) overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('craft');
+  if (e.code === 'KeyC') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu(g.activeLevel >= 2 ? 'levels' : 'craft');
   if (e.code === 'KeyJ') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('journal');
   if (e.code === 'KeyM') overlay.classList.contains('on') ? (overlay.classList.remove('on'), g.paused = false) : openCampMenu('levels');
   if (e.code === 'KeyN') g.restWatch();
@@ -535,8 +535,40 @@ function updateHUD(env, q) {
   document.body.classList.toggle('lvl2plus', isL2Plus);
   document.body.classList.toggle('lvl1', !isL2Plus);
 
+  // Common Objective Card (Top-Left across ALL Levels I, II & III)
+  $('qAct').textContent = q.act;
+  $('qTitle').textContent = q.title;
+  $('qHint').textContent = q.hint;
+
+  // Common 4-Button Bottom Bar across ALL Levels I, II & III
+  const actCfg = GAME_CONFIG.commonActions[g.activeLevel] || GAME_CONFIG.commonActions[1];
+  $('bInteract').innerHTML = `<kbd>E</kbd> ${actCfg.e}`;
+  $('bAttack').innerHTML = isL2Plus
+    ? `<kbd>SPC</kbd> ${g.watch.isSideView ? 'Surface' : 'Abyss'}`
+    : `<kbd>SPC</kbd> ${g.mode === 'sea' ? 'Cannon' : actCfg.spc}`;
+  $('bCraft').innerHTML = `<kbd>C</kbd> ${actCfg.c}`;
+  $('bMenu').innerHTML = `<kbd>ESC</kbd> ${actCfg.esc}`;
+  const bSail = $('bSail');
+  bSail.style.display = (!isL2Plus && g.shipOwned) ? 'inline-flex' : 'none';
+  if (!isL2Plus && g.shipOwned) bSail.innerHTML = g.mode === 'sea' ? '<kbd>R</kbd> Dock' : '<kbd>R</kbd> Sail';
+
   if (isL2Plus) {
     const dw = g.watch;
+    $('qDist').textContent = dw.night === 3 ? `${Math.round(dw.krakenHp)} HP` : `${Math.max(0, Math.ceil(dw.nightDur - dw.nightTime))}s`;
+    $('qClock').textContent = `LEVEL ${g.activeLevel} · STORM`;
+    $('mRegion').textContent = g.activeLevel === 3 ? 'Leviathan' : 'Watch';
+    $('mSeals').textContent = dw.victory ? 'DAWN ★' : `${dw.panesLeft}/5 ★`;
+
+    // Minimap Radar (Crag + Storm Threats + Flotsam)
+    mmCtx.fillStyle = '#071724';
+    mmCtx.fillRect(0, 0, 70, 70);
+    mmCtx.fillStyle = '#2d543e'; mmCtx.fillRect(30, 30, 10, 10);
+    mmCtx.fillStyle = '#f2b33d'; mmCtx.fillRect(34, 34, 2, 2);
+    mmCtx.fillStyle = '#48cae4';
+    for (const f of dw.flotsams) mmCtx.fillRect(Math.round(35 + f.x * 1.4), Math.round(35 + f.z * 1.4), 3, 3);
+    mmCtx.fillStyle = '#e63946';
+    for (const c of dw.creatures) mmCtx.fillRect(Math.round(35 + c.x * 1.4), Math.round(35 + c.z * 1.4), 3, 3);
+
     $('dwDawnFill').style.width = dw.night === 3 ? '100%' : `${Math.min(100, (dw.nightTime / dw.nightDur) * 100)}%`;
     const bEl = $('dwBanner');
     bEl.textContent = dw.bannerText;
@@ -566,6 +598,10 @@ function updateHUD(env, q) {
     $('dwEdgeT').style.opacity = String((ew.top || 0) * 0.85);
     $('dwEdgeB').style.opacity = String((ew.bottom || 0) * 0.9);
 
+    const pEl = $('prompt');
+    const cLbl = g.getContextPrompt();
+    if (cLbl) { pEl.textContent = cLbl; pEl.classList.add('on'); } else pEl.classList.remove('on');
+
     if (dw.dawnCardActive && !dawnCardModalShown) {
       dawnCardModalShown = true;
       ui.toast(`WATCH ${dw.night} SURVIVED · ${dw.nightBurned} Horrors Banished · ${dw.nightUpgrades} Upgrades!`);
@@ -573,9 +609,6 @@ function updateHUD(env, q) {
 
     if ((dw.victory || dw.gameOver) && !endModalShown) showWatchOutcomeModal(dw.victory, dw);
   } else {
-    $('qAct').textContent = q.act;
-    $('qTitle').textContent = q.title;
-    $('qHint').textContent = q.hint;
     $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)}`;
     const px = g.mode === 'sea' ? g.ship.x : g.player.x;
     const pz = g.mode === 'sea' ? g.ship.z : g.player.z;
@@ -595,9 +628,6 @@ function updateHUD(env, q) {
     ].map(([k, v]) => `<div class="rTile"><span>${k}</span><b>${v}</b></div>`).join('');
     $('mRegion').textContent = g.world.reg.name.split(' ')[0];
     $('mSeals').textContent = `${g.seals}/4 ★`;
-    const bSail = $('bSail');
-    bSail.style.display = g.shipOwned ? 'inline-flex' : 'none';
-    bSail.innerHTML = g.mode === 'sea' ? '<kbd>R</kbd> Dock' : '<kbd>R</kbd> Sail';
 
     const pEl = $('prompt');
     const ctxLbl = (q.interactLabel && dist <= (q.interactRadius || 4.0)) ? q.interactLabel : g.getContextPrompt();
