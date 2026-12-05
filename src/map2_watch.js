@@ -4,7 +4,6 @@
 // ============================================================================
 import { STORY_ART } from './story.js';
 import { sfx } from './audio.js';
-import { drawLighthouseCrag, drawKraken, drawMonster } from './px_art.js';
 
 const { sin, cos, atan2, hypot, max, min, abs, floor, random, PI } = Math;
 
@@ -191,7 +190,7 @@ function applyFlotsamReward(g, f) {
     else { g.res.gold += 25; msg = '+25 GOLD'; }
   }
   g.res.gold += 8;
-  g.addPopup(msg, f.x * 11, 0, f.z * 9, col);
+  g.addPopup(msg, f.x, f.y, f.z, col);
   if (sfx && g.settings.sfx) sfx.quest();
 }
 
@@ -443,7 +442,7 @@ export function stepWatch(dt, g, keys, aimNormX, aimNormY, burnHeld) {
         dw.thingsBurned++;
         dw.nightBurned++;
         g.res.gold += 10;
-        g.addPopup('+10G', c.x * 11, 0, c.z * 9, '#ff922b');
+        g.addPopup('+10G', c.x, c.y, c.z, '#ff922b');
         if (sfx && g.settings.sfx) sfx.burn();
         continue;
       }
@@ -484,7 +483,7 @@ export function stepWatch(dt, g, keys, aimNormX, aimNormY, burnHeld) {
             dw.krakenHp = max(260, KRAKEN_MAX_HP - dw.severedCount * 185);
             dw.thingsBurned++;
             dw.shakeT = 0.35; dw.shakeAmp = 0.7;
-            g.addPopup('TENTACLE SEVERED!', t.x * 11, 0, t.z * 9, '#f2b33d');
+            g.addPopup('TENTACLE SEVERED!', t.x, 2.5, t.z, '#f2b33d');
             if (sfx && g.settings.sfx) sfx.thunder();
             if (dw.severedCount >= 4) {
               dw.finalPhase = true;
