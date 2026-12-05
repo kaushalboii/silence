@@ -88,18 +88,6 @@ const MOD_LBL = isMac ? '⌘' : 'Ctrl';
 $('kbd2D').textContent = `${MOD_LBL}+2`;
 $('kbd3D').textContent = `${MOD_LBL}+3`;
 
-const tCtx = $('titleSprites').getContext('2d');
-tCtx.imageSmoothingEnabled = false;
-const rowanSheet = getCharacterAtlas('rowan').canvas;
-const lyraSheet = getCharacterAtlas('lyra').canvas;
-function drawTitleBadge(now) {
-  tCtx.fillStyle = '#091422'; tCtx.fillRect(0, 0, 96, 64);
-  tCtx.fillStyle = '#152940'; tCtx.fillRect(0, 48, 96, 16);
-  const f = Math.floor(now * 0.005) % 4;
-  tCtx.drawImage(rowanSheet, f * 32, 0, 32, 32, 8, 12, 40, 40);
-  tCtx.drawImage(lyraSheet, ((f + 2) % 4) * 32, 0, 32, 32, 48, 12, 40, 40);
-}
-
 // Build 5 Lantern Glass Pane icons inside #dwPanesRow
 const panesRow = $('dwPanesRow');
 const paneEls = [];
@@ -219,7 +207,7 @@ function setViewMode(mode, silent = false) {
 
 g.initWorld(1, 0);
 setViewMode(g.settings.viewMode === '2d' ? '2d' : '3d', true);
-if (g.hasSave()) $('contBtn').style.display = 'inline-flex';
+if (g.hasSave()) $('playBtn').textContent = 'Continue Play';
 
 const qs = new URLSearchParams(location.search);
 if (qs.has('hour')) { g.settings.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
@@ -244,43 +232,21 @@ const bootAudio = () => initAudio(!g.settings.sfx);
 $('btnView2D').onclick = () => { bootAudio(); setViewMode('2d'); };
 $('btnView3D').onclick = () => { bootAudio(); setViewMode('3d'); };
 
-$('contBtn').onclick = () => {
+$('playBtn').onclick = () => {
   bootAudio();
-  if (g.load()) {
+  endModalShown = false; dawnCardModalShown = false;
+  document.body.classList.add('play');
+  $('title').classList.add('off');
+  if (g.hasSave() && g.load()) {
     g.started = true; g.introDone = true;
-    document.body.classList.add('play');
-    $('title').classList.add('off');
     const lvlInfo = LEVELS[g.activeLevel - 1] || LEVELS[0];
-    ui.toast(`Loaded ${lvlInfo.tag}: ${lvlInfo.name}`);
+    ui.toast(`Resumed ${lvlInfo.tag}: ${lvlInfo.name}`);
+  } else {
+    g.resetSave();
+    g.started = true; g.activeLevel = 1;
+    g.introT = 0; g.introDone = false;
+    ui.toast('Level I · Oakhaven Sanctuary');
   }
-};
-
-$('lvl1Btn').onclick = () => {
-  bootAudio();
-  g.resetSave();
-  g.started = true; g.activeLevel = 1;
-  document.body.classList.add('play');
-  $('title').classList.add('off');
-  g.introT = 0; g.introDone = false;
-  ui.toast('Level I · Opening Sanctuary Pan…');
-};
-
-$('lvl2Btn').onclick = () => {
-  bootAudio();
-  endModalShown = false; dawnCardModalShown = false;
-  g.started = true; g.introDone = true;
-  document.body.classList.add('play');
-  $('title').classList.add('off');
-  g.enterLevel(2);
-};
-
-$('lvl3Btn').onclick = () => {
-  bootAudio();
-  endModalShown = false; dawnCardModalShown = false;
-  g.started = true; g.introDone = true;
-  document.body.classList.add('play');
-  $('title').classList.add('off');
-  g.enterLevel(3);
 };
 
 // Unified Campaign Menu
@@ -487,7 +453,7 @@ addEventListener('keydown', (e) => {
     else if (g.started) openCampMenu(g.activeLevel >= 2 ? 'levels' : 'settings');
     return;
   }
-  if (!g.started) { if (e.code === 'Enter') $('lvl1Btn').click(); return; }
+  if (!g.started) { if (e.code === 'Enter') $('playBtn').click(); return; }
   if (!g.paused) keys[e.code] = true;
   if (e.code === 'KeyE') g.interact();
   if (e.code === 'Space') { e.preventDefault(); g.attack(); }
@@ -700,7 +666,6 @@ function animate(now) {
 
   if (toastTmr > 0) { toastTmr -= dt; if (toastTmr <= 0) $('toast').classList.remove('on'); }
   SHARED_U.uTime.value = t;
-  if (!g.started) drawTitleBadge(now);
 
   const burnHeld = mouseHeld || !!keys.KeyB;
   g.step(dt, keys, g.camYaw, aimNormX, aimNormY, burnHeld);

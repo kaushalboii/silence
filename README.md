@@ -46,10 +46,12 @@ All core Lighthouse constants, dual-halo optics (`lampHaloInner`/`lampHaloOuter`
 
 ```text
 silence/
-├── index.html          # Unified 4-corner HUD across Levels I–III, Levels & Settings modals
-├── lib/                # Local Three.js r172 WebGL core & module builds
+├── index.html          # Last-Light-style Play title screen + unified 4-corner HUD across Levels I–III
+├── lib/                # Local Three.js r172 core, GLTFLoader, DRACOLoader, SkeletonUtils & Draco WASM
+├── assets/godot/       # Real Godot .glb creature/boss models, albedo/emission/roughness maps & title art
 ├── assets/story/       # Original pixel-art campaign banners (PNG)
 └── src/
+    ├── godotAssets.js  # Async Three.js GLB/DRACO + AnimationMixer bridge for Godot 3D models
     ├── levels.config.js# Shared Godot-matched constants & unified HUD button labels for Levels I–III
     ├── env24h.js       # 24-hour sky dome, sun/moon arcs & sunset lighting
     ├── audio.js        # Procedural Web Audio surf, sword, cannon, thunder, crack & flare SFX

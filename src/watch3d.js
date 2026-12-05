@@ -4,6 +4,7 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { LAMP_POS } from './map2_watch.js';
+import { preloadAllGodotModels, attachGodotModel, updateGodotMixers, disposeGodotObject } from './godotAssets.js';
 
 const { sin, cos, atan2, max, min, PI } = Math;
 
@@ -136,6 +137,7 @@ void main() {
 `;
 
 export function createWatchScene(scene) {
+  preloadAllGodotModels();
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -172,9 +174,10 @@ export function createWatchScene(scene) {
 
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x26323d, roughness: 0.88, flatShading: true });
   const mossMat = new THREE.MeshStandardMaterial({ color: 0x2d543e, roughness: 0.85, flatShading: true });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8f948e, roughness: 0.78 });
-  const bandMat = new THREE.MeshStandardMaterial({ color: 0x8d2b24, roughness: 0.72 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d252e, roughness: 0.65 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9e998a, roughness: 0.86 });
+  const bandMat = new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.82 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x171a1f, roughness: 0.48, metalness: 0.55 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1f3d36, roughness: 0.52, metalness: 0.35 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.84 });
 
   // Sculpted Vertex-Colored Island Crag & Plateau (ported from lighthouse.gd)
@@ -218,21 +221,42 @@ export function createWatchScene(scene) {
     group.add(b);
   }
 
-  // Tapered Cylindrical Lighthouse Tower + 5 Panes + Flag + Smoke
-  const towerLower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.22, 3.0, 16), stoneMat);
-  towerLower.position.y = 2.85;
-  const towerBand = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.95, 1.2, 16), bandMat);
-  towerBand.position.y = 4.9;
-  const towerUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.8, 16), stoneMat);
-  towerUpper.position.y = 5.85;
-  const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.02, 0.24, 16), roofMat);
-  gallery.position.y = 6.25;
-  const domeRoof = new THREE.Mesh(new THREE.ConeGeometry(0.96, 1.25, 16), roofMat);
-  domeRoof.position.y = 7.75;
+  // Tapered Stone Lighthouse Tower + 3 Charcoal Bands + Iron Gallery + 5 Mullion Panes (lighthouse.gd)
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.42, 0.65, 14), stoneMat);
+  plinth.position.y = 1.35;
+  const towerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.22, 3.9, 14), stoneMat);
+  towerShaft.position.y = 3.6;
+  group.add(plinth, towerShaft);
+  for (const [br, by] of [[1.19, 2.35], [1.09, 3.65], [0.99, 4.95]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(br, br, 0.2, 14), bandMat);
+    b.position.y = by;
+    group.add(b);
+  }
+  const tDoor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, 0.22), woodMat);
+  tDoor.position.set(0, 1.85, 1.15);
+  group.add(tDoor);
+  const towerWinMat = new THREE.MeshBasicMaterial({ color: 0xffd675 });
+  for (const [wx, wy, wz] of [[-0.38, 2.95, 1.02], [0.35, 3.95, 0.93], [-0.15, 4.65, 0.93]]) {
+    const tw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.14), towerWinMat);
+    tw.position.set(wx, wy, wz);
+    tw.lookAt(0, wy, 0);
+    group.add(tw);
+  }
+  const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.38, 0.18, 16), ironMat);
+  gallery.position.y = 5.58;
+  const railRing = new THREE.Mesh(new THREE.TorusGeometry(1.29, 0.05, 8, 18), ironMat);
+  railRing.rotation.x = PI / 2;
+  railRing.position.y = 6.02;
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.22, 12), ironMat);
+  lampBase.position.y = 5.74;
+  const lampCap = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.18, 12), ironMat);
+  lampCap.position.y = 7.46;
+  const domeRoof = new THREE.Mesh(new THREE.ConeGeometry(1.02, 1.15, 16), roofMat);
+  domeRoof.position.y = 8.02;
   const roofFlag = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 4), new THREE.MeshBasicMaterial({ color: 0xe63946 }));
   roofFlag.rotation.z = -PI / 2;
-  roofFlag.position.set(0.38, 8.38, 0);
-  group.add(towerLower, towerBand, towerUpper, gallery, domeRoof, roofFlag);
+  roofFlag.position.set(0.38, 8.65, 0);
+  group.add(gallery, railRing, lampBase, lampCap, domeRoof, roofFlag);
 
   const lampCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
   const lampCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), lampCoreMat);
@@ -351,20 +375,29 @@ export function createWatchScene(scene) {
     kelpMeshes.push(km);
   }
 
-  // Boss Tentacles + Leviathan Head
+  // Boss Tentacles + Leviathan Head (Real Godot kraken_tentacle.glb & kraken_head.glb with fallback)
   const bossGroup = new THREE.Group();
   group.add(bossGroup);
   const tentMeshes = [];
   const tentMat = new THREE.MeshStandardMaterial({ color: 0x2a142d, roughness: 0.68 });
   for (let i = 0; i < 4; i++) {
     const tg = new THREE.Group();
+    const fallbackGroup = new THREE.Group();
     const segs = [];
     for (let s = 0; s < 5; s++) {
       const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - s * 0.08, 0.72 - s * 0.08, 1.5, 10), tentMat);
       seg.position.y = 0.7 + s * 1.3;
-      tg.add(seg);
+      fallbackGroup.add(seg);
       segs.push(seg);
     }
+    tg.add(fallbackGroup);
+    const glbWrap = new THREE.Group();
+    tg.add(glbWrap);
+    attachGodotModel(glbWrap, 'kraken_tentacle', (model) => {
+      fallbackGroup.visible = false;
+      model.scale.set(2.2, 2.55, 2.2);
+      model.position.set(0, -17.5, 0);
+    });
     const boil = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 10), new THREE.MeshBasicMaterial({ color: 0xd6336c }));
     boil.position.y = 3.2;
     tg.add(boil);
@@ -372,6 +405,7 @@ export function createWatchScene(scene) {
     tentMeshes.push({ tg, segs, boil });
   }
   const headGroup = new THREE.Group();
+  const headFallback = new THREE.Group();
   const krakenBody = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 1), new THREE.MeshStandardMaterial({ color: 0x261228, roughness: 0.65 }));
   krakenBody.scale.set(1.1, 1.35, 1.0);
   const crownGlow = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), new THREE.MeshBasicMaterial({ color: 0xff3d84 }));
@@ -379,7 +413,15 @@ export function createWatchScene(scene) {
   const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc040 }));
   eyeL.position.set(-1.1, 0.3, 2.05);
   const eyeR = eyeL.clone(); eyeR.position.x = 1.1;
-  headGroup.add(krakenBody, crownGlow, eyeL, eyeR);
+  headFallback.add(krakenBody, crownGlow, eyeL, eyeR);
+  headGroup.add(headFallback);
+  const headGlb = new THREE.Group();
+  headGroup.add(headGlb);
+  attachGodotModel(headGlb, 'kraken_head', (model) => {
+    headFallback.visible = false;
+    model.scale.setScalar(1.45);
+    model.position.y = -1.2;
+  });
   headGroup.visible = false;
   bossGroup.add(headGroup);
 
@@ -424,6 +466,18 @@ export function createWatchScene(scene) {
       eye.position.set(0, 0.25, rad * 0.9);
       grp.add(dome, eye);
     }
+    // Upgrade seamlessly to real sculpted Godot .glb model once loaded
+    attachGodotModel(grp, c.kind, (model) => {
+      // Auto-normalize creature GLB size if huge/tiny relative to collider radius
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const desired = (c.kind === 'mossback' ? 2.4 : c.kind === 'skitter' ? 1.25 : c.kind === 'ray' ? 2.6 : 1.9);
+      if (maxDim < desired * 0.45 || maxDim > desired * 2.2) {
+        model.scale.multiplyScalar(desired / maxDim);
+      }
+    });
     return grp;
   }
 
@@ -447,7 +501,7 @@ export function createWatchScene(scene) {
   function syncSet(map, items, factory) {
     const alive = new Set(items);
     for (const [k, m] of map.entries()) {
-      if (!alive.has(k)) { group.remove(m); map.delete(k); }
+      if (!alive.has(k)) { disposeGodotObject(m); group.remove(m); map.delete(k); }
     }
     for (const it of items) {
       if (!map.has(it)) {
@@ -458,7 +512,11 @@ export function createWatchScene(scene) {
     }
   }
 
+  let _lastT = 0;
   function update(g, camera, sunLight, ambLight, t) {
+    const dt = _lastT > 0 ? Math.min(0.05, Math.max(0.001, t - _lastT)) : 0.016;
+    _lastT = t;
+    updateGodotMixers(dt);
     const dw = g.watch;
     const sideT = dw.sideT;
     const dawn = dw.dawnT;
