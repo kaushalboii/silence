@@ -1,6 +1,8 @@
 *.har
 *.zip
 last-light-copy-*/
+.godot/
+build/
 node_modules/
 source/node_modules/
 .DS_Store

@@ -1,36 +1,26 @@
 # SILENCE
 
-**Hold the light until dawn.** Guard the lonely offshore lighthouse through stormy nights, swing between surface storm and the underwater trench, salvage floating flotsam for lamp upgrades, and confront the Kraken beneath the waves.
+> *Things are coming for the light. Keep it burning until dawn.*
 
-**Live URL: [kaushalboii.github.io/silence](https://kaushalboii.github.io/silence/)**
+**SILENCE** is a pure **Godot 4.5.2 (`gl_compatibility`)** 3D lighthouse horror defense game recreated from `last-light-copy`.
 
-![SILENCE Title Screen](.github/screenshots/silence-title.png)
-
-## Controls & Gameplay
-- **Aim & Sweep Beam:** Move mouse cursor to direct the lighthouse searchlight beam across the ocean, sky, and trench.
-- **Hold Left Click:** Ignite full Sunfire Burn to obliterate horrors and smash floating barrels/crates/rafts/chests (drains Oil, refills on release; sputtering lock clears at 25% oil).
-- **`[Space]`:** Swing camera smoothly between `55°` storm overview and `0°` underwater trench cutaway to burn submerged horrors and sinking crates.
-- **`[Esc]`:** Return to the title screen.
-
-## Campaign Screenshots
-
-| Guided Watch (`Tutorial`) | Underwater Trench (`[Space]`) | The Kraken (`Night III Boss`) |
-|---|---|---|
-| ![Tutorial](.github/screenshots/silence-tutorial.png) | ![Underwater](.github/screenshots/silence-underwater.png) | ![Kraken](.github/screenshots/silence-kraken.png) |
+## Opening & Running in Godot
+1. Install **Godot 4.5.2** (Standard / GDScript edition).
+2. Open [`project.godot`](project.godot) in the Godot Project Manager.
+3. Press **F5** (Play Project) to launch `res://scenes/main.tscn`.
 
 ## Project Structure
 
 ```text
 silence/
-├── index.html             # Fullscreen SILENCE menu, minimal HUD, Dawn Summary & Victory/Game-Over overlays
-├── lib/                   # Self-hosted Three.js r172, GLTFLoader, DRACOLoader, SkeletonUtils & Draco WASM
+├── project.godot          # Godot 4.5.2 configuration ("SILENCE", gl_compatibility, beam shader globals)
+├── LICENSES.txt           # Asset & font attribution
 ├── assets/
-│   ├── silence_title.jpg  # SILENCE maritime key art & title screen illustration
-│   └── godot/             # 3D sculpted .glb models & PBR textures (albedo, emission, roughness)
-└── src/
-    ├── godotAssets.js     # Async GLTF/DRACO loader, PBR material binding & AnimationMixer manager
-    ├── sim.js             # Nights 0–3 state machine, beam burn math, oil sputter, flotsam & Kraken boss
-    ├── scene3d.js         # Ocean shader, crag island, lighthouse tower, volumetric beam cone & GLB sync
-    ├── audio.js           # Procedural Web Audio surf, hiss, thunder, crack, whoosh & dawn chords
-    └── main.js            # WebGL loop, input handling, HUD sync & outcomes
+│   ├── fonts/             # NotoSans-Bold, NotoEmoji, NotoSansSymbols2 & default_font.tres
+│   ├── models/            # 10 Draco-compressed .glb creature, boss tentacle & Kraken head meshes
+│   └── textures/          # PBR albedo/emission/roughness maps & SILENCE title artwork
+├── pillowfort/            # Web/local storage & gamepad autoload singletons
+├── scenes/                # main.tscn, abyssal_maw.tscn, shadow_eel.tscn
+├── scripts/               # Full GDScript gameplay, lighthouse, beam controller, Kraken & HUD
+└── shaders/               # 19 custom GLSL canvas & spatial shaders (sea surface, beam wedge, sky, title)
 ```
