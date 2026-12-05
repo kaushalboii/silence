@@ -3,84 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>TIDEBOUND: The Silent Reliquary</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1420'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f4b942' stroke-width='2'/%3E%3Cpolygon points='16,6 19,16 16,26 13,16' fill='%2348cae4'/%3E%3C/svg%3E">
+<title>TIDEBOUND: The Silent Reliquary (Pixel Edition)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b1420'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23f4b942' stroke-width='2'/%3E%3Crect x='7' y='4' width='2' height='8' fill='%2348cae4'/%3E%3Crect x='4' y='7' width='8' height='2' fill='%2348cae4'/%3E%3C/svg%3E">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <style>
-:root{--bg:#08101a;--pan:rgba(9,16,26,.84);--ink:#f5efe0;--mut:#9fb4ca;--gold:#f4b942;--cy:#48cae4;--red:#e63946;--ok:#52b788;--bd:rgba(244,185,66,.32)}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+:root{--bg:#09101a;--pan:#101b2b;--pan2:#17273c;--ink:#f5efe0;--mut:#9fb4ca;--gold:#f4b942;--cy:#48cae4;--red:#e63946;--ok:#52b788;--bd:#d99f2b}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;border-radius:0!important}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Courier New",Consolas,ui-monospace,monospace;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 
-/* Title Screen featuring real prologue art */
-#title{position:fixed;inset:0;z-index:40;background:linear-gradient(100deg,rgba(6,11,19,.95) 0%,rgba(6,11,19,.78) 48%,rgba(6,11,19,.35) 100%),url('./assets/story/prologue-wreck.jpg') center/cover no-repeat;display:flex;align-items:center;padding:clamp(24px,6vw,72px);transition:opacity .45s}
+/* Crisp 16-Bit Pixel RPG Frame */
+.pxBox{background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,0 4px 0 #050910}
+
+/* Title Screen featuring live 3D pixel island behind + pixel castaway emblem */
+#title{position:fixed;inset:0;z-index:40;background:linear-gradient(96deg,rgba(8,14,24,.94) 0%,rgba(8,14,24,.76) 46%,rgba(8,14,24,.22) 100%);display:flex;align-items:center;padding:clamp(20px,6vw,68px);transition:opacity .4s}
 #title.off{opacity:0;pointer-events:none}
-.tcol{max-width:520px;display:flex;flex-direction:column;gap:16px}
-.teye{font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;color:var(--cy);text-transform:uppercase}
-.tcol h1{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:.06em;line-height:1.05;color:var(--gold);text-shadow:0 6px 28px rgba(0,0,0,.85)}
-.tcol p{font-size:14px;line-height:1.65;color:#dbe6f0}
-.tmeta{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cbe4f8;border-left:3px solid var(--gold);padding-left:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:10px 18px;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(16,28,44,.88);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
-.btn:hover{transform:translateY(-1px);border-color:var(--cy);background:rgba(24,43,66,.96)}
-.btn.prim{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#fbbf24;color:#fff;box-shadow:0 8px 26px rgba(245,158,11,.36)}
+.tcol{max-width:540px;display:flex;flex-direction:column;gap:14px;background:rgba(12,21,34,.92);border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070c14,8px 8px 0 #04070d;padding:24px}
+.teye{font:700 11px monospace;letter-spacing:.18em;color:var(--cy);text-transform:uppercase}
+.tHead{display:flex;align-items:center;gap:14px}
+#titleSprites{image-rendering:pixelated;border:2px solid var(--gold);background:#091422;flex-shrink:0}
+.tcol h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:.04em;line-height:1.05;color:var(--gold);text-shadow:3px 3px 0 #05080f}
+.tcol p{font-size:13px;line-height:1.55;color:#dbe6f0}
+.tmeta{font:700 11.5px/1.45 monospace;color:#8be9fd;border-left:4px solid var(--gold);padding-left:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid #527094;padding:10px 16px;font:700 12px monospace;background:var(--pan2);color:var(--ink);cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 4px 0 #060a10;text-transform:uppercase;letter-spacing:.06em}
+.btn:hover{border-color:var(--cy);background:#1f3452;transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 4px 0 #663400}
+.btn.prim:hover{background:#ea8c15}
 
-/* Guided RPG HUD */
+/* Guided Pixel RPG HUD */
 #hud{position:fixed;inset:0;z-index:12;pointer-events:none;display:none}
 body.play #hud{display:block}
+#popLayer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.popTxt{position:absolute;transform:translate(-50%,-50%);font:900 13px monospace;text-shadow:2px 2px 0 #090d14,-1px -1px 0 #090d14,1px -1px 0 #090d14,-1px 1px 0 #090d14;white-space:nowrap}
 
 /* Top-Left Quest Banner */
-.quest{position:fixed;top:16px;left:16px;width:min(340px,calc(100vw - 32px));background:var(--pan);backdrop-filter:blur(10px);border:1px solid var(--bd);border-left:3px solid var(--gold);border-radius:10px;padding:10px 13px;pointer-events:auto;box-shadow:0 10px 28px rgba(0,0,0,.5)}
-.qtop{display:flex;justify-content:space-between;font:700 10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold);letter-spacing:.12em}
-.qtitle{font-size:14px;font-weight:700;color:#fff;margin:3px 0}
-.qhint{font-size:12px;color:#cde0f2;line-height:1.4}
-.qdist{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cy);margin-top:4px}
+.quest{position:fixed;top:14px;left:14px;width:min(344px,calc(100vw - 28px));background:var(--pan);border:2px solid var(--gold);border-left:5px solid var(--gold);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:9px 12px;pointer-events:auto}
+.qtop{display:flex;justify-content:space-between;font:700 10.5px monospace;color:var(--gold);letter-spacing:.08em}
+.qtitle{font-size:14px;font-weight:900;color:#fff;margin:3px 0;text-shadow:2px 2px 0 #05080d}
+.qhint{font-size:12px;color:#cde0f2;line-height:1.38}
+.qdist{font:700 11px monospace;color:var(--cy);margin-top:4px}
 
-/* Top-Center Compass Strip (img_35 style) */
-.compassWrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);width:min(380px,46vw);height:34px;background:var(--pan);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:99px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-#compStrip{position:relative;width:100%;height:100%;font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut)}
-.cmk{position:absolute;top:9px;transform:translateX(-50%);letter-spacing:.08em}
-.cmk.card{color:#fff}
-#compStar{position:absolute;top:5px;width:20px;height:20px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#fde68a,#f59e0b);color:#1a1004;display:grid;place-items:center;font-size:12px;font-weight:900;box-shadow:0 0 12px var(--gold)}
+/* Top-Center Pixel Compass Strip */
+.compassWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(360px,44vw);height:32px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,4px 4px 0 #04070c;overflow:hidden;display:flex;align-items:center}
+#compStrip{position:relative;width:100%;height:100%;font:700 11px monospace;color:var(--mut)}
+.cmk{position:absolute;top:7px;transform:translateX(-50%);letter-spacing:.08em}
+.cmk.card{color:#fff;font-weight:900}
+#compStar{position:absolute;top:4px;width:20px;height:20px;transform:translateX(-50%);background:var(--gold);border:2px solid #fff3c4;color:#1a1004;display:grid;place-items:center;font-size:12px;font-weight:900;box-shadow:2px 2px 0 #05080f}
 
-/* Top-Right Minimap */
-.mapBox{position:fixed;top:16px;right:16px;background:var(--pan);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:12px;padding:7px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
-#minimap{width:136px;height:136px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#091d2c}
-.mmeta{font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe2f4;display:flex;gap:8px}
+/* Top-Right Pixel Minimap */
+.mapBox{position:fixed;top:14px;right:14px;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+#minimap{width:136px;height:136px;border:2px solid #354e6b;background:#091d2c;image-rendering:pixelated;image-rendering:crisp-edges}
+.mmeta{font:700 10px monospace;color:#cfe2f4;display:flex;gap:8px}
 
 /* Center-Bottom Floating [E] Prompt & Toast */
-#prompt{position:fixed;left:50%;bottom:106px;transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:rgba(12,20,32,.92);border:1px solid var(--gold);color:#fde68a;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;opacity:0;transition:opacity .15s;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#prompt{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);padding:7px 14px;background:#111c2b;border:2px solid var(--gold);box-shadow:4px 4px 0 #04070c;color:#fde68a;font:700 12px monospace;opacity:0;transition:opacity .12s}
 #prompt.on{opacity:1}
-#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:9px 18px;border-radius:10px;background:rgba(9,16,26,.94);border:1px solid var(--cy);color:#e6f7ff;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;opacity:0;transition:opacity .2s;max-width:520px;text-align:center}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);padding:8px 14px;background:#0e1928;border:2px solid var(--cy);box-shadow:4px 4px 0 #04070c;color:#e6f7ff;font:700 12px monospace;opacity:0;transition:opacity .18s;max-width:520px;text-align:center}
 #toast.on{opacity:1}
 
-/* Bottom Bar: Hotbar + Survival Bars */
-.botBar{position:fixed;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;pointer-events:none}
-.hotbar{pointer-events:auto;display:flex;gap:7px;flex-wrap:wrap;background:var(--pan);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:12px;padding:7px}
-.slot{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--ink);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:all .12s}
-.slot kbd{background:rgba(244,185,66,.2);color:var(--gold);padding:2px 5px;border-radius:4px;font-weight:800}
-.slot:hover{border-color:var(--cy);background:rgba(56,189,248,.16);transform:translateY(-1px)}
-.slot.prim{background:linear-gradient(135deg,#d97706,#b45309);border-color:#fbbf24}
-.slot.prim kbd{background:rgba(0,0,0,.3);color:#fff}
-.stats{pointer-events:auto;background:var(--pan);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:12px;padding:9px 13px;display:flex;flex-direction:column;gap:5px;min-width:230px}
-.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 10.5px ui-monospace,SFMono-Regular,Menlo,monospace}
-.sbar{flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
-.sbar>i{display:block;height:100%;transition:width .18s}
-.resRow{display:flex;gap:9px;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#d6e3f0;padding-top:2px;flex-wrap:wrap}
+/* Bottom Pixel Hotbar & Segmented Survival Bars */
+.botBar{position:fixed;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;pointer-events:none}
+.hotbar{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:6px}
+.slot{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#1a2b42;border:2px solid #446285;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 3px 0 #060a10;color:var(--ink);font:700 11px monospace;cursor:pointer}
+.slot kbd{background:#0b1420;border:1px solid var(--gold);color:var(--gold);padding:1px 5px;font-weight:900}
+.slot:hover{border-color:var(--cy);background:#233a59}
+.slot:active{transform:translateY(2px);box-shadow:none}
+.slot.prim{background:#d97706;border-color:#fde68a;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 3px 0 #5e2d00}
+.slot.prim kbd{background:#7c3a03;border-color:#fde68a;color:#fff}
+
+.stats{pointer-events:auto;background:var(--pan);border:2px solid var(--bd);box-shadow:inset 0 0 0 2px #070d16,5px 5px 0 #04070c;padding:8px 12px;display:flex;flex-direction:column;gap:5px;min-width:254px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 10.5px monospace}
+.slbl{display:inline-flex;align-items:center;gap:5px;min-width:64px}
+.sbar{flex:1;height:10px;background:#08101a;border:2px solid #2b4059;overflow:hidden;position:relative}
+.sbar>i{display:block;height:100%;transition:width .15s;background-image:repeating-linear-gradient(90deg,transparent 0 6px,rgba(0,0,0,.28) 6px 8px)}
+.resRow{display:flex;gap:10px;font:700 11px monospace;color:#d6e3f0;padding-top:3px;border-top:2px solid #1c2d42;flex-wrap:wrap}
+.resRow span{display:inline-flex;align-items:center;gap:4px}
 .resRow b{color:var(--gold)}
 
 /* Story Cutscene, Portrait Dialogue & Modals */
-#overlay{position:fixed;inset:0;z-index:30;background:rgba(4,8,14,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px}
+#overlay{position:fixed;inset:0;z-index:30;background:rgba(4,8,14,.84);display:none;align-items:center;justify-content:center;padding:18px}
 #overlay.on{display:flex}
-.cardModal{width:min(640px,100%);max-height:90vh;overflow-y:auto;background:#0a131f;border:1px solid var(--bd);border-radius:14px;box-shadow:0 28px 80px rgba(0,0,0,.85);overflow:hidden;display:flex;flex-direction:column}
-.cutArt{width:100%;height:260px;object-fit:cover;border-bottom:1px solid var(--bd)}
-.cardBody{padding:20px;display:flex;flex-direction:column;gap:12px}
-.cardBody h2{font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold);letter-spacing:.12em}
-.cardBody p{font-size:13.5px;line-height:1.6;color:#dbe6f2}
+.cardModal{width:min(640px,100%);max-height:90vh;overflow-y:auto;background:#0d1726;border:3px solid var(--gold);box-shadow:inset 0 0 0 3px #070d16,10px 10px 0 #03060b;display:flex;flex-direction:column}
+.cutArt{width:100%;height:240px;object-fit:cover;border-bottom:3px solid var(--gold);image-rendering:pixelated}
+.cardBody{padding:18px;display:flex;flex-direction:column;gap:12px}
+.cardBody h2{font:900 15px monospace;color:var(--gold);letter-spacing:.1em;text-shadow:2px 2px 0 #05080f}
+.cardBody p{font-size:13.5px;line-height:1.55;color:#dbe6f2}
 .dlgHead{display:flex;gap:14px;align-items:center}
-.dlgHead img{width:84px;height:84px;border-radius:12px;border:2px solid var(--gold);image-rendering:pixelated}
+.dlgHead img{width:80px;height:80px;border:3px solid var(--gold);box-shadow:4px 4px 0 #05080f;image-rendering:pixelated}
 .choices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.icard{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.icard{background:#132134;border:2px solid #355070;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
 </style>
 </head>
 <body>
@@ -88,28 +101,34 @@ body.play #hud{display:block}
 
 <div id="title">
   <div class="tcol">
-    <div class="teye">TIDEBOUND · VERSION 2.0 // REAL-TIME 24H SANCTUARY</div>
-    <h1>TIDEBOUND:<br>The Silent Reliquary</h1>
-    <p>Centuries after four pirate lords shattered the Tide-Seals, cartographer Rowan wakes shipwrecked on an uncharted sanctuary. Build a home with fellow castaways, uncover the Tidekeepers' secret, capture The Black Gull, and command the seas.</p>
+    <div class="teye">TIDEBOUND · 16-BIT HD-2D PIXEL EDITION // LIVE 24H CLOCK</div>
+    <div class="tHead">
+      <canvas id="titleSprites" width="96" height="64"></canvas>
+      <h1>TIDEBOUND:<br>The Silent Reliquary</h1>
+    </div>
+    <p>Explore a crisp pixel-art tropical sanctuary synced to your real 24-hour clock. Gather supplies, rescue fellow castaways, uncover the Tidekeepers' ruins, defeat Captain Vane, and sail infinite seas.</p>
     <div class="tmeta" id="tMeta">Checking local time…</div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <button class="btn prim" id="startBtn">BEGIN VOYAGE</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn prim" id="contBtn" style="display:none">CONTINUE VOYAGE</button>
+      <button class="btn prim" id="startBtn">BEGIN NEW VOYAGE</button>
     </div>
   </div>
 </div>
 
 <div id="hud">
+  <div id="popLayer"></div>
+
   <div class="quest">
-    <div class="qtop"><span id="qAct">PROLOGUE</span><span id="qClock">DAY 1 · 12:00</span></div>
+    <div class="qtop"><span id="qAct">PROLOGUE</span><span id="qClock">DAY 01 · 12:00</span></div>
     <div class="qtitle" id="qTitle">Find Shelter</div>
     <div class="qhint" id="qHint">Follow the Golden Beacon to gather supplies.</div>
-    <div class="qdist" id="qDist">Target: 12 m</div>
+    <div class="qdist" id="qDist">Objective: 12 m</div>
   </div>
 
   <div class="compassWrap"><div id="compStrip"></div></div>
 
   <div class="mapBox">
-    <canvas id="minimap" width="136" height="136"></canvas>
+    <canvas id="minimap" width="68" height="68"></canvas>
     <div class="mmeta"><span id="mRegion">Oakhaven</span><span id="mSeals">Seals 0/4</span></div>
   </div>
 
@@ -118,7 +137,7 @@ body.play #hud{display:block}
 
   <div class="botBar">
     <div class="hotbar">
-      <button class="slot" id="bInteract"><kbd>E</kbd> Interact</button>
+      <button class="slot" id="bInteract"><kbd>E</kbd> Gather/Talk</button>
       <button class="slot prim" id="bAttack"><kbd>SPC</kbd> Attack</button>
       <button class="slot" id="bEat"><kbd>F</kbd> Eat</button>
       <button class="slot" id="bCraft"><kbd>C</kbd> Craft</button>
@@ -128,9 +147,18 @@ body.play #hud{display:block}
       <button class="slot" id="bMap"><kbd>M</kbd> Map</button>
     </div>
     <div class="stats">
-      <div class="srow"><span>HP</span><div class="sbar"><i id="sHp" style="background:#e63946;width:100%"></i></div></div>
-      <div class="srow"><span>HUNGER</span><div class="sbar"><i id="sHun" style="background:#f4b942;width:90%"></i></div></div>
-      <div class="srow"><span>WARMTH</span><div class="sbar"><i id="sWrm" style="background:#48cae4;width:92%"></i></div></div>
+      <div class="srow">
+        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="1" y="1" width="2" height="2" fill="#e63946"/><rect x="5" y="1" width="2" height="2" fill="#e63946"/><rect x="0" y="2" width="8" height="2" fill="#e63946"/><rect x="1" y="4" width="6" height="2" fill="#e63946"/><rect x="3" y="6" width="2" height="1" fill="#e63946"/></svg>HP</span>
+        <div class="sbar"><i id="sHp" style="background-color:#e63946;width:100%"></i></div>
+      </div>
+      <div class="srow">
+        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="2" fill="#52b788"/><rect x="1" y="2" width="6" height="5" fill="#f4b942"/><rect x="2" y="3" width="2" height="2" fill="#fde68a"/></svg>FOOD</span>
+        <div class="sbar"><i id="sHun" style="background-color:#f4b942;width:90%"></i></div>
+      </div>
+      <div class="srow">
+        <span class="slbl"><svg width="12" height="12" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="3" fill="#48cae4"/><rect x="2" y="3" width="4" height="4" fill="#00b4d8"/><rect x="3" y="4" width="2" height="2" fill="#caf0f8"/></svg>WARM</span>
+        <div class="sbar"><i id="sWrm" style="background-color:#48cae4;width:92%"></i></div>
+      </div>
       <div class="resRow" id="resRow"></div>
     </div>
   </div>

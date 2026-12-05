@@ -4,13 +4,13 @@
 import * as THREE from '../lib/three.module.min.js';
 
 const KEYS = [
-  { h: 0.0,  name: 'Midnight', sky: 0x070d1a, fog: 0x0a1324, sun: 0x4b6ba8, sunI: 0.45, amb: 0x1a2844, ambI: 0.55 },
-  { h: 5.5,  name: 'Dawn',     sky: 0x3b355c, fog: 0xd9805b, sun: 0xff9e66, sunI: 1.55, amb: 0x5c475e, ambI: 0.72 },
-  { h: 8.5,  name: 'Morning',  sky: 0x4e96db, fog: 0x9ecce8, sun: 0xfff1d6, sunI: 2.35, amb: 0x6b8ba8, ambI: 0.85 },
-  { h: 13.0, name: 'Midday',   sky: 0x3a88d8, fog: 0x8cc8ec, sun: 0xfff9eb, sunI: 2.65, amb: 0x769bb8, ambI: 0.92 },
-  { h: 17.6, name: 'Sunset',   sky: 0x2d2952, fog: 0xe27246, sun: 0xff7b3b, sunI: 1.85, amb: 0x66404a, ambI: 0.75 },
-  { h: 20.5, name: 'Night',    sky: 0x081020, fog: 0x0c182e, sun: 0x5c80c4, sunI: 0.52, amb: 0x1c2b4a, ambI: 0.58 },
-  { h: 24.0, name: 'Midnight', sky: 0x070d1a, fog: 0x0a1324, sun: 0x4b6ba8, sunI: 0.45, amb: 0x1a2844, ambI: 0.55 },
+  { h: 0.0,  name: 'Midnight', sky: 0x0a1529, fog: 0x10203b, sun: 0x6c92d4, sunI: 0.85, amb: 0x2f4b78, ambI: 0.95 },
+  { h: 5.5,  name: 'Dawn',     sky: 0x3b355c, fog: 0xd9805b, sun: 0xff9e66, sunI: 1.65, amb: 0x5c475e, ambI: 0.92 },
+  { h: 8.5,  name: 'Morning',  sky: 0x4e96db, fog: 0x9ecce8, sun: 0xfff1d6, sunI: 2.35, amb: 0x6b8ba8, ambI: 0.98 },
+  { h: 13.0, name: 'Midday',   sky: 0x3a88d8, fog: 0x8cc8ec, sun: 0xfff9eb, sunI: 2.65, amb: 0x769bb8, ambI: 1.05 },
+  { h: 17.6, name: 'Sunset',   sky: 0x382b5c, fog: 0xe87b4a, sun: 0xff8442, sunI: 1.95, amb: 0x784b54, ambI: 0.96 },
+  { h: 20.5, name: 'Night',    sky: 0x0c182e, fog: 0x132440, sun: 0x769ce0, sunI: 0.90, amb: 0x324f7d, ambI: 0.98 },
+  { h: 24.0, name: 'Midnight', sky: 0x0a1529, fog: 0x10203b, sun: 0x6c92d4, sunI: 0.85, amb: 0x2f4b78, ambI: 0.95 },
 ];
 
 const cA = new THREE.Color(), cB = new THREE.Color();

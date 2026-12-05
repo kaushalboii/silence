@@ -1,6 +1,6 @@
 // ============================================================================
-// Procedural PBR Materials (verdant-reliquary style): World-Space Noise,
-// Derivative Micro-Bump, Moss Blending, Animated Waterfall & 24h Sky Dome
+// Pixel-Art HD-2D Materials: NearestFilter Tile Textures, Quantized World-Space
+// Pixel Shading, Pixelated 24h Sky Dome & Animated Pixel Waterfall
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 
@@ -12,6 +12,74 @@ export const SHARED_U = {
   uSunCol: { value: new THREE.Color(0xfff4dc) },
   uIsNight: { value: 0 },
 };
+
+const texCache = {};
+export function createPixelTileTex(kind, rx = 1, ry = 1) {
+  const key = `${kind}_${rx}_${ry}`;
+  if (texCache[key]) return texCache[key];
+
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+
+  if (kind === 'terrain') {
+    // Neutral luminance tile multiplied by sand/grass/rock vertex colors
+    px(0, 0, 16, 16, '#dcdcdc');
+    for (let i = 0; i < 24; i++) {
+      const gx = (i * 7 + 3) % 16, gy = (i * 11 + 5) % 16;
+      px(gx, gy, 1, 1, i % 3 === 0 ? '#ffffff' : '#b8b8b8');
+      if (i % 4 === 0) px((gx + 1) % 16, gy, 1, 1, '#c8c8c8');
+    }
+    // Crisp grass blade / pebble tufts
+    for (const [x, y] of [[2, 3], [9, 6], [5, 12], [13, 10]]) {
+      px(x, y, 1, 2, '#9a9a9a');
+      px(x + 1, y - 1, 1, 1, '#efefef');
+    }
+  } else if (kind === 'stone') {
+    px(0, 0, 16, 16, '#82897f');
+    // Staggered chiseled stone masonry courses
+    px(0, 0, 16, 1, '#3d423b');
+    px(0, 8, 16, 1, '#3d423b');
+    px(7, 1, 1, 7, '#3d423b');
+    px(15, 9, 1, 7, '#3d423b');
+    px(1, 1, 5, 1, '#a7afa3');
+    px(8, 9, 6, 1, '#a7afa3');
+    // Pixel moss tufts
+    px(2, 1, 3, 2, '#49733c');
+    px(11, 8, 3, 2, '#49733c');
+  } else if (kind === 'wood') {
+    px(0, 0, 16, 16, '#7f5539');
+    for (let y = 0; y < 16; y += 4) {
+      px(0, y, 16, 1, '#432818');
+      px(0, y + 1, 16, 1, '#9c6644');
+      px((y * 3 + 2) % 14, y + 2, 1, 1, '#2b1b12');
+    }
+  } else if (kind === 'sail') {
+    px(0, 0, 16, 16, '#ede6d3');
+    px(0, 7, 16, 1, '#c9be9f');
+    px(7, 0, 1, 16, '#c9be9f');
+    px(1, 1, 5, 5, '#faf6eb');
+  } else if (kind === 'water') {
+    px(0, 0, 16, 16, '#c4ecf4');
+    px(2, 3, 5, 1, '#ffffff');
+    px(3, 4, 2, 1, '#e8fbff');
+    px(9, 10, 6, 1, '#ffffff');
+    px(1, 13, 3, 1, '#94d2df');
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(rx, ry);
+  texCache[key] = tex;
+  return tex;
+}
 
 const GLSL_NOISE = /* glsl */ `
 varying vec3 vWPos;
@@ -34,24 +102,13 @@ float n3(vec3 x) {
 }
 float fbm3(vec3 p) {
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * n3(p); p *= 2.03; a *= 0.5; }
+  for (int i = 0; i < 3; i++) { s += a * n3(p); p *= 2.03; a *= 0.5; }
   return s;
 }
 `;
 
-const FRAG_BUMP = /* glsl */ `
-vec3 bumpView(vec3 vp, vec3 n, float h, float str) {
-  vec3 dpdx = dFdx(vp), dpdy = dFdy(vp);
-  float dhdx = dFdx(h), dhdy = dFdy(h);
-  vec3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
-  float det = dot(dpdx, r1);
-  vec3 grad = sign(det) * (dhdx * r1 + dhdy * r2);
-  return normalize(abs(det) * n - str * grad);
-}
-`;
-
-export function patchPBR(mat, { scale = 0.8, bump = 0.25, moss = 0.0, wind = 0.0 } = {}) {
-  mat.customProgramCacheKey = () => `pbr_${scale}_${bump}_${moss}_${wind}`;
+export function patchPBR(mat, { scale = 0.8, moss = 0.0, wind = 0.0 } = {}) {
+  mat.customProgramCacheKey = () => `pxpbr_${scale}_${moss}_${wind}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = SHARED_U.uTime;
     sh.vertexShader = sh.vertexShader
@@ -64,7 +121,7 @@ export function patchPBR(mat, { scale = 0.8, bump = 0.25, moss = 0.0, wind = 0.0
           wp4 = instanceMatrix * wp4;
         #endif
         wp4 = modelMatrix * wp4;
-        ${wind > 0 ? `float wv = sin(uTime * 1.9 + wp4.x * 0.4 + wp4.z * 0.35) * ${wind.toFixed(3)} * max(0.0, transformed.y); wp4.x += wv; wp4.z += wv * 0.6;` : ''}
+        ${wind > 0 ? `float wv = floor(sin(uTime * 2.2 + wp4.x * 0.4 + wp4.z * 0.35) * 4.0) * 0.25 * ${wind.toFixed(3)} * max(0.0, transformed.y); wp4.x += wv;` : ''}
         vWPos = wp4.xyz;
         vec3 wn = objectNormal;
         #ifdef USE_INSTANCING
@@ -76,20 +133,15 @@ export function patchPBR(mat, { scale = 0.8, bump = 0.25, moss = 0.0, wind = 0.0
       );
 
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_NOISE}\n${FRAG_BUMP}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_NOISE}`)
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
-        float f1 = fbm3(vWPos * ${scale.toFixed(2)});
-        float f2 = n3(vWPos * ${(scale * 3.8).toFixed(2)});
-        diffuseColor.rgb *= (0.76 + 0.44 * f1) * (0.90 + 0.18 * f2);
-        ${moss > 0 ? `float mAmt = smoothstep(0.45, 0.82, normalize(vWNrm).y + f1 * 0.35 - 0.15) * ${moss.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.12) * (0.7 + 0.5 * f2), mAmt);` : ''}`
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        /* glsl */ `#include <normal_fragment_maps>
-        float bh = fbm3(vWPos * ${(scale * 2.4).toFixed(2)});
-        normal = bumpView(-vViewPosition, normal, bh, ${bump.toFixed(2)});`
+        // Snap procedural variation onto crisp pixel texel cells
+        vec3 qPos = floor(vWPos * 3.0) / 3.0;
+        float f1 = floor(fbm3(qPos * ${scale.toFixed(2)}) * 5.0) / 5.0;
+        diffuseColor.rgb *= (0.84 + 0.30 * f1);
+        ${moss > 0 ? `float mAmt = step(0.54, normalize(vWNrm).y + f1 * 0.28 - 0.1) * ${moss.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.42, 0.16), mAmt);` : ''}`
       );
   };
   return mat;
@@ -115,22 +167,29 @@ export function createSkyDome() {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y);
       }
-      float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vn(p); p *= 2.05; a *= 0.5; } return s; }
+      float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { s += a * vn(p); p *= 2.05; a *= 0.5; } return s; }
       void main() {
         vec3 d = normalize(vDir);
+        // Quantized 16-bit pixel sky bands
         float h = clamp(d.y * 0.9 + 0.12, 0.0, 1.0);
-        vec3 col = mix(uSkyHor, uSkyTop, pow(h, 0.62));
+        float qh = floor(h * 12.0) / 12.0;
+        vec3 col = mix(uSkyHor, uSkyTop, pow(qh, 0.65));
+
+        // Pixelated sun / moon disc
         float sd = max(dot(d, normalize(uSunDir)), 0.0);
-        col += uSunCol * pow(sd, 12.0) * 0.42;
-        col += uSunCol * smoothstep(0.996, 0.9994, sd) * 1.6;
-        if (d.y > 0.02) {
-          vec2 cuv = d.xz / (d.y + 0.22) * 1.4 + vec2(uTime * 0.012, uTime * 0.005);
-          float cl = smoothstep(0.46, 0.80, fbm(cuv)) * smoothstep(0.02, 0.28, d.y);
-          col = mix(col, mix(uSkyHor * 1.15, vec3(1.0), 0.35 - uIsNight * 0.28), cl * 0.58);
+        col += uSunCol * floor(pow(sd, 10.0) * 4.0) / 4.0 * 0.4;
+        if (sd > 0.996) col = uSunCol * 1.5;
+
+        // Chunky pixel-grid clouds
+        if (d.y > 0.03) {
+          vec2 cuv = floor((d.xz / (d.y + 0.24) * 1.8 + vec2(uTime * 0.012, uTime * 0.005)) * 12.0) / 12.0;
+          float cl = step(0.56, fbm(cuv)) * step(0.04, d.y);
+          col = mix(col, mix(uSkyHor * 1.12, vec3(0.98), 0.42 - uIsNight * 0.34), cl * 0.62);
         }
-        if (uIsNight > 0.5 && d.y > 0.08) {
-          float st = h21(floor(d.xz / (d.y + 0.1) * 140.0));
-          if (st > 0.994) col += vec3(0.85, 0.92, 1.0) * smoothstep(0.08, 0.35, d.y);
+        // Pixel stars at night
+        if (uIsNight > 0.5 && d.y > 0.06) {
+          float st = h21(floor(d.xz / (d.y + 0.1) * 90.0));
+          if (st > 0.991) col += vec3(0.92, 0.96, 1.0) * step(0.08, d.y);
         }
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -151,13 +210,16 @@ export function createWaterfallMat() {
       uniform float uTime;
       uniform vec3 uSunCol;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main() {
-        float flow = n(vec2(vUv.x * 11.0, vUv.y * 5.5 + uTime * 2.4)) * 0.6 + n(vec2(vUv.x * 22.0, vUv.y * 12.0 + uTime * 3.8)) * 0.4;
-        float foam = smoothstep(0.42, 0.85, flow) + smoothstep(0.18, 0.0, vUv.y) * 0.65;
-        vec3 col = mix(vec3(0.14, 0.56, 0.68), vec3(0.92, 0.98, 1.0), clamp(foam, 0.0, 1.0)) * (0.55 + 0.45 * uSunCol);
-        float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
-        gl_FragColor = vec4(col, clamp((0.55 + foam * 0.45) * edge, 0.0, 0.92));
+        // Discrete pixel waterfall streaks
+        vec2 puv = floor(vUv * vec2(14.0, 22.0)) / vec2(14.0, 22.0);
+        float flow = h(vec2(puv.x * 14.0, floor(puv.y * 22.0 + uTime * 7.5)));
+        float foam = step(0.62, flow) + step(puv.y, 0.14) * 0.85;
+        vec3 baseWater = vec3(0.16, 0.60, 0.74);
+        vec3 foamCol = vec3(0.92, 0.98, 1.0);
+        vec3 col = mix(baseWater, foamCol, clamp(foam, 0.0, 1.0)) * (0.62 + 0.38 * uSunCol);
+        float edge = step(0.07, puv.x) * step(puv.x, 0.93);
+        gl_FragColor = vec4(col, edge > 0.5 ? (foam > 0.5 ? 0.96 : 0.78) : 0.0);
       }`,
   });
 }

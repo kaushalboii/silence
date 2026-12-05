@@ -1,113 +1,86 @@
 // ============================================================================
-// Articulated 3D Characters (Rowan, Lyra, Kael, Maren, Toma, Vane, Pirates)
+// HD-2D Billboarded Pixel-Art Characters (Rowan, Companions, Pirates, Monsters)
+// Uses sprite-gen integer-pixel atlases + NearestFilter + dynamic shadows/bars
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { CHAR_SPECS } from './sprites.js';
+import { getCharacterAtlas, CHAR_SPECS } from './sprites.js';
+
+const shadowGeo = new THREE.CircleGeometry(0.55, 8);
+shadowGeo.rotateX(-Math.PI / 2);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x090d14, transparent: true, opacity: 0.44, depthWrite: false });
+const barBgMat = new THREE.MeshBasicMaterial({ color: 0x110e18, side: THREE.DoubleSide });
+const barFgGeo = new THREE.PlaneGeometry(1.12, 0.14);
 
 export function createCharacter3D(atlasKey) {
   const spec = CHAR_SPECS[atlasKey] || CHAR_SPECS.rowan;
+  const atlas = getCharacterAtlas(atlasKey);
+  const tex = atlas.createTexture();
+
   const g = new THREE.Group();
+  const scale = atlasKey === 'vane' ? 2.4 : spec.monster ? 1.85 : 2.15;
 
-  if (spec.monster) {
-    const bodyMat = new THREE.MeshStandardMaterial({ color: spec.coat, roughness: 0.6 });
-    const accMat = new THREE.MeshStandardMaterial({ color: spec.accent, emissive: spec.accent, emissiveIntensity: 0.5, roughness: 0.4 });
-    const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), bodyMat);
-    shell.scale.set(1.2, 0.72, 1.0); shell.position.y = 0.55; shell.castShadow = true;
-    g.add(shell);
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.10, 6, 6), accMat);
-      eye.position.set(s * 0.25, 0.72, -0.52);
-      g.add(eye);
-      for (let k = 0; k < 3; k++) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.6, 5), accMat);
-        leg.position.set(s * 0.68, 0.28, -0.3 + k * 0.3);
-        leg.rotation.z = -s * 0.65;
-        g.add(leg);
-      }
-    }
-    return {
-      group: g,
-      setState(mode, t) {
-        shell.position.y = 0.55 + Math.abs(Math.sin(t * 2)) * (mode === 1 ? 0.14 : 0.04);
-        shell.rotation.y = mode === 3 ? Math.sin(t * 6) * 0.3 : 0;
-      },
-    };
-  }
+  // Ground pixel shadow disc
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.position.y = 0.05;
+  g.add(shadow);
 
-  const coatMat = new THREE.MeshStandardMaterial({ color: spec.coat, roughness: 0.78 });
-  const accMat = new THREE.MeshStandardMaterial({ color: spec.accent, roughness: 0.65 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: spec.skin, roughness: 0.72 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: spec.hair, roughness: 0.85 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x241914, roughness: 0.85 });
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0xd9e2ec, metalness: 0.75, roughness: 0.25 });
+  // Camera-facing HD-2D Sprite Plane (receives 24h directional light + crisp albedo lift)
+  const mat = new THREE.MeshLambertMaterial({
+    map: tex,
+    emissive: new THREE.Color(0xd8e2ec),
+    emissiveMap: tex,
+    emissiveIntensity: 0.62,
+    alphaTest: 0.45,
+    transparent: false,
+    side: THREE.DoubleSide,
+  });
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(scale, scale), mat);
+  card.position.y = scale * 0.47;
+  g.add(card);
 
-  // Articulated rig
-  const legL = new THREE.Group(); legL.position.set(-0.14, 0.62, 0);
-  const legR = new THREE.Group(); legR.position.set(0.14, 0.62, 0);
-  for (const l of [legL, legR]) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.62, 7), bootMat);
-    m.position.y = -0.31; m.castShadow = true; l.add(m); g.add(l);
-  }
+  // Overhead HP bar (shown for enemies / bosses when damaged)
+  const hpGroup = new THREE.Group();
+  hpGroup.position.y = scale * 0.98 + 0.18;
+  hpGroup.visible = false;
+  const barBg = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.22), barBgMat);
+  const barFgMat = new THREE.MeshBasicMaterial({ color: 0xe63946, side: THREE.DoubleSide });
+  const barFg = new THREE.Mesh(barFgGeo, barFgMat);
+  barFg.position.z = 0.01;
+  hpGroup.add(barBg, barFg);
+  g.add(hpGroup);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.74, 8), coatMat);
-  torso.position.y = 0.98; torso.castShadow = true; g.add(torso);
-
-  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 8), accMat);
-  sash.position.y = 0.75; g.add(sash);
-
-  // Flowing explorer cloak on Rowan & Vane
-  let cape = null;
-  if (atlasKey === 'rowan' || atlasKey === 'vane') {
-    cape = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.82, 0.07), accMat);
-    cape.position.set(0, 0.92, 0.22); cape.rotation.x = 0.12; cape.castShadow = true;
-    g.add(cape);
-  }
-
-  const armL = new THREE.Group(); armL.position.set(-0.32, 1.24, 0);
-  const armR = new THREE.Group(); armR.position.set(0.32, 1.24, 0);
-  for (const a of [armL, armR]) {
-    const am = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.56, 6), coatMat);
-    am.position.y = -0.24; am.castShadow = true; a.add(am); g.add(a);
-  }
-
-  // Weapon / tool in right hand
-  if (spec.weapon === 'sword' || spec.weapon === 'cutlass') {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.88), metalMat);
-    blade.position.set(0, -0.46, -0.42); blade.castShadow = true;
-    armR.add(blade);
-  } else if (spec.weapon === 'axe') {
-    const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), bootMat);
-    haft.rotation.x = Math.PI / 2; haft.position.set(0, -0.45, -0.35);
-    armR.add(haft);
-  } else if (spec.weapon === 'staff') {
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.4, 6), bootMat);
-    st.position.set(0, -0.2, -0.15); armR.add(st);
-  }
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), skinMat);
-  head.position.y = 1.56; head.castShadow = true; g.add(head);
-
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hairMat);
-  hair.scale.set(1.02, 0.72, 1.05); hair.position.set(0, 1.65, 0.03); g.add(hair);
-
-  if (spec.hat === 'tricorn') {
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.24, 3), new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 }));
-    hat.position.y = 1.82; hat.castShadow = true; g.add(hat);
-  } else if (spec.hat === 'bandana') {
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xc1121f }));
-    band.position.y = 1.68; g.add(band);
-  }
+  let flashT = 0;
 
   return {
     group: g,
-    setState(mode, t) {
-      const walk = mode === 1 ? Math.sin(t) * 0.65 : 0;
-      const swing = (mode === 2 || mode === 3) ? Math.sin(t * 2.4) * 1.25 : 0;
-      legL.rotation.x = walk;
-      legR.rotation.x = -walk;
-      armL.rotation.x = -walk * 0.8;
-      armR.rotation.x = mode >= 2 ? -0.9 + swing : walk * 0.8;
-      if (cape) cape.rotation.x = 0.12 + (mode === 1 ? 0.22 + Math.sin(t * 2) * 0.08 : Math.sin(t * 0.5) * 0.05);
+    flash() { flashT = 0.18; },
+    setHP(hp, maxHp) {
+      if (!maxHp || hp >= maxHp) { hpGroup.visible = false; return; }
+      hpGroup.visible = true;
+      const pct = Math.max(0.05, Math.min(1, hp / maxHp));
+      barFg.scale.x = pct;
+      barFg.position.x = -(1 - pct) * 0.56;
+    },
+    setState(mode, t, camYaw = 0, entYaw = 0, dt = 0.016) {
+      const col = Math.floor(Math.max(0, t)) & 3;
+      const row = Math.max(0, Math.min(3, mode | 0));
+      tex.offset.set(col * 0.25, 0.75 - row * 0.25);
+
+      // Keep vertical billboard facing camera yaw cleanly
+      g.rotation.y = camYaw;
+
+      // Flip sprite left/right relative to camera view direction
+      const rel = Math.sin(entYaw - camYaw);
+      card.scale.x = rel < -0.08 ? -1 : 1;
+
+      if (flashT > 0) {
+        flashT = Math.max(0, flashT - dt);
+        mat.emissive.setHex(0xff3333);
+        mat.emissiveIntensity = 1.4;
+      } else {
+        mat.emissive.setHex(0xd8e2ec);
+        mat.emissiveIntensity = 0.62;
+      }
     },
   };
 }

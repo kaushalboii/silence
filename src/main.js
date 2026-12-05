@@ -1,5 +1,5 @@
 // ============================================================================
-// TIDEBOUND: THE SILENT RELIQUARY — Main Three.js Renderer, Cinematic & HUD
+// TIDEBOUND: The Silent Reliquary (16-Bit HD-2D Pixel Renderer & RPG HUD)
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { eval24hEnv, fmtClock } from './env24h.js';
@@ -11,34 +11,56 @@ import { initAudio, toggleMute } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-renderer.setSize(innerWidth, innerHeight);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-friendly shadows
+renderer.toneMapping = THREE.NoToneMapping;
+
+const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.25, 260);
+const PIX_W = 480;
+function resizePixelBuffer() {
+  const h = Math.max(240, Math.round(PIX_W * (innerHeight / Math.max(1, innerWidth))));
+  renderer.setPixelRatio(1);
+  renderer.setSize(PIX_W, h, false);
+  camera.aspect = PIX_W / h;
+  camera.updateProjectionMatrix();
+}
+resizePixelBuffer();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1420);
 scene.fog = new THREE.FogExp2(0x8cc8ec, 0.011);
 
-const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.25, 260);
-const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.4);
+const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.3);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(1024, 1024);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 110;
 sunLight.shadow.camera.left = -35; sunLight.shadow.camera.right = 35;
 sunLight.shadow.camera.top = 35; sunLight.shadow.camera.bottom = -35;
 scene.add(sunLight);
-const ambLight = new THREE.HemisphereLight(0x8ecae6, 0x263222, 0.85);
+const ambLight = new THREE.HemisphereLight(0x8ecae6, 0x263222, 0.9);
 scene.add(ambLight);
 const skyDome = createSkyDome();
 scene.add(skyDome);
 
+// Draw animated crisp castaway sprites onto Title emblem canvas
+const tCtx = $('titleSprites').getContext('2d');
+tCtx.imageSmoothingEnabled = false;
+const rowanSheet = getCharacterAtlas('rowan').canvas;
+const lyraSheet = getCharacterAtlas('lyra').canvas;
+function drawTitleBadge(now) {
+  tCtx.fillStyle = '#091422';
+  tCtx.fillRect(0, 0, 96, 64);
+  tCtx.fillStyle = '#152940';
+  tCtx.fillRect(0, 48, 96, 16);
+  const f = Math.floor(now * 0.005) % 4;
+  tCtx.drawImage(rowanSheet, f * 32, 0, 32, 32, 8, 12, 40, 40);
+  tCtx.drawImage(lyraSheet, ((f + 2) % 4) * 32, 0, 32, 32, 48, 12, 40, 40);
+}
+
 // UI Controller Hooks
-const overlay = $('overlay'), ovCard = $('ovCard');
+const overlay = $('overlay'), ovCard = $('ovCard'), popLayer = $('popLayer');
 let toastTmr = 0;
 
 const ui = {
@@ -102,7 +124,8 @@ const ui = {
 const g = createGame(scene, ui);
 g.initWorld(1, 0);
 
-// URL quick-preview param (?hour=...&play=1) for verification & screenshots
+if (g.hasSave()) $('contBtn').style.display = 'inline-flex';
+
 const qs = new URLSearchParams(location.search);
 if (qs.has('hour')) { g.liveClock = false; g.hours = Number(qs.get('hour')) || 12; }
 if (qs.get('play') === '1') {
@@ -112,10 +135,21 @@ if (qs.get('play') === '1') {
 }
 
 const env0 = eval24hEnv(g.hours);
-$('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic sun, lagoon & night shadows sync live.`;
+$('tMeta').textContent = `Local Device Time: ${fmtClock(g.hours)} (${env0.phase}) · Dynamic pixel sun, lantern glow & shadows sync live.`;
+
+$('contBtn').onclick = () => {
+  initAudio();
+  if (g.load()) {
+    g.started = true; g.introDone = true;
+    document.body.classList.add('play');
+    $('title').classList.add('off');
+    ui.toast(`Loaded Day ${g.day} · ${g.world.reg.name}`);
+  }
+};
 
 $('startBtn').onclick = () => {
   initAudio();
+  g.resetSave();
   g.started = true;
   document.body.classList.add('play');
   $('title').classList.add('off');
@@ -125,7 +159,6 @@ $('startBtn').onclick = () => {
   }
 };
 
-// Modals: Craft & World Seal Map
 function openCraft() {
   g.paused = true;
   ovCard.innerHTML = `
@@ -190,7 +223,7 @@ $('bInteract').onclick = () => { initAudio(); g.interact(); };
 $('bAttack').onclick = () => { initAudio(); g.attack(); };
 $('bEat').onclick = () => { initAudio(); g.eat(); };
 $('bCraft').onclick = () => { initAudio(); openCraft(); };
-$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').textContent = 'FAST [T]'; };
+$('bRest').onclick = () => { initAudio(); g.restWatch(); $('bTime').innerHTML = '<kbd>T</kbd> Fast Time'; };
 $('bTime').onclick = () => { g.liveClock = !g.liveClock; $('bTime').innerHTML = g.liveClock ? '<kbd>T</kbd> Live 24H' : '<kbd>T</kbd> Fast Time'; };
 $('bSail').onclick = () => { initAudio(); g.toggleSail(); };
 $('bMap').onclick = () => { initAudio(); openWorldMap(); };
@@ -210,16 +243,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleMute();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
+addEventListener('resize', resizePixelBuffer);
 
-// Compass & Minimap Drawing
+// Pixel Compass & Crisp 68x68 Minimap
 const mmCtx = $('minimap').getContext('2d');
+mmCtx.imageSmoothingEnabled = false;
 const COMP_DIRS = [['N', 0], ['NE', 0.785], ['E', 1.57], ['SE', 2.356], ['S', 3.1416], ['SW', -2.356], ['W', -1.57], ['NW', -0.785]];
 const wrapA = (a) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+const projV = new THREE.Vector3();
 
 function updateHUD(env, q) {
   $('qAct').textContent = q.act;
@@ -228,7 +259,7 @@ function updateHUD(env, q) {
   $('qClock').textContent = `DAY ${String(g.day).padStart(2, '0')} · ${fmtClock(g.hours)} · ${env.phase}`;
   const px = g.mode === 'sea' ? g.ship.x : g.player.x;
   const pz = g.mode === 'sea' ? g.ship.z : g.player.z;
-  const dist = Math.round(Math.hypot(q.target.x - px, q.target.z - pz));
+  const dist = Math.round(hypot(q.target.x - px, q.target.z - pz));
   $('qDist').textContent = `Objective: ${dist} m`;
 
   $('sHp').style.width = `${g.hp}%`;
@@ -239,7 +270,6 @@ function updateHUD(env, q) {
   $('mSeals').textContent = `Seals ${g.seals}/4`;
   $('bSail').style.display = g.shipOwned ? 'inline-flex' : 'none';
 
-  // Floating [E] interaction prompt
   const pEl = $('prompt');
   if (q.interactLabel && dist <= (q.interactRadius || 3.8)) {
     pEl.textContent = q.interactLabel;
@@ -248,7 +278,7 @@ function updateHUD(env, q) {
     pEl.classList.remove('on');
   }
 
-  // Compass strip (camYaw=0 looks North toward -Z)
+  // Compass strip
   const lookYaw = wrapA(g.camYaw);
   const strip = $('compStrip');
   let html = '';
@@ -265,30 +295,51 @@ function updateHUD(env, q) {
   html += `<span id="compStar" style="left:${tPct}%">★</span>`;
   strip.innerHTML = html;
 
-  // Minimap
+  // Pixelated 68x68 Minimap
   mmCtx.fillStyle = '#092234';
-  mmCtx.fillRect(0, 0, 136, 136);
-  const toM = (x, z) => [68 + x * 2.0, 68 + z * 2.0];
-  mmCtx.fillStyle = '#2f5d38';
-  mmCtx.beginPath(); mmCtx.arc(68, 68, 52, 0, Math.PI * 2); mmCtx.fill();
-  mmCtx.fillStyle = '#d4b475';
-  mmCtx.beginPath(); mmCtx.arc(68, 68, 52, 0, Math.PI * 2); mmCtx.strokeStyle = '#d4b475'; mmCtx.lineWidth = 4; mmCtx.stroke();
-  // Temple & Lagoon
-  mmCtx.fillStyle = '#9aa5a0'; mmCtx.fillRect(62, 28, 12, 10);
-  mmCtx.fillStyle = '#38bdf8'; mmCtx.beginPath(); mmCtx.arc(...toM(8.5, -9), 6, 0, Math.PI * 2); mmCtx.fill();
-  // Companions & Enemies
+  mmCtx.fillRect(0, 0, 68, 68);
+  const toM = (x, z) => [Math.round(34 + x), Math.round(34 + z)];
+  // Sand rim & lush green island disc drawn in pixel blocks
+  for (let y = -28; y <= 28; y++) {
+    for (let x = -28; x <= 28; x++) {
+      const r2 = x * x + y * y;
+      if (r2 <= 26 * 26) {
+        mmCtx.fillStyle = r2 > 22 * 22 ? '#d4b475' : '#2f6b3a';
+        mmCtx.fillRect(34 + x, 34 + y, 1, 1);
+      }
+    }
+  }
+  mmCtx.fillStyle = '#9aa5a0'; mmCtx.fillRect(31, 14, 6, 5);
+  const [lxM, lzM] = toM(8.5, -9);
+  mmCtx.fillStyle = '#38bdf8'; mmCtx.fillRect(lxM - 2, lzM - 2, 5, 5);
+
   mmCtx.fillStyle = '#52b788';
-  g.companions.forEach((c) => { const [mx, mz] = toM(c.x, c.z); mmCtx.fillRect(mx - 2, mz - 2, 4, 4); });
+  g.companions.forEach((c) => { const [mx, mz] = toM(c.x, c.z); mmCtx.fillRect(mx - 1, mz - 1, 3, 3); });
   mmCtx.fillStyle = '#e63946';
-  g.enemies.forEach((e) => { const [mx, mz] = toM(e.x, e.z); mmCtx.fillRect(mx - 2, mz - 2, 5, 5); });
-  // Objective Star
+  g.enemies.forEach((e) => { const [mx, mz] = toM(e.x, e.z); mmCtx.fillRect(mx - 1, mz - 1, 3, 3); });
+
   const [ox, oz] = toM(q.target.x, q.target.z);
-  mmCtx.strokeStyle = '#f4b942'; mmCtx.lineWidth = 2;
-  mmCtx.beginPath(); mmCtx.arc(ox, oz, 6, 0, Math.PI * 2); mmCtx.stroke();
-  // Player dot
+  mmCtx.fillStyle = '#f4b942';
+  mmCtx.fillRect(ox - 2, oz - 2, 4, 1); mmCtx.fillRect(ox - 2, oz + 2, 4, 1);
+  mmCtx.fillRect(ox - 2, oz - 2, 1, 4); mmCtx.fillRect(ox + 2, oz - 2, 1, 4);
+
   const [pmx, pmz] = toM(px, pz);
-  mmCtx.fillStyle = '#fff'; mmCtx.beginPath(); mmCtx.arc(pmx, pmz, 3.5, 0, Math.PI * 2); mmCtx.fill();
+  mmCtx.fillStyle = '#ffffff'; mmCtx.fillRect(pmx - 1, pmz - 1, 3, 3);
+
+  // Floating pixel damage / loot popups
+  let pHtml = '';
+  for (const p of g.popups) {
+    projV.set(p.x, p.y, p.z).project(camera);
+    if (projV.z < 1) {
+      const sx = (projV.x * 0.5 + 0.5) * innerWidth;
+      const sy = (-projV.y * 0.5 + 0.5) * innerHeight;
+      pHtml += `<span class="popTxt" style="left:${sx}px;top:${sy}px;color:${p.color};opacity:${Math.min(1, p.life * 2)}">${p.text}</span>`;
+    }
+  }
+  popLayer.innerHTML = pHtml;
 }
+
+function hypot(a, b) { return Math.hypot(a, b); }
 
 // Render Loop
 let lastNow = performance.now();
@@ -298,6 +349,7 @@ function animate(now) {
   lastNow = now;
 
   if (toastTmr > 0) { toastTmr -= dt; if (toastTmr <= 0) $('toast').classList.remove('on'); }
+  if (!g.started) drawTitleBadge(now);
 
   const env = eval24hEnv(g.hours);
   SHARED_U.uTime.value = now * 0.001;
@@ -316,7 +368,6 @@ function animate(now) {
   ambLight.color.copy(env.skyColor);
   ambLight.intensity = env.ambIntensity;
 
-  // Gentle water & Reliquary crystal animation
   g.world.water.position.y = Math.sin(now * 0.0015) * 0.08;
   g.world.relCrystal.rotation.y += dt * 1.4;
   g.world.relCrystal.position.y = 5.0 + Math.sin(now * 0.003) * 0.25;
@@ -330,7 +381,6 @@ function animate(now) {
   g.world.beaconGroup.position.set(q.target.x, g.mode === 'land' ? Math.max(0, g.world.ringPos.y) : 0, q.target.z);
   g.world.beaconGroup.rotation.y += dt * 1.5;
 
-  // Camera: Title Drift -> 5s Opening Cinematic Pan -> Third-Person Follow
   if (!g.started) {
     const a = now * 0.00018;
     camera.position.set(Math.sin(a) * 28, 12, Math.cos(a) * 28);
