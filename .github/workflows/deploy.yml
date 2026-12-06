@@ -18,11 +18,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+      - name: Checkout SHA-256 repository
+        run: |
+          rm -rf "${GITHUB_WORKSPACE:?}"/* "${GITHUB_WORKSPACE:?}"/.[!.]* 2>/dev/null || true
+          git clone --branch main --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -37,13 +36,11 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Import Godot project resources
-        run: /tmp/godot-bin/godot --headless --editor --quit || true
-
-      - name: Export SILENCE to Web
+      - name: Import & Export SILENCE to Web
         run: |
+          /tmp/godot-bin/godot --path "$PWD" --headless --import
           mkdir -p /tmp/build-web
-          /tmp/godot-bin/godot --headless --verbose --export-release "Web" /tmp/build-web/index.html
+          /tmp/godot-bin/godot --path "$PWD" --headless --verbose --export-release "Web" /tmp/build-web/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
