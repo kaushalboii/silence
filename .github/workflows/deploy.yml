@@ -18,10 +18,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout SHA-256 repository
+      - name: Checkout SHA-256 repository into ./project
         run: |
-          rm -rf "${GITHUB_WORKSPACE:?}"/* "${GITHUB_WORKSPACE:?}"/.[!.]* 2>/dev/null || true
-          git clone --branch main --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          rm -rf project build-web
+          git clone --branch main --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" project
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -30,9 +30,6 @@ jobs:
         uses: chickensoft-games/setup-godot@v2
         with:
           version: "4.5.2"
-          path: "../godot"
-          downloads-path: "../godot-downloads"
-          bin-path: "../godot-bin"
           use-dotnet: false
           include-templates: true
 
@@ -40,14 +37,14 @@ jobs:
         run: |
           command -v godot
           godot --version
-          godot --path "$PWD" --headless --import
-          mkdir -p ../build-web
-          godot --path "$PWD" --headless --verbose --export-release "Web" ../build-web/index.html
+          godot --path "$PWD/project" --headless --import
+          mkdir -p "$PWD/build-web"
+          godot --path "$PWD/project" --headless --verbose --export-release "Web" "$PWD/build-web/index.html"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ../build-web
+          path: build-web
 
   deploy:
     environment:
