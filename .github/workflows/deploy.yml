@@ -30,22 +30,24 @@ jobs:
         uses: chickensoft-games/setup-godot@v2
         with:
           version: "4.5.2"
-          path: "/tmp/godot"
-          downloads-path: "/tmp/godot-downloads"
-          bin-path: "/tmp/godot-bin"
+          path: "../godot"
+          downloads-path: "../godot-downloads"
+          bin-path: "../godot-bin"
           use-dotnet: false
           include-templates: true
 
       - name: Import & Export SILENCE to Web
         run: |
-          /tmp/godot-bin/godot --path "$PWD" --headless --import
-          mkdir -p /tmp/build-web
-          /tmp/godot-bin/godot --path "$PWD" --headless --verbose --export-release "Web" /tmp/build-web/index.html
+          command -v godot
+          godot --version
+          godot --path "$PWD" --headless --import
+          mkdir -p ../build-web
+          godot --path "$PWD" --headless --verbose --export-release "Web" ../build-web/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: /tmp/build-web
+          path: ../build-web
 
   deploy:
     environment:
